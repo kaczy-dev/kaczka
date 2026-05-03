@@ -296,6 +296,12 @@ function BattlePage() {
       <p className="text-center text-xs text-muted-foreground mt-2">
         15% CRIT (×2) · Combo co 5 trafień daje bonusowe uderzenie
       </p>
+
+      <DropReveal
+        drop={state.lastDrop}
+        onClose={() => dispatch({ type: "dismissDrop" })}
+        onEquip={(id) => dispatch({ type: "equip", itemId: id })}
+      />
     </main>
   );
 }
