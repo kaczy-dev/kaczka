@@ -149,10 +149,12 @@ function BattlePage() {
 
       {/* Player + XP */}
       <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 mb-3">
-        <span className="font-display text-lg whitespace-nowrap">Lvl {state.level}</span>
+        <span className="font-display text-lg whitespace-nowrap text-foreground">Lvl {state.level}</span>
         <div>
-          <Progress value={(state.xp / xpNeed) * 100} className="h-2 xp-bar" />
-          <div className="text-[10px] text-muted-foreground text-right mt-0.5">{state.xp}/{xpNeed} xp</div>
+          <div className="relative h-3 rounded-full overflow-hidden xp-track">
+            <div className="xp-fill rounded-full" style={{ width: `${Math.min(100, (state.xp / xpNeed) * 100)}%` }} />
+          </div>
+          <div className="text-[11px] text-foreground/70 text-right mt-0.5 tabular-nums font-medium">{state.xp}/{xpNeed} xp</div>
         </div>
         {combo >= 2 && (
           <span className={`font-display text-lg combo-chip ${combo >= 10 ? "combo-fire" : ""}`}>
