@@ -70,9 +70,11 @@ function KaczygangPage() {
           </Badge>
         </div>
         <div className="mt-2 grid grid-cols-[auto_1fr_auto] items-center gap-2 text-sm">
-          <span className="font-display text-lg">Lvl {state.level}</span>
-          <Progress value={(state.xp / xpNeed) * 100} className="h-2" />
-          <span className="text-muted-foreground">{state.xp}/{xpNeed}</span>
+          <span className="font-display text-lg text-foreground">Lvl {state.level}</span>
+          <div className="relative h-3 rounded-full overflow-hidden xp-track">
+            <div className="xp-fill rounded-full" style={{ width: `${Math.min(100, (state.xp / xpNeed) * 100)}%` }} />
+          </div>
+          <span className="text-foreground/80 tabular-nums font-medium text-xs">{state.xp}/{xpNeed}</span>
         </div>
       </header>
 
@@ -108,12 +110,17 @@ function KaczygangPage() {
             {isBoss && "👑 "}{currentMob.name}
           </div>
           <div className="w-full mt-3">
-            <Progress
-              value={(state.mobHp / state.mobMaxHp) * 100}
-              className={`h-3 ${isBoss ? "[&>div]:bg-destructive" : ""}`}
-            />
-            <div className="text-center text-xs mt-1 text-muted-foreground">
-              {state.mobHp.toLocaleString()} / {state.mobMaxHp.toLocaleString()} HP
+            <div className="relative h-6 rounded-full overflow-hidden border border-border/80 hp-track">
+              <div
+                className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out ${
+                  isBoss ? "hp-bar-boss" : "hp-bar-normal"
+                } ${(state.mobHp / state.mobMaxHp) * 100 < 25 ? "hp-bar-low" : ""}`}
+                style={{ width: `${(state.mobHp / state.mobMaxHp) * 100}%` }}
+              />
+              <div className="absolute inset-0 hp-shine pointer-events-none rounded-full" />
+              <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-white tabular-nums tracking-wide drop-shadow-[0_1px_3px_rgba(0,0,0,1)]">
+                {state.mobHp.toLocaleString()} / {state.mobMaxHp.toLocaleString()} HP
+              </div>
             </div>
           </div>
         </div>
