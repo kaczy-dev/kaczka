@@ -1,4 +1,4 @@
-import { createFileRoute } from "@tanstack/react-router";
+import { createFileRoute, Link } from "@tanstack/react-router";
 import { useEffect, useState } from "react";
 import { useGameState } from "@/game/useGameState";
 import { ZONES, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
@@ -116,9 +116,14 @@ function KaczygangPage() {
           </div>
         </div>
 
-        <Button onClick={handleClick} size="lg" className="w-full font-display text-lg tracking-wider">
-          ⚔️ ATAKUJ ({clickDmg} dmg)
-        </Button>
+        <div className="grid grid-cols-[1fr_auto] gap-2">
+          <Button onClick={handleClick} size="lg" className="w-full font-display text-lg tracking-wider">
+            ⚔️ ATAKUJ ({clickDmg} dmg)
+          </Button>
+          <Button asChild size="lg" variant="outline" className="font-display tracking-wider">
+            <Link to="/battle">🏟️ ARENA</Link>
+          </Button>
+        </div>
       </Card>
 
       {/* Tabs */}

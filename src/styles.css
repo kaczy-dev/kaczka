@@ -119,3 +119,61 @@
   100% { transform: scale(1); }
 }
 .animate-pop { animation: pop 0.3s ease-out; }
+
+@keyframes player-hit {
+  0%, 100% { transform: translateX(0); filter: none; }
+  20% { transform: translateX(-8px) rotate(-6deg); filter: drop-shadow(0 0 12px oklch(0.58 0.22 25)) hue-rotate(-20deg) brightness(1.4); }
+  60% { transform: translateX(6px) rotate(4deg); filter: drop-shadow(0 0 8px oklch(0.58 0.22 25)); }
+}
+.animate-player-hit { animation: player-hit 0.35s ease-out; }
+
+@keyframes screen-flash {
+  0%, 100% { background-color: transparent; }
+  50% { background-color: oklch(0.58 0.22 25 / 0.15); }
+}
+.screen-flash::before {
+  content: "";
+  position: fixed; inset: 0; pointer-events: none; z-index: 50;
+  animation: screen-flash 0.2s ease-out;
+  background: oklch(0.58 0.22 25 / 0.18);
+}
+
+@keyframes slash {
+  0% { transform: scale(0.3) rotate(-30deg); opacity: 0; }
+  40% { transform: scale(1.1) rotate(-10deg); opacity: 1; }
+  100% { transform: scale(1.4) rotate(10deg); opacity: 0; }
+}
+.slash-fx {
+  width: 180px; height: 12px;
+  background: linear-gradient(90deg, transparent, oklch(0.95 0.03 130), oklch(0.82 0.15 85), transparent);
+  filter: drop-shadow(0 0 12px oklch(0.82 0.15 85));
+  border-radius: 9999px;
+  animation: slash 0.35s ease-out forwards;
+}
+
+.hp-bar-normal {
+  background: linear-gradient(90deg, oklch(0.62 0.18 140), oklch(0.78 0.18 130));
+  box-shadow: inset 0 0 8px oklch(0.95 0.05 130 / 0.4);
+}
+.hp-bar-boss {
+  background: linear-gradient(90deg, oklch(0.45 0.22 25), oklch(0.65 0.24 25));
+  box-shadow: inset 0 0 10px oklch(0.95 0.05 25 / 0.5);
+}
+
+.battle-bg {
+  background:
+    radial-gradient(ellipse at 20% 80%, oklch(0.35 0.08 150) 0%, transparent 50%),
+    radial-gradient(ellipse at 80% 70%, oklch(0.32 0.07 140) 0%, transparent 50%),
+    radial-gradient(circle at 50% 30%, oklch(0.40 0.10 145 / 0.4) 0%, transparent 60%);
+}
+
+.attack-btn {
+  background: linear-gradient(135deg, oklch(0.55 0.18 140), oklch(0.72 0.18 130));
+  box-shadow: 0 0 20px oklch(0.72 0.13 135 / 0.5), inset 0 1px 0 oklch(0.95 0.05 130 / 0.3);
+  transition: all 0.15s ease;
+}
+.attack-btn:hover {
+  box-shadow: 0 0 32px oklch(0.72 0.13 135 / 0.8), inset 0 1px 0 oklch(0.95 0.05 130 / 0.4);
+  transform: translateY(-1px);
+}
+.attack-btn:active { transform: translateY(1px) scale(0.98); }
