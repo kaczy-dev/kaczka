@@ -257,6 +257,7 @@ function reducer(state: GameState, action: Action): GameState {
       if (state.gold < cost) return state;
       return { ...state, gold: state.gold - cost, shop: rollShop(state.zoneId), shopRefreshIn: 15 };
     }
+    case "dismissDrop": return { ...state, lastDrop: null };
   }
 }
 
