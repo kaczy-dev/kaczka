@@ -1,11 +1,12 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useGameState } from "@/game/useGameState";
 import { ZONES, MOBS_PER_BOSS, xpForLevel } from "@/game/data";
 import { Button } from "@/components/ui/button";
 import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import swampArena from "@/assets/swamp-arena.jpg";
 
 export const Route = createFileRoute("/battle")({
   head: () => ({
