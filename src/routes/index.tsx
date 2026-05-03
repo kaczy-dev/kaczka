@@ -141,6 +141,12 @@ function KaczygangPage() {
         <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} /></TabsContent>
         <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
       </Tabs>
+
+      <DropReveal
+        drop={state.lastDrop}
+        onClose={() => dispatch({ type: "dismissDrop" })}
+        onEquip={(id) => dispatch({ type: "equip", itemId: id })}
+      />
     </main>
   );
 }
