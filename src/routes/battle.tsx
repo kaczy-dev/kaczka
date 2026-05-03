@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import swampArena from "@/assets/swamp-arena.jpg";
 import duckHero from "@/assets/duck-hero.png";
+import { DropReveal } from "@/components/DropReveal";
 
 export const Route = createFileRoute("/battle")({
   head: () => ({
