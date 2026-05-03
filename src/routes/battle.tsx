@@ -238,13 +238,15 @@ function BattlePage() {
 
         {/* Mob HP bar */}
         <div className="relative px-4 pb-4">
-          <div className="relative h-6 rounded-md overflow-hidden border border-border/80 bg-secondary/60 shadow-inner">
+          <div className="relative h-7 rounded-full overflow-hidden border border-border/80 hp-track">
             <div
-              className={`absolute inset-y-0 left-0 transition-[width] duration-200 ease-out ${isBoss ? "hp-bar-boss" : "hp-bar-normal"}`}
+              className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out ${
+                isBoss ? "hp-bar-boss" : "hp-bar-normal"
+              } ${hpPct < 25 ? "hp-bar-low" : ""}`}
               style={{ width: `${hpPct}%` }}
             />
-            <div className="absolute inset-0 hp-shine pointer-events-none" />
-            <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-foreground drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+            <div className="absolute inset-0 hp-shine pointer-events-none rounded-full" />
+            <div className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white tabular-nums tracking-wide drop-shadow-[0_1px_3px_rgba(0,0,0,1)]">
               {state.mobHp.toLocaleString()} / {state.mobMaxHp.toLocaleString()} HP
             </div>
           </div>
