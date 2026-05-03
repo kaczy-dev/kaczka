@@ -149,10 +149,12 @@ function BattlePage() {
 
       {/* Player + XP */}
       <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 mb-3">
-        <span className="font-display text-lg whitespace-nowrap">Lvl {state.level}</span>
+        <span className="font-display text-lg whitespace-nowrap text-foreground">Lvl {state.level}</span>
         <div>
-          <Progress value={(state.xp / xpNeed) * 100} className="h-2 xp-bar" />
-          <div className="text-[10px] text-muted-foreground text-right mt-0.5">{state.xp}/{xpNeed} xp</div>
+          <div className="relative h-3 rounded-full overflow-hidden xp-track">
+            <div className="xp-fill rounded-full" style={{ width: `${Math.min(100, (state.xp / xpNeed) * 100)}%` }} />
+          </div>
+          <div className="text-[11px] text-foreground/70 text-right mt-0.5 tabular-nums font-medium">{state.xp}/{xpNeed} xp</div>
         </div>
         {combo >= 2 && (
           <span className={`font-display text-lg combo-chip ${combo >= 10 ? "combo-fire" : ""}`}>
@@ -236,13 +238,15 @@ function BattlePage() {
 
         {/* Mob HP bar */}
         <div className="relative px-4 pb-4">
-          <div className="relative h-6 rounded-md overflow-hidden border border-border/80 bg-secondary/60 shadow-inner">
+          <div className="relative h-7 rounded-full overflow-hidden border border-border/80 hp-track">
             <div
-              className={`absolute inset-y-0 left-0 transition-[width] duration-200 ease-out ${isBoss ? "hp-bar-boss" : "hp-bar-normal"}`}
+              className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out ${
+                isBoss ? "hp-bar-boss" : "hp-bar-normal"
+              } ${hpPct < 25 ? "hp-bar-low" : ""}`}
               style={{ width: `${hpPct}%` }}
             />
-            <div className="absolute inset-0 hp-shine pointer-events-none" />
-            <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-foreground drop-shadow-[0_1px_2px_rgba(0,0,0,0.9)]">
+            <div className="absolute inset-0 hp-shine pointer-events-none rounded-full" />
+            <div className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white tabular-nums tracking-wide drop-shadow-[0_1px_3px_rgba(0,0,0,1)]">
               {state.mobHp.toLocaleString()} / {state.mobMaxHp.toLocaleString()} HP
             </div>
           </div>
