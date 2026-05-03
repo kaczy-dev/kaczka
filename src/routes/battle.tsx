@@ -8,6 +8,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import swampArena from "@/assets/swamp-arena.jpg";
 import duckHero from "@/assets/duck-hero.png";
+import { DropReveal } from "@/components/DropReveal";
 
 export const Route = createFileRoute("/battle")({
   head: () => ({
@@ -295,6 +296,12 @@ function BattlePage() {
       <p className="text-center text-xs text-muted-foreground mt-2">
         15% CRIT (×2) · Combo co 5 trafień daje bonusowe uderzenie
       </p>
+
+      <DropReveal
+        drop={state.lastDrop}
+        onClose={() => dispatch({ type: "dismissDrop" })}
+        onEquip={(id) => dispatch({ type: "equip", itemId: id })}
+      />
     </main>
   );
 }

@@ -274,3 +274,142 @@
   0%, 100% { opacity: 0.5; transform: translateY(0); }
   50% { opacity: 1; transform: translateY(-4px); }
 }
+
+/* ============ Tier rarity system ============ */
+.tier-glow-common { text-shadow: none; }
+.tier-glow-rare {
+  text-shadow: 0 0 8px oklch(0.70 0.15 230 / 0.7);
+}
+.tier-glow-epic {
+  text-shadow: 0 0 10px oklch(0.65 0.20 305 / 0.8);
+}
+.tier-glow-duck {
+  text-shadow: 0 0 12px oklch(0.80 0.18 65 / 0.9), 0 0 24px oklch(0.80 0.18 65 / 0.5);
+  animation: legendary-pulse 1.6s ease-in-out infinite;
+}
+@keyframes legendary-pulse {
+  0%, 100% { filter: brightness(1); }
+  50% { filter: brightness(1.25); }
+}
+
+/* Drop reveal modal */
+@keyframes drop-overlay-in {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
+.drop-overlay { animation: drop-overlay-in 0.25s ease-out; }
+
+.drop-bg-rare { background: radial-gradient(circle at center, oklch(0.70 0.15 230 / 0.18) 0%, transparent 60%); }
+.drop-bg-epic { background: radial-gradient(circle at center, oklch(0.65 0.20 305 / 0.22) 0%, transparent 60%); }
+.drop-bg-duck { background: radial-gradient(circle at center, oklch(0.80 0.18 65 / 0.30) 0%, transparent 65%); }
+
+@keyframes drop-card-in {
+  0% { transform: scale(0.4) rotate(-8deg); opacity: 0; }
+  60% { transform: scale(1.08) rotate(2deg); opacity: 1; }
+  100% { transform: scale(1) rotate(0deg); }
+}
+.drop-card {
+  animation: drop-card-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
+  background: linear-gradient(160deg, oklch(0.30 0.05 150), oklch(0.24 0.05 150));
+}
+.drop-card-common { border-color: oklch(0.45 0.04 150); }
+.drop-card-rare {
+  border-color: oklch(0.70 0.15 230);
+  box-shadow: 0 0 30px oklch(0.70 0.15 230 / 0.5), inset 0 0 20px oklch(0.70 0.15 230 / 0.15);
+}
+.drop-card-epic {
+  border-color: oklch(0.65 0.20 305);
+  box-shadow: 0 0 40px oklch(0.65 0.20 305 / 0.7), inset 0 0 24px oklch(0.65 0.20 305 / 0.2);
+  animation: drop-card-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), epic-pulse 2s ease-in-out 0.5s infinite;
+}
+.drop-card-duck {
+  border-color: oklch(0.80 0.18 65);
+  box-shadow:
+    0 0 50px oklch(0.80 0.18 65 / 0.8),
+    inset 0 0 32px oklch(0.80 0.18 65 / 0.25);
+  animation: drop-card-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1), legendary-card 1.4s ease-in-out 0.5s infinite;
+}
+@keyframes epic-pulse {
+  0%, 100% { box-shadow: 0 0 40px oklch(0.65 0.20 305 / 0.6), inset 0 0 24px oklch(0.65 0.20 305 / 0.2); }
+  50% { box-shadow: 0 0 60px oklch(0.65 0.20 305 / 0.9), inset 0 0 32px oklch(0.65 0.20 305 / 0.3); }
+}
+@keyframes legendary-card {
+  0%, 100% {
+    box-shadow: 0 0 50px oklch(0.80 0.18 65 / 0.7), inset 0 0 32px oklch(0.80 0.18 65 / 0.25);
+    border-color: oklch(0.80 0.18 65);
+  }
+  50% {
+    box-shadow: 0 0 80px oklch(0.85 0.20 70 / 1), 0 0 120px oklch(0.85 0.20 70 / 0.5), inset 0 0 40px oklch(0.85 0.20 70 / 0.35);
+    border-color: oklch(0.92 0.18 75);
+  }
+}
+
+/* Item icon glow */
+.drop-icon-common { filter: drop-shadow(0 4px 8px rgba(0,0,0,0.5)); }
+.drop-icon-rare {
+  filter: drop-shadow(0 0 16px oklch(0.70 0.15 230 / 0.9));
+  animation: icon-float 2s ease-in-out infinite;
+}
+.drop-icon-epic {
+  filter: drop-shadow(0 0 20px oklch(0.65 0.20 305 / 1));
+  animation: icon-float 2s ease-in-out infinite;
+}
+.drop-icon-duck {
+  filter: drop-shadow(0 0 24px oklch(0.85 0.20 70 / 1)) drop-shadow(0 0 48px oklch(0.85 0.20 70 / 0.6));
+  animation: icon-float 2s ease-in-out infinite, icon-spin 6s linear infinite;
+}
+@keyframes icon-float {
+  0%, 100% { transform: translateY(0); }
+  50% { transform: translateY(-6px); }
+}
+@keyframes icon-spin {
+  0% { transform: rotate(-4deg); }
+  50% { transform: rotate(4deg); }
+  100% { transform: rotate(-4deg); }
+}
+
+/* Beams of light radiating from center */
+.drop-beams {
+  background: conic-gradient(
+    from 0deg,
+    transparent 0deg, var(--beam-color) 8deg, transparent 16deg,
+    transparent 30deg, var(--beam-color) 38deg, transparent 46deg,
+    transparent 60deg, var(--beam-color) 68deg, transparent 76deg,
+    transparent 90deg, var(--beam-color) 98deg, transparent 106deg,
+    transparent 120deg, var(--beam-color) 128deg, transparent 136deg,
+    transparent 150deg, var(--beam-color) 158deg, transparent 166deg,
+    transparent 180deg, var(--beam-color) 188deg, transparent 196deg,
+    transparent 210deg, var(--beam-color) 218deg, transparent 226deg,
+    transparent 240deg, var(--beam-color) 248deg, transparent 256deg,
+    transparent 270deg, var(--beam-color) 278deg, transparent 286deg,
+    transparent 300deg, var(--beam-color) 308deg, transparent 316deg,
+    transparent 330deg, var(--beam-color) 338deg, transparent 346deg
+  );
+  mask-image: radial-gradient(circle at center, transparent 80px, black 120px, black 50%, transparent 70%);
+  -webkit-mask-image: radial-gradient(circle at center, transparent 80px, black 120px, black 50%, transparent 70%);
+  opacity: 0.5;
+  animation: beams-spin 14s linear infinite;
+}
+.beams-rare { --beam-color: oklch(0.70 0.15 230 / 0.5); }
+.beams-epic { --beam-color: oklch(0.65 0.20 305 / 0.6); }
+.beams-duck { --beam-color: oklch(0.85 0.20 70 / 0.7); opacity: 0.7; }
+@keyframes beams-spin { to { transform: rotate(360deg); } }
+
+/* Legendary confetti & sparks */
+.drop-confetti, .drop-sparks {
+  background-image:
+    radial-gradient(2px 2px at 20% 30%, oklch(0.85 0.20 70), transparent),
+    radial-gradient(2px 2px at 75% 20%, oklch(0.92 0.18 80), transparent),
+    radial-gradient(1.5px 1.5px at 40% 70%, oklch(0.85 0.20 70), transparent),
+    radial-gradient(2px 2px at 85% 65%, oklch(0.92 0.18 75), transparent),
+    radial-gradient(1.5px 1.5px at 15% 80%, oklch(0.85 0.20 70), transparent),
+    radial-gradient(2px 2px at 60% 45%, oklch(0.92 0.18 80), transparent),
+    radial-gradient(1.5px 1.5px at 90% 35%, oklch(0.85 0.20 70), transparent),
+    radial-gradient(2px 2px at 30% 55%, oklch(0.92 0.18 75), transparent);
+  animation: sparkle 1.8s ease-in-out infinite;
+}
+.drop-sparks { animation-delay: 0.6s; opacity: 0.7; }
+@keyframes sparkle {
+  0%, 100% { opacity: 0.2; transform: scale(0.9); }
+  50% { opacity: 1; transform: scale(1.15); }
+}

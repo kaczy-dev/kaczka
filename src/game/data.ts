@@ -70,11 +70,11 @@ export const ZONES: Zone[] = [
 
 export const MOBS_PER_BOSS = 10;
 
-export const TIER_INFO: Record<Tier, { label: string; color: string; mul: number; weight: number }> = {
-  common: { label: "Pospolity", color: "text-muted-foreground", mul: 1, weight: 70 },
-  rare:   { label: "Rzadki",    color: "text-rare",            mul: 1.6, weight: 22 },
-  epic:   { label: "Epicki",    color: "text-epic",            mul: 2.4, weight: 7 },
-  duck:   { label: "Kaczy",     color: "text-duck",            mul: 4,   weight: 1 },
+export const TIER_INFO: Record<Tier, { label: string; color: string; glow: string; mul: number; weight: number }> = {
+  common: { label: "Pospolity",   color: "text-muted-foreground", glow: "tier-glow-common", mul: 1,   weight: 70 },
+  rare:   { label: "Rzadki",      color: "text-rare",             glow: "tier-glow-rare",   mul: 1.6, weight: 22 },
+  epic:   { label: "Epicki",      color: "text-epic",             glow: "tier-glow-epic",   mul: 2.4, weight: 7  },
+  duck:   { label: "Legendarny",  color: "text-duck",             glow: "tier-glow-duck",   mul: 4,   weight: 1  },
 };
 
 export const SLOT_INFO: Record<Slot, { label: string; emoji: string }> = {
