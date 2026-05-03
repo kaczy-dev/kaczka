@@ -24,8 +24,9 @@ function tierColor(tier: keyof typeof TIER_INFO) {
 }
 
 function ItemBadge({ item }: { item: Item }) {
+  const info = TIER_INFO[item.tier];
   return (
-    <span className={`font-semibold ${tierColor(item.tier)}`}>
+    <span className={`font-semibold ${info.color} ${info.glow}`}>
       {SLOT_INFO[item.slot].emoji} {item.name} {item.level > 0 && `+${item.level}`}
     </span>
   );
