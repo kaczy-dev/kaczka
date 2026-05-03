@@ -34,6 +34,7 @@ export interface GameState {
   shopRefreshIn: number; // mobs until refresh
 
   log: string[];
+  lastDrop: { item: Item; ts: number } | null;
 }
 
 type Action =
@@ -47,6 +48,7 @@ type Action =
   | { type: "sell"; itemId: string }
   | { type: "buy"; offerId: string }
   | { type: "refreshShop" }
+  | { type: "dismissDrop" }
   | { type: "reset" }
   | { type: "load"; state: GameState };
 
@@ -99,6 +101,7 @@ function initialState(): GameState {
     inventory: [], equipped: {},
     shop: rollShop(0), shopRefreshIn: 15,
     log: ["Witaj w Kaczygangu! Klikaj kacze moby."],
+    lastDrop: null,
   };
 }
 
@@ -118,13 +121,19 @@ function dealDamage(s: GameState, dmg: number): GameState {
     log: pushLog(s.log, `${isBoss ? "💀 BOSS" : "✓"} ${mob.name} +${gold}🪙 +${xp}xp`),
   };
 
-  // Item drop
-  const dropChance = isBoss ? 1 : 0.12;
+  // Item drop — bosses guarantee at least rare, with chance for legendary
+  const dropChance = isBoss ? 1 : 0.18;
   if (Math.random() < dropChance) {
-    const tier = isBoss ? (Math.random() < 0.5 ? "epic" : "rare") : undefined;
+    let tier: Item["tier"] | undefined;
+    if (isBoss) {
+      const r = Math.random();
+      tier = r < 0.05 ? "duck" : r < 0.45 ? "epic" : "rare";
+    }
     const item = generateItem(s.zoneId, undefined, tier);
     newState.inventory = [...newState.inventory, item];
-    newState.log = pushLog(newState.log, `🎁 Drop: ${item.name}`);
+    newState.lastDrop = { item, ts: Date.now() };
+    const tierLabel = { common: "Pospolity", rare: "Rzadki", epic: "Epicki", duck: "Legendarny" }[item.tier];
+    newState.log = pushLog(newState.log, `🎁 Drop [${tierLabel}]: ${item.name}`);
   }
 
   // Level up loop
