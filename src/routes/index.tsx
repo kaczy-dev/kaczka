@@ -302,30 +302,33 @@ function StatsPanel({ state, dispatch }: any) {
     { key: "vitality",  label: "❤️ Witalność", desc: "rezerwa na przyszłość" },
   ];
   return (
-    <Card className="p-3 mt-2 space-y-3">
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-base">Statystyki</h3>
-        <Badge variant={state.unspentPoints > 0 ? "default" : "secondary"}>
-          Punkty: {state.unspentPoints}
-        </Badge>
-      </div>
-      {rows.map(r => (
-        <div key={r.key} className="flex items-center gap-2">
-          <div className="flex-1">
-            <div className="font-semibold">{r.label}: {state.stats[r.key]}</div>
-            <div className="text-xs text-muted-foreground">{r.desc}</div>
-          </div>
-          <Button size="sm" disabled={state.unspentPoints <= 0}
-            onClick={() => dispatch({ type: "spendPoint", stat: r.key })}>+1</Button>
+    <div className="mt-2 space-y-3">
+      <Card className="p-3 space-y-3">
+        <div className="flex items-center justify-between">
+          <h3 className="font-display text-base">Statystyki</h3>
+          <Badge variant={state.unspentPoints > 0 ? "default" : "secondary"}>
+            Punkty: {state.unspentPoints}
+          </Badge>
         </div>
-      ))}
-      <div className="pt-3 border-t border-border">
-        <Button variant="destructive" size="sm" className="w-full"
-          onClick={() => { if (confirm("Zresetować całą grę? Postęp przepadnie.")) dispatch({ type: "reset" }); }}>
-          🗑️ Reset gry
-        </Button>
-      </div>
-    </Card>
+        {rows.map(r => (
+          <div key={r.key} className="flex items-center gap-2">
+            <div className="flex-1">
+              <div className="font-semibold">{r.label}: {state.stats[r.key]}</div>
+              <div className="text-xs text-muted-foreground">{r.desc}</div>
+            </div>
+            <Button size="sm" disabled={state.unspentPoints <= 0}
+              onClick={() => dispatch({ type: "spendPoint", stat: r.key })}>+1</Button>
+          </div>
+        ))}
+        <div className="pt-3 border-t border-border">
+          <Button variant="destructive" size="sm" className="w-full"
+            onClick={() => { if (confirm("Zresetować całą grę? Postęp przepadnie.")) dispatch({ type: "reset" }); }}>
+            🗑️ Reset gry
+          </Button>
+        </div>
+      </Card>
+      <AccessibilityPanel />
+    </div>
   );
 }
 
