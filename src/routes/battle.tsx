@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import swampArena from "@/assets/swamp-arena.jpg";
 import duckHero from "@/assets/duck-hero.png";
 import { DropReveal } from "@/components/DropReveal";
+import { BarTooltip } from "@/components/BarTooltip";
 
 export const Route = createFileRoute("/battle")({
   head: () => ({
@@ -151,9 +152,20 @@ function BattlePage() {
       <div className="grid grid-cols-[auto_1fr_auto] items-center gap-3 mb-3">
         <span className="font-display text-lg whitespace-nowrap text-foreground">Lvl {state.level}</span>
         <div>
-          <div className="relative h-3 rounded-full overflow-hidden xp-track">
-            <div className="xp-fill rounded-full" style={{ width: `${Math.min(100, (state.xp / xpNeed) * 100)}%` }} />
-          </div>
+          <BarTooltip
+            title="Doświadczenie"
+            current={state.xp}
+            max={xpNeed}
+            remainingLabel="Do następnego lvl"
+            extraRows={[
+              { label: "Następny poziom", value: `Lvl ${state.level + 1}`, accent: "primary" },
+              { label: "Punkty staty", value: `${state.unspentPoints}`, accent: "gold" },
+            ]}
+          >
+            <div className="relative h-3 rounded-full overflow-hidden xp-track">
+              <div className="xp-fill rounded-full" style={{ width: `${Math.min(100, (state.xp / xpNeed) * 100)}%` }} />
+            </div>
+          </BarTooltip>
           <div className="text-[11px] text-foreground/70 text-right mt-0.5 tabular-nums font-medium">{state.xp}/{xpNeed} xp</div>
         </div>
         {combo >= 2 && (
@@ -238,18 +250,31 @@ function BattlePage() {
 
         {/* Mob HP bar */}
         <div className="relative px-4 pb-4">
-          <div className="relative h-7 rounded-full overflow-hidden border border-border/80 hp-track">
-            <div
-              className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out ${
-                isBoss ? "hp-bar-boss" : "hp-bar-normal"
-              } ${hpPct < 25 ? "hp-bar-low" : ""}`}
-              style={{ width: `${hpPct}%` }}
-            />
-            <div className="absolute inset-0 hp-shine pointer-events-none rounded-full" />
-            <div className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white tabular-nums tracking-wide drop-shadow-[0_1px_3px_rgba(0,0,0,1)]">
-              {state.mobHp.toLocaleString()} / {state.mobMaxHp.toLocaleString()} HP
+          <BarTooltip
+            title={`HP: ${currentMob.name}`}
+            current={state.mobHp}
+            max={state.mobMaxHp}
+            remainingLabel="Do pokonania"
+            extraRows={[
+              { label: "Typ", value: isBoss ? "👑 Boss" : "Mob", accent: isBoss ? "destructive" : "muted" },
+              { label: "Klik", value: `${clickDmg} dmg`, accent: "primary" },
+              { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
+              { label: "Klików do K.O.", value: `${Math.max(1, Math.ceil(state.mobHp / Math.max(1, clickDmg)))}`, accent: "destructive" },
+            ]}
+          >
+            <div className="relative h-7 rounded-full overflow-hidden border border-border/80 hp-track">
+              <div
+                className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out ${
+                  isBoss ? "hp-bar-boss" : "hp-bar-normal"
+                } ${hpPct < 25 ? "hp-bar-low" : ""}`}
+                style={{ width: `${hpPct}%` }}
+              />
+              <div className="absolute inset-0 hp-shine pointer-events-none rounded-full" />
+              <div className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white tabular-nums tracking-wide drop-shadow-[0_1px_3px_rgba(0,0,0,1)]">
+                {state.mobHp.toLocaleString()} / {state.mobMaxHp.toLocaleString()} HP
+              </div>
             </div>
-          </div>
+          </BarTooltip>
         </div>
       </Card>
 
