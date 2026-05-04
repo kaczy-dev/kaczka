@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
+import { AccessibilityPanel } from "@/components/AccessibilityPanel";
 
 export const Route = createFileRoute("/")({
   head: () => ({

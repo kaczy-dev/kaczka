@@ -1,6 +1,7 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
+import { useA11ySettings } from "@/hooks/useA11ySettings";
 
 function NotFoundComponent() {
   return (
@@ -65,5 +66,7 @@ function RootShell({ children }: { children: React.ReactNode }) {
 }
 
 function RootComponent() {
+  // Initialize a11y classes on <html> as early as possible
+  useA11ySettings();
   return <Outlet />;
 }
