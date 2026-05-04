@@ -10,6 +10,7 @@ import swampArena from "@/assets/swamp-arena.jpg";
 import duckHero from "@/assets/duck-hero.png";
 import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
+import { XpBar } from "@/components/XpBar";
 
 export const Route = createFileRoute("/battle")({
   head: () => ({
@@ -162,9 +163,7 @@ function BattlePage() {
               { label: "Punkty staty", value: `${state.unspentPoints}`, accent: "gold" },
             ]}
           >
-            <div className="relative h-3 rounded-full overflow-hidden xp-track">
-              <div className="xp-fill rounded-full" style={{ width: `${Math.min(100, (state.xp / xpNeed) * 100)}%` }} />
-            </div>
+            <XpBar level={state.level} xp={state.xp} />
           </BarTooltip>
           <div className="text-[11px] text-foreground/70 text-right mt-0.5 tabular-nums font-medium">{state.xp}/{xpNeed} xp</div>
         </div>

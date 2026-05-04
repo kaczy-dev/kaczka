@@ -579,3 +579,38 @@
     0 2px 6px rgba(0,0,0,0.4);
   border: 1px solid oklch(0.75 0.20 25 / 0.8);
 }
+
+/* === XP smooth fill: drop CSS transition since JS RAF drives it === */
+.xp-fill {
+  transition: none !important;
+}
+
+/* === XP level-up flash & burst === */
+@keyframes xp-flash-glow {
+  0%, 100% { box-shadow: 0 0 0 0 oklch(0.85 0.18 95 / 0); }
+  50% {
+    box-shadow:
+      0 0 0 2px oklch(0.85 0.18 95 / 0.9),
+      0 0 18px oklch(0.85 0.18 95 / 0.85),
+      0 0 32px oklch(0.78 0.16 95 / 0.6);
+  }
+}
+.xp-flash {
+  animation: xp-flash-glow 1s ease-in-out;
+}
+@keyframes xp-burst-sweep {
+  0% { transform: translateX(-100%); opacity: 0; }
+  20% { opacity: 1; }
+  100% { transform: translateX(200%); opacity: 0; }
+}
+.xp-levelup-burst {
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    oklch(0.95 0.16 95 / 0.85) 50%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  animation: xp-burst-sweep 0.9s ease-out;
+  border-radius: inherit;
+}
