@@ -275,6 +275,11 @@ function BattlePage() {
               </div>
             </div>
           </BarTooltip>
+          {hpPct < 25 && state.mobHp > 0 && (
+            <div className="absolute left-1/2 -translate-x-1/2 -top-2 hp-warn-label text-[11px] font-display tracking-widest px-3 py-0.5 rounded-full pointer-events-none z-10">
+              ⚠ KRYTYCZNE HP
+            </div>
+          )}
         </div>
       </Card>
 
