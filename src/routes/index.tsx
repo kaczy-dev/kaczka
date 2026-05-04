@@ -118,7 +118,7 @@ function KaczygangPage() {
           <div className={`font-display text-xl ${isBoss ? "text-destructive" : "text-foreground"}`}>
             {isBoss && "👑 "}{currentMob.name}
           </div>
-          <div className="w-full mt-3">
+          <div className="w-full mt-3 relative">
             <BarTooltip
               title={`HP: ${currentMob.name}`}
               current={state.mobHp}
@@ -144,11 +144,10 @@ function KaczygangPage() {
               </div>
             </BarTooltip>
             {(state.mobHp / state.mobMaxHp) * 100 < 25 && state.mobHp > 0 && (
-              <div className="absolute left-1/2 -top-3 hp-warn-label text-[10px] font-display tracking-widest px-2 py-0.5 rounded-full pointer-events-none">
+              <div className="absolute left-1/2 -translate-x-1/2 -top-3 hp-warn-label text-[10px] font-display tracking-widest px-2 py-0.5 rounded-full pointer-events-none z-10">
                 ⚠ LOW HP
               </div>
             )}
-          </div>
           </div>
         </div>
 
