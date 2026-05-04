@@ -262,7 +262,7 @@ function BattlePage() {
               { label: "Klików do K.O.", value: `${Math.max(1, Math.ceil(state.mobHp / Math.max(1, clickDmg)))}`, accent: "destructive" },
             ]}
           >
-            <div className="relative h-7 rounded-full overflow-hidden border border-border/80 hp-track">
+            <div className={`relative h-7 rounded-full overflow-hidden border border-border/80 hp-track ${hpPct < 25 && state.mobHp > 0 ? "hp-alert" : ""}`}>
               <div
                 className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out ${
                   isBoss ? "hp-bar-boss" : "hp-bar-normal"
