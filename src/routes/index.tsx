@@ -118,7 +118,7 @@ function KaczygangPage() {
           <div className={`font-display text-xl ${isBoss ? "text-destructive" : "text-foreground"}`}>
             {isBoss && "👑 "}{currentMob.name}
           </div>
-          <div className="w-full mt-3">
+          <div className="w-full mt-3 relative">
             <BarTooltip
               title={`HP: ${currentMob.name}`}
               current={state.mobHp}
@@ -130,7 +130,7 @@ function KaczygangPage() {
                 { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
               ]}
             >
-              <div className="relative h-6 rounded-full overflow-hidden border border-border/80 hp-track">
+              <div className={`relative h-6 rounded-full overflow-hidden border border-border/80 hp-track ${(state.mobHp / state.mobMaxHp) * 100 < 25 && state.mobHp > 0 ? "hp-alert" : ""}`}>
                 <div
                   className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out ${
                     isBoss ? "hp-bar-boss" : "hp-bar-normal"
@@ -143,6 +143,11 @@ function KaczygangPage() {
                 </div>
               </div>
             </BarTooltip>
+            {(state.mobHp / state.mobMaxHp) * 100 < 25 && state.mobHp > 0 && (
+              <div className="absolute left-1/2 -translate-x-1/2 -top-3 hp-warn-label text-[10px] font-display tracking-widest px-2 py-0.5 rounded-full pointer-events-none z-10">
+                ⚠ LOW HP
+              </div>
+            )}
           </div>
         </div>
 
