@@ -511,3 +511,71 @@
   0%, 100% { opacity: 0.2; transform: scale(0.9); }
   50% { opacity: 1; transform: scale(1.15); }
 }
+
+/* === Low-HP alert: shake + alarm glow + scanning red sweep === */
+@keyframes hp-shake {
+  0%, 100% { transform: translateX(0); }
+  15% { transform: translateX(-2px) translateY(1px); }
+  30% { transform: translateX(2px) translateY(-1px); }
+  45% { transform: translateX(-2px); }
+  60% { transform: translateX(2px) translateY(1px); }
+  75% { transform: translateX(-1px) translateY(-1px); }
+  90% { transform: translateX(1px); }
+}
+@keyframes hp-alarm-glow {
+  0%, 100% {
+    box-shadow:
+      0 0 0 1px oklch(0.58 0.22 25 / 0.6),
+      0 0 12px oklch(0.58 0.22 25 / 0.55),
+      inset 0 0 8px oklch(0.58 0.22 25 / 0.3);
+  }
+  50% {
+    box-shadow:
+      0 0 0 2px oklch(0.65 0.24 25 / 0.95),
+      0 0 28px oklch(0.58 0.22 25 / 0.95),
+      0 0 50px oklch(0.58 0.22 25 / 0.7),
+      inset 0 0 14px oklch(0.58 0.22 25 / 0.55);
+  }
+}
+@keyframes hp-alarm-sweep {
+  0% { transform: translateX(-100%); }
+  100% { transform: translateX(200%); }
+}
+.hp-alert {
+  animation:
+    hp-shake 0.45s cubic-bezier(0.36, 0.07, 0.19, 0.97) infinite,
+    hp-alarm-glow 1s ease-in-out infinite;
+  border-color: oklch(0.65 0.24 25 / 0.9) !important;
+  position: relative;
+}
+.hp-alert::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  background: linear-gradient(
+    100deg,
+    transparent 30%,
+    oklch(0.85 0.18 25 / 0.55) 50%,
+    transparent 70%
+  );
+  mix-blend-mode: screen;
+  animation: hp-alarm-sweep 1.4s linear infinite;
+}
+
+/* Floating "LOW HP!" label */
+@keyframes hp-warn-pulse {
+  0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.95; }
+  50% { transform: translateX(-50%) scale(1.08); opacity: 1; }
+}
+.hp-warn-label {
+  animation: hp-warn-pulse 0.7s ease-in-out infinite;
+  background: linear-gradient(135deg, oklch(0.55 0.22 25), oklch(0.45 0.20 25));
+  color: oklch(0.98 0.02 25);
+  text-shadow: 0 1px 2px rgba(0,0,0,0.6);
+  box-shadow:
+    0 0 12px oklch(0.58 0.22 25 / 0.7),
+    0 2px 6px rgba(0,0,0,0.4);
+  border: 1px solid oklch(0.75 0.20 25 / 0.8);
+}
