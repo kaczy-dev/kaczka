@@ -9,6 +9,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
+import { XpBar } from "@/components/XpBar";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -79,9 +80,7 @@ function KaczygangPage() {
             remainingLabel="Do następnego lvl"
             extraRows={[{ label: "Następny poziom", value: `Lvl ${state.level + 1}`, accent: "primary" }]}
           >
-            <div className="relative h-3 rounded-full overflow-hidden xp-track">
-              <div className="xp-fill rounded-full" style={{ width: `${Math.min(100, (state.xp / xpNeed) * 100)}%` }} />
-            </div>
+            <XpBar level={state.level} xp={state.xp} />
           </BarTooltip>
           <span className="text-foreground/80 tabular-nums font-medium text-xs">{state.xp}/{xpNeed}</span>
         </div>
