@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { useGameState } from "@/game/useGameState";
 import { ZONES, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
 import { AccessibilityPanel } from "@/components/AccessibilityPanel";
+import { KeyboardHints } from "@/components/KeyboardHints";
+import { useHotkeys } from "@/hooks/useHotkeys";
 
 export const Route = createFileRoute("/")({
   head: () => ({
