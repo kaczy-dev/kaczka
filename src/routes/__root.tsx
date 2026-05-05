@@ -68,5 +68,10 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   // Initialize a11y classes on <html> as early as possible
   useA11ySettings();
-  return <Outlet />;
+  return (
+    <>
+      <a href="#main-content" className="skip-link">Przejdź do treści</a>
+      <Outlet />
+    </>
+  );
 }

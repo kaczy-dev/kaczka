@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useGameState } from "@/game/useGameState";
 import { ZONES, MOBS_PER_BOSS, xpForLevel } from "@/game/data";
@@ -11,6 +11,7 @@ import duckHero from "@/assets/duck-hero.png";
 import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
+import { useHotkeys } from "@/hooks/useHotkeys";
 
 export const Route = createFileRoute("/battle")({
   head: () => ({
@@ -27,6 +28,7 @@ interface Particle { id: number; angle: number; dist: number; emoji: string }
 
 function BattlePage() {
   const { state, dispatch, clickDmg, dps } = useGameState();
+  const navigate = useNavigate();
   const [floats, setFloats] = useState<FloatNum[]>([]);
   const [particles, setParticles] = useState<Particle[]>([]);
   const [mobShake, setMobShake] = useState(false);
@@ -41,6 +43,7 @@ function BattlePage() {
   const lastIndexRef = useRef(state.mobIndex);
   const lastZoneRef = useRef(state.zoneId);
   const lastLevelRef = useRef(state.level);
+  const attackBtnRef = useRef<HTMLButtonElement>(null);
 
   const zone = ZONES[state.zoneId];
   const isBoss = state.mobIndex === MOBS_PER_BOSS - 1;
@@ -134,8 +137,17 @@ function BattlePage() {
     setTimeout(() => setFloats(f => f.filter(x => x.id !== id)), 1000);
   }
 
+  // Hotkeys for full keyboard play
+  useHotkeys({
+    " ": () => attack(),
+    enter: () => attack(),
+    escape: () => navigate({ to: "/" }),
+    h: () => navigate({ to: "/" }),
+    "/": () => attackBtnRef.current?.focus(),
+  }, [combo, clickDmg]);
+
   return (
-    <main className={`min-h-screen px-3 py-4 max-w-2xl mx-auto relative ${screenFlash ? "screen-flash" : ""}`}>
+    <main id="main-content" className={`min-h-screen px-3 py-4 max-w-2xl mx-auto relative ${screenFlash ? "screen-flash" : ""}`}>
       {/* Top bar */}
       <header className="flex items-center justify-between mb-3">
         <Link to="/" className="text-sm text-muted-foreground hover:text-primary transition-colors">
@@ -320,6 +332,7 @@ function BattlePage() {
 
       {/* Attack button */}
       <Button
+        ref={attackBtnRef}
         onClick={attack}
         size="lg"
         className="w-full font-display text-2xl tracking-widest h-16 attack-btn"
@@ -327,7 +340,7 @@ function BattlePage() {
         ⚔️ ATAKUJ
       </Button>
       <p className="text-center text-xs text-muted-foreground mt-2">
-        15% CRIT (×2) · Combo co 5 trafień daje bonusowe uderzenie
+        15% CRIT (×2) · Combo co 5 trafień daje bonusowe uderzenie · ⌨️ <kbd className="px-1 border border-border rounded">Spacja</kbd>/<kbd className="px-1 border border-border rounded">Enter</kbd> atak, <kbd className="px-1 border border-border rounded">Esc</kbd> powrót
       </p>
 
       <DropReveal

@@ -1,5 +1,5 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
+import { useEffect, useRef, useState } from "react";
 import { useGameState } from "@/game/useGameState";
 import { ZONES, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
 import { Button } from "@/components/ui/button";
@@ -11,6 +11,8 @@ import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
 import { AccessibilityPanel } from "@/components/AccessibilityPanel";
+import { KeyboardHints } from "@/components/KeyboardHints";
+import { useHotkeys } from "@/hooks/useHotkeys";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -42,6 +44,9 @@ function KaczygangPage() {
   const [floats, setFloats] = useState<FloatingNum[]>([]);
   const [shake, setShake] = useState(false);
   const [popKey, setPopKey] = useState(0);
+  const [tab, setTab] = useState<string>("inv");
+  const navigate = useNavigate();
+  const attackBtnRef = useRef<HTMLButtonElement>(null);
 
   const zone = ZONES[state.zoneId];
   const isBoss = state.mobIndex === MOBS_PER_BOSS - 1;
@@ -60,8 +65,20 @@ function KaczygangPage() {
     setTimeout(() => setFloats(f => f.filter(x => x.id !== id)), 1000);
   }
 
+  // Global hotkeys
+  useHotkeys({
+    " ": () => handleClick(),
+    enter: () => handleClick(),
+    a: () => navigate({ to: "/battle" }),
+    "1": () => setTab("inv"),
+    "2": () => setTab("shop"),
+    "3": () => setTab("stats"),
+    "4": () => setTab("log"),
+    "/": () => attackBtnRef.current?.focus(),
+  }, [clickDmg]);
+
   return (
-    <main className="min-h-screen px-3 py-4 max-w-2xl mx-auto">
+    <main id="main-content" className="min-h-screen px-3 py-4 max-w-2xl mx-auto">
       {/* Header */}
       <header className="mb-3">
         <div className="flex items-center justify-between">
@@ -152,7 +169,7 @@ function KaczygangPage() {
         </div>
 
         <div className="grid grid-cols-[1fr_auto] gap-2">
-          <Button onClick={handleClick} size="lg" className="w-full font-display text-lg tracking-wider">
+          <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="w-full font-display text-lg tracking-wider">
             ⚔️ ATAKUJ ({clickDmg} dmg)
           </Button>
           <Button asChild size="lg" variant="outline" className="font-display tracking-wider">
@@ -162,7 +179,7 @@ function KaczygangPage() {
       </Card>
 
       {/* Tabs */}
-      <Tabs defaultValue="inv" className="w-full">
+      <Tabs value={tab} onValueChange={setTab} className="w-full">
         <TabsList className="grid grid-cols-4 w-full">
           <TabsTrigger value="inv">Eq</TabsTrigger>
           <TabsTrigger value="shop">Sklep</TabsTrigger>
@@ -328,6 +345,14 @@ function StatsPanel({ state, dispatch }: any) {
         </div>
       </Card>
       <AccessibilityPanel />
+      <KeyboardHints
+        hints={[
+          { keys: ["Space", "Enter"], desc: "Atakuj moba" },
+          { keys: ["A"], desc: "Przejdź do Areny" },
+          { keys: ["1", "2", "3", "4"], desc: "Zmień zakładkę (Eq/Sklep/Staty/Log)" },
+          { keys: ["/"], desc: "Skup focus na przycisku Atakuj" },
+        ]}
+      />
     </div>
   );
 }
