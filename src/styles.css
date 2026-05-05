@@ -669,7 +669,50 @@ html.high-contrast .drop-shadow-\[0_0_12px_oklch\(0\.72_0\.13_135\/0\.6\)\] {
 }
 html.high-contrast a:focus-visible,
 html.high-contrast button:focus-visible,
-html.high-contrast [role="button"]:focus-visible {
-  outline: 3px solid oklch(0.92 0.20 95) !important;
+html.high-contrast [role="button"]:focus-visible,
+html.high-contrast [tabindex]:focus-visible,
+html.high-contrast input:focus-visible,
+html.high-contrast select:focus-visible,
+html.high-contrast textarea:focus-visible {
+  outline: 4px solid oklch(0.95 0.22 95) !important;
+  outline-offset: 3px !important;
+  box-shadow:
+    0 0 0 2px oklch(0.05 0 0),
+    0 0 0 7px oklch(0.95 0.22 95),
+    0 0 24px oklch(0.95 0.22 95 / 0.7) !important;
+  border-radius: 4px;
+  z-index: 50;
+  position: relative;
+}
+
+/* === Global focus indicator (always-on, subtler than HC) === */
+a:focus-visible,
+button:focus-visible,
+[role="button"]:focus-visible,
+[tabindex]:focus-visible,
+select:focus-visible,
+input:focus-visible,
+textarea:focus-visible {
+  outline: 2px solid var(--ring);
+  outline-offset: 2px;
+  border-radius: 4px;
+}
+
+/* Skip-to-content link */
+.skip-link {
+  position: absolute;
+  left: 8px;
+  top: -100px;
+  z-index: 100;
+  padding: 8px 14px;
+  background: var(--primary);
+  color: var(--primary-foreground);
+  font-weight: 700;
+  border-radius: 6px;
+  transition: top 0.15s ease;
+}
+.skip-link:focus {
+  top: 8px;
+  outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
