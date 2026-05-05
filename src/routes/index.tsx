@@ -44,6 +44,9 @@ function KaczygangPage() {
   const [floats, setFloats] = useState<FloatingNum[]>([]);
   const [shake, setShake] = useState(false);
   const [popKey, setPopKey] = useState(0);
+  const [tab, setTab] = useState<string>("inv");
+  const navigate = useNavigate();
+  const attackBtnRef = useRef<HTMLButtonElement>(null);
 
   const zone = ZONES[state.zoneId];
   const isBoss = state.mobIndex === MOBS_PER_BOSS - 1;
@@ -62,8 +65,20 @@ function KaczygangPage() {
     setTimeout(() => setFloats(f => f.filter(x => x.id !== id)), 1000);
   }
 
+  // Global hotkeys
+  useHotkeys({
+    " ": () => handleClick(),
+    enter: () => handleClick(),
+    a: () => navigate({ to: "/battle" }),
+    "1": () => setTab("inv"),
+    "2": () => setTab("shop"),
+    "3": () => setTab("stats"),
+    "4": () => setTab("log"),
+    "/": () => attackBtnRef.current?.focus(),
+  }, [clickDmg]);
+
   return (
-    <main className="min-h-screen px-3 py-4 max-w-2xl mx-auto">
+    <main id="main-content" className="min-h-screen px-3 py-4 max-w-2xl mx-auto">
       {/* Header */}
       <header className="mb-3">
         <div className="flex items-center justify-between">
