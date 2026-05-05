@@ -28,6 +28,7 @@ interface Particle { id: number; angle: number; dist: number; emoji: string }
 
 function BattlePage() {
   const { state, dispatch, clickDmg, dps } = useGameState();
+  const navigate = useNavigate();
   const [floats, setFloats] = useState<FloatNum[]>([]);
   const [particles, setParticles] = useState<Particle[]>([]);
   const [mobShake, setMobShake] = useState(false);
@@ -42,6 +43,7 @@ function BattlePage() {
   const lastIndexRef = useRef(state.mobIndex);
   const lastZoneRef = useRef(state.zoneId);
   const lastLevelRef = useRef(state.level);
+  const attackBtnRef = useRef<HTMLButtonElement>(null);
 
   const zone = ZONES[state.zoneId];
   const isBoss = state.mobIndex === MOBS_PER_BOSS - 1;
