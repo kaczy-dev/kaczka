@@ -660,12 +660,192 @@ html.high-contrast [class*="border-"] {
 html.high-contrast .bg-card\/70,
 html.high-contrast .bg-card\/80,
 html.high-contrast .bg-secondary\/30,
-html.high-contrast .bg-secondary\/40 {
+html.high-contrast .bg-secondary\/40,
+html.high-contrast .bg-secondary\/50,
+html.high-contrast [class*="bg-card/"],
+html.high-contrast [class*="bg-secondary/"],
+html.high-contrast [class*="bg-muted/"] {
   background-color: var(--card) !important;
+  backdrop-filter: none !important;
 }
 html.high-contrast .drop-shadow-\[0_0_12px_oklch\(0\.72_0\.13_135\/0\.5\)\],
 html.high-contrast .drop-shadow-\[0_0_12px_oklch\(0\.72_0\.13_135\/0\.6\)\] {
   filter: none !important;
+}
+
+/* === HC: Cards — clear borders, solid backgrounds, no decorative glow === */
+html.high-contrast [data-slot="card"],
+html.high-contrast .border-moss\/40,
+html.high-contrast .border-moss\/50 {
+  background-color: var(--card) !important;
+  border: 2px solid var(--border) !important;
+  box-shadow: none !important;
+  color: var(--card-foreground);
+}
+html.high-contrast .firefly-layer,
+html.high-contrast .hp-shine,
+html.high-contrast .gold-badge,
+html.high-contrast .reward-banner {
+  background: var(--card) !important;
+  animation: none !important;
+  box-shadow: none !important;
+  filter: none !important;
+}
+html.high-contrast .reward-banner {
+  border: 2px solid var(--accent) !important;
+  color: var(--card-foreground);
+  text-shadow: none !important;
+}
+
+/* === HC: Buttons — distinct variants with solid fills and 2px borders === */
+html.high-contrast button,
+html.high-contrast [role="button"],
+html.high-contrast a[class*="bg-"] {
+  border-width: 2px !important;
+  font-weight: 700 !important;
+  text-shadow: none !important;
+  box-shadow: none !important;
+}
+html.high-contrast .bg-primary,
+html.high-contrast button.bg-primary,
+html.high-contrast .attack-btn {
+  background: var(--primary) !important;
+  background-image: none !important;
+  color: var(--primary-foreground) !important;
+  border: 2px solid oklch(1 0 0) !important;
+}
+html.high-contrast .bg-secondary,
+html.high-contrast button.bg-secondary {
+  background: var(--secondary) !important;
+  color: var(--secondary-foreground) !important;
+  border: 2px solid var(--border) !important;
+}
+html.high-contrast .bg-destructive,
+html.high-contrast button.bg-destructive {
+  background: var(--destructive) !important;
+  color: var(--destructive-foreground) !important;
+  border: 2px solid oklch(1 0 0) !important;
+}
+html.high-contrast button[class*="variant-outline"],
+html.high-contrast button.border-input,
+html.high-contrast .border-input {
+  background: var(--background) !important;
+  color: var(--foreground) !important;
+  border: 2px solid var(--border) !important;
+}
+html.high-contrast button:hover,
+html.high-contrast [role="button"]:hover {
+  filter: brightness(1.15) !important;
+}
+html.high-contrast button:disabled,
+html.high-contrast [role="button"][aria-disabled="true"] {
+  opacity: 0.5 !important;
+  background: var(--muted) !important;
+  color: var(--foreground) !important;
+  border: 2px dashed var(--border) !important;
+}
+
+/* === HC: Form components — inputs, selects, switches, tabs, badges === */
+html.high-contrast input,
+html.high-contrast select,
+html.high-contrast textarea {
+  background: oklch(0.05 0 0) !important;
+  color: var(--foreground) !important;
+  border: 2px solid var(--border) !important;
+  caret-color: var(--accent);
+}
+html.high-contrast input::placeholder,
+html.high-contrast textarea::placeholder {
+  color: oklch(0.75 0 0) !important;
+  opacity: 1;
+}
+html.high-contrast [role="tablist"] {
+  background: var(--secondary) !important;
+  border: 2px solid var(--border) !important;
+  padding: 2px;
+}
+html.high-contrast [role="tab"] {
+  color: var(--foreground) !important;
+  background: transparent !important;
+  border: 2px solid transparent !important;
+  font-weight: 700 !important;
+}
+html.high-contrast [role="tab"][data-state="active"] {
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+  border-color: oklch(1 0 0) !important;
+}
+html.high-contrast [data-slot="badge"],
+html.high-contrast .gold-badge {
+  background: var(--secondary) !important;
+  color: var(--secondary-foreground) !important;
+  border: 2px solid var(--border) !important;
+  text-shadow: none !important;
+}
+/* Switch (Radix) */
+html.high-contrast [data-slot="switch"],
+html.high-contrast button[role="switch"] {
+  background: var(--secondary) !important;
+  border: 2px solid var(--border) !important;
+}
+html.high-contrast button[role="switch"][data-state="checked"] {
+  background: var(--primary) !important;
+  border-color: oklch(1 0 0) !important;
+}
+html.high-contrast button[role="switch"] [data-slot="switch-thumb"],
+html.high-contrast button[role="switch"] > span {
+  background: oklch(1 0 0) !important;
+  border: 1px solid oklch(0 0 0) !important;
+}
+/* Checkbox & radio */
+html.high-contrast [role="checkbox"],
+html.high-contrast [role="radio"] {
+  background: oklch(0.05 0 0) !important;
+  border: 2px solid var(--border) !important;
+}
+html.high-contrast [role="checkbox"][data-state="checked"],
+html.high-contrast [role="radio"][data-state="checked"] {
+  background: var(--primary) !important;
+  color: var(--primary-foreground) !important;
+}
+/* Popover / dropdown / tooltip surfaces */
+html.high-contrast [data-slot="popover-content"],
+html.high-contrast [data-slot="dropdown-menu-content"],
+html.high-contrast [data-slot="tooltip-content"],
+html.high-contrast [role="menu"],
+html.high-contrast [role="dialog"] {
+  background: var(--popover) !important;
+  color: var(--popover-foreground) !important;
+  border: 2px solid var(--border) !important;
+  box-shadow: 0 0 0 1px oklch(0 0 0) !important;
+}
+/* Progress / HP / XP bars — keep readable, drop animations */
+html.high-contrast .hp-track,
+html.high-contrast .xp-track {
+  background: oklch(0.05 0 0) !important;
+  border: 2px solid var(--border) !important;
+}
+html.high-contrast .hp-bar-normal,
+html.high-contrast .hp-bar-boss,
+html.high-contrast .xp-fill {
+  background: var(--primary) !important;
+  background-image: none !important;
+  animation: none !important;
+  box-shadow: none !important;
+}
+html.high-contrast .hp-bar-boss { background: var(--destructive) !important; }
+html.high-contrast .hp-bar-low { background: oklch(0.85 0.25 25) !important; }
+/* kbd */
+html.high-contrast kbd {
+  background: var(--secondary) !important;
+  color: var(--secondary-foreground) !important;
+  border: 2px solid var(--border) !important;
+}
+/* Links */
+html.high-contrast a {
+  color: var(--accent) !important;
+  text-decoration: underline;
+  text-underline-offset: 3px;
 }
 html.high-contrast a:focus-visible,
 html.high-contrast button:focus-visible,
