@@ -169,7 +169,7 @@ function KaczygangPage() {
         </div>
 
         <div className="grid grid-cols-[1fr_auto] gap-2">
-          <Button onClick={handleClick} size="lg" className="w-full font-display text-lg tracking-wider">
+          <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="w-full font-display text-lg tracking-wider">
             ⚔️ ATAKUJ ({clickDmg} dmg)
           </Button>
           <Button asChild size="lg" variant="outline" className="font-display tracking-wider">
@@ -179,7 +179,7 @@ function KaczygangPage() {
       </Card>
 
       {/* Tabs */}
-      <Tabs defaultValue="inv" className="w-full">
+      <Tabs value={tab} onValueChange={setTab} className="w-full">
         <TabsList className="grid grid-cols-4 w-full">
           <TabsTrigger value="inv">Eq</TabsTrigger>
           <TabsTrigger value="shop">Sklep</TabsTrigger>
