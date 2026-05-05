@@ -345,6 +345,14 @@ function StatsPanel({ state, dispatch }: any) {
         </div>
       </Card>
       <AccessibilityPanel />
+      <KeyboardHints
+        hints={[
+          { keys: ["Space", "Enter"], desc: "Atakuj moba" },
+          { keys: ["A"], desc: "Przejdź do Areny" },
+          { keys: ["1", "2", "3", "4"], desc: "Zmień zakładkę (Eq/Sklep/Staty/Log)" },
+          { keys: ["/"], desc: "Skup focus na przycisku Atakuj" },
+        ]}
+      />
     </div>
   );
 }
