@@ -137,8 +137,17 @@ function BattlePage() {
     setTimeout(() => setFloats(f => f.filter(x => x.id !== id)), 1000);
   }
 
+  // Hotkeys for full keyboard play
+  useHotkeys({
+    " ": () => attack(),
+    enter: () => attack(),
+    escape: () => navigate({ to: "/" }),
+    h: () => navigate({ to: "/" }),
+    "/": () => attackBtnRef.current?.focus(),
+  }, [combo, clickDmg]);
+
   return (
-    <main className={`min-h-screen px-3 py-4 max-w-2xl mx-auto relative ${screenFlash ? "screen-flash" : ""}`}>
+    <main id="main-content" className={`min-h-screen px-3 py-4 max-w-2xl mx-auto relative ${screenFlash ? "screen-flash" : ""}`}>
       {/* Top bar */}
       <header className="flex items-center justify-between mb-3">
         <Link to="/" className="text-sm text-muted-foreground hover:text-primary transition-colors">
