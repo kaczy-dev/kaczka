@@ -332,6 +332,7 @@ function BattlePage() {
 
       {/* Attack button */}
       <Button
+        ref={attackBtnRef}
         onClick={attack}
         size="lg"
         className="w-full font-display text-2xl tracking-widest h-16 attack-btn"
@@ -339,7 +340,7 @@ function BattlePage() {
         ⚔️ ATAKUJ
       </Button>
       <p className="text-center text-xs text-muted-foreground mt-2">
-        15% CRIT (×2) · Combo co 5 trafień daje bonusowe uderzenie
+        15% CRIT (×2) · Combo co 5 trafień daje bonusowe uderzenie · ⌨️ <kbd className="px-1 border border-border rounded">Spacja</kbd>/<kbd className="px-1 border border-border rounded">Enter</kbd> atak, <kbd className="px-1 border border-border rounded">Esc</kbd> powrót
       </p>
 
       <DropReveal
