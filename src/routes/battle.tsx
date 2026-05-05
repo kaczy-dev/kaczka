@@ -1,4 +1,4 @@
-import { createFileRoute, Link } from "@tanstack/react-router";
+import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { useGameState } from "@/game/useGameState";
 import { ZONES, MOBS_PER_BOSS, xpForLevel } from "@/game/data";
@@ -11,6 +11,7 @@ import duckHero from "@/assets/duck-hero.png";
 import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
+import { useHotkeys } from "@/hooks/useHotkeys";
 
 export const Route = createFileRoute("/battle")({
   head: () => ({
