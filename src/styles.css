@@ -896,3 +896,70 @@ textarea:focus-visible {
   outline: 3px solid var(--ring);
   outline-offset: 2px;
 }
+
+/* === A11y Reading Mode: extra-contrasty HP/XP labels + bigger headings ===
+   Active whenever the player has High Contrast OR Large Text turned on. */
+:is(html.high-contrast, html.large-text) .font-display {
+  letter-spacing: 0.04em;
+}
+:is(html.high-contrast, html.large-text) h1.font-display,
+:is(html.high-contrast, html.large-text) h2.font-display,
+:is(html.high-contrast, html.large-text) h3.font-display {
+  font-size: 1.35em;
+  line-height: 1.2;
+  font-weight: 800;
+}
+
+/* HP bar in-bar number label — make it a solid contrasted chip */
+:is(html.high-contrast, html.large-text) .hp-track > .flex.items-center.justify-center {
+  background: rgba(0, 0, 0, 0.78);
+  color: oklch(0.98 0 0) !important;
+  text-shadow: none !important;
+  filter: none !important;
+  font-size: 0.95em;
+  letter-spacing: 0.06em;
+  border-radius: inherit;
+  outline: 2px solid oklch(0.98 0 0);
+  outline-offset: -2px;
+}
+html.high-contrast .hp-track > .flex.items-center.justify-center {
+  background: oklch(0.05 0 0) !important;
+  color: oklch(0.98 0.20 95) !important;
+  outline-color: oklch(0.95 0.20 95);
+}
+
+/* "LOW HP" / "KRYTYCZNE HP" warning chip — louder in reading mode */
+:is(html.high-contrast, html.large-text) .hp-warn-label {
+  font-size: 0.8rem !important;
+  padding: 3px 10px !important;
+  letter-spacing: 0.18em !important;
+  background: oklch(0.65 0.28 25) !important;
+  color: oklch(1 0 0) !important;
+  border: 2px solid oklch(1 0 0) !important;
+  box-shadow: 0 0 0 2px oklch(0.05 0 0);
+  animation: none !important;
+}
+
+/* XP bar — paint a readable LVL/XP overlay label on top of the track */
+:is(html.high-contrast, html.large-text) .xp-track {
+  position: relative;
+}
+:is(html.high-contrast, html.large-text) .xp-track::after {
+  content: attr(data-xp-label);
+  position: absolute;
+  inset: 0;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.72rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: oklch(0.98 0 0);
+  background: rgba(0, 0, 0, 0.55);
+  pointer-events: none;
+  border-radius: inherit;
+}
+html.high-contrast .xp-track::after {
+  color: oklch(0.05 0 0);
+  background: oklch(0.92 0.20 95 / 0.92);
+}
