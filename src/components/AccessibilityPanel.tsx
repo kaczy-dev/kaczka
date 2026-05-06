@@ -63,15 +63,21 @@ export function AccessibilityPanel() {
                 }}
               >
                 <div className="flex-1">
-                  <div className="font-semibold text-sm">🌓 Wysoki kontrast</div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="font-semibold text-sm" id="a11y-hc-label">🌓 Wysoki kontrast</div>
+                  <div className="text-xs text-muted-foreground" id="a11y-hc-desc">
                     Mocniejsze kolory tła i tekstu, wyraźniejsze obramowania.
                   </div>
                 </div>
                 <Switch
                   checked={settings.highContrast}
                   onCheckedChange={toggleHighContrast}
-                  aria-label="Wysoki kontrast"
+                  aria-labelledby="a11y-hc-label"
+                  aria-describedby="a11y-hc-desc"
+                  aria-label={
+                    settings.highContrast
+                      ? "Tryb wysokiego kontrastu jest włączony. Aktywuj, aby wyłączyć i wrócić do domyślnej, bagiennej palety kolorów."
+                      : "Tryb wysokiego kontrastu jest wyłączony. Aktywuj, aby włączyć — gra przełączy się na czarno-biało-żółtą paletę z grubymi obramowaniami i bez dekoracyjnych poświat ani cieni, co poprawia czytelność przy słabym wzroku lub jasnym oświetleniu."
+                  }
                 />
               </label>
             </TooltipTrigger>
