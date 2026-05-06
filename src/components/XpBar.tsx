@@ -72,8 +72,14 @@ export function XpBar({ level, xp, className = "" }: Props) {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [level, xp]);
 
+  const label = `LVL ${level} • ${Math.floor(xp).toLocaleString()} / ${xpNeed.toLocaleString()} XP`;
+
   return (
-    <div className={`relative h-3 rounded-full overflow-hidden xp-track ${flash ? "xp-flash" : ""} ${className}`}>
+    <div
+      className={`relative h-3 rounded-full overflow-hidden xp-track ${flash ? "xp-flash" : ""} ${className}`}
+      data-xp-label={label}
+      aria-label={label}
+    >
       <div
         className="xp-fill rounded-full h-full"
         style={{ width: `${displayPct}%` }}
