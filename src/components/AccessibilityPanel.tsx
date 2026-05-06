@@ -63,15 +63,21 @@ export function AccessibilityPanel() {
                 }}
               >
                 <div className="flex-1">
-                  <div className="font-semibold text-sm">🌓 Wysoki kontrast</div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="font-semibold text-sm" id="a11y-hc-label">🌓 Wysoki kontrast</div>
+                  <div className="text-xs text-muted-foreground" id="a11y-hc-desc">
                     Mocniejsze kolory tła i tekstu, wyraźniejsze obramowania.
                   </div>
                 </div>
                 <Switch
                   checked={settings.highContrast}
                   onCheckedChange={toggleHighContrast}
-                  aria-label="Wysoki kontrast"
+                  aria-labelledby="a11y-hc-label"
+                  aria-describedby="a11y-hc-desc"
+                  aria-label={
+                    settings.highContrast
+                      ? "Tryb wysokiego kontrastu jest włączony. Aktywuj, aby wyłączyć i wrócić do domyślnej, bagiennej palety kolorów."
+                      : "Tryb wysokiego kontrastu jest wyłączony. Aktywuj, aby włączyć — gra przełączy się na czarno-biało-żółtą paletę z grubymi obramowaniami i bez dekoracyjnych poświat ani cieni, co poprawia czytelność przy słabym wzroku lub jasnym oświetleniu."
+                  }
                 />
               </label>
             </TooltipTrigger>
@@ -104,15 +110,21 @@ export function AccessibilityPanel() {
                 }}
               >
                 <div className="flex-1">
-                  <div className="font-semibold text-sm">🔠 Większa czcionka</div>
-                  <div className="text-xs text-muted-foreground">
+                  <div className="font-semibold text-sm" id="a11y-lt-label">🔠 Większa czcionka</div>
+                  <div className="text-xs text-muted-foreground" id="a11y-lt-desc">
                     Powiększa tekst w całej grze o ok. 18% dla lepszej czytelności.
                   </div>
                 </div>
                 <Switch
                   checked={settings.largeText}
                   onCheckedChange={toggleLargeText}
-                  aria-label="Większa czcionka"
+                  aria-labelledby="a11y-lt-label"
+                  aria-describedby="a11y-lt-desc"
+                  aria-label={
+                    settings.largeText
+                      ? "Tryb większej czcionki jest włączony. Aktywuj, aby wyłączyć i wrócić do domyślnego rozmiaru tekstu."
+                      : "Tryb większej czcionki jest wyłączony. Aktywuj, aby włączyć — bazowy rozmiar fontu wzrośnie o około 18 procent, powiększając wszystkie etykiety, statystyki, log walki oraz wartości HP i XP. Idealne na ekranach telefonów lub gdy grasz z większej odległości."
+                  }
                 />
               </label>
             </TooltipTrigger>
