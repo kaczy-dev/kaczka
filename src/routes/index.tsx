@@ -13,6 +13,7 @@ import { XpBar } from "@/components/XpBar";
 import { AccessibilityPanel } from "@/components/AccessibilityPanel";
 import { KeyboardHints } from "@/components/KeyboardHints";
 import { useHotkeys } from "@/hooks/useHotkeys";
+import { useNarrator } from "@/hooks/useNarrator";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -41,6 +42,7 @@ interface FloatingNum { id: number; value: number; x: number; crit?: boolean }
 
 function KaczygangPage() {
   const { state, dispatch, clickDmg, dps } = useGameState();
+  useNarrator(state.log);
   const [floats, setFloats] = useState<FloatingNum[]>([]);
   const [shake, setShake] = useState(false);
   const [popKey, setPopKey] = useState(0);
