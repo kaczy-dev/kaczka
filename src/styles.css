@@ -963,3 +963,64 @@ html.high-contrast .xp-track::after {
   color: oklch(0.05 0 0);
   background: oklch(0.92 0.20 95 / 0.92);
 }
+
+/* === A11y: Reduce motion === */
+html.reduce-motion *,
+html.reduce-motion *::before,
+html.reduce-motion *::after {
+  animation-duration: 0.001ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.001ms !important;
+  scroll-behavior: auto !important;
+}
+
+/* === A11y: Dyslexia-friendly font === */
+html.dyslexia-font,
+html.dyslexia-font body,
+html.dyslexia-font input,
+html.dyslexia-font select,
+html.dyslexia-font textarea,
+html.dyslexia-font button {
+  font-family: "Atkinson Hyperlegible", "Comic Sans MS", "Verdana", system-ui, sans-serif !important;
+  letter-spacing: 0.02em;
+  word-spacing: 0.08em;
+  line-height: 1.6;
+}
+
+/* === A11y: Colorblind filters (use SVG matrix in body) === */
+html[data-colorblind="protan"] body { filter: url(#a11y-protan); }
+html[data-colorblind="deuter"] body { filter: url(#a11y-deuter); }
+html[data-colorblind="tritan"] body { filter: url(#a11y-tritan); }
+html[data-colorblind="achroma"] body { filter: grayscale(1); }
+
+/* Preset chip buttons */
+.a11y-preset-chip {
+  display: inline-flex; align-items: center; gap: 4px;
+  padding: 4px 8px; border-radius: 999px;
+  border: 1px solid var(--border);
+  background: var(--secondary);
+  color: var(--secondary-foreground);
+  font-size: 11px; font-weight: 600;
+  cursor: pointer;
+  transition: transform 0.1s ease, background 0.15s ease;
+}
+.a11y-preset-chip:hover { background: var(--accent); color: var(--accent-foreground); transform: translateY(-1px); }
+.a11y-preset-chip[data-active="true"] {
+  background: var(--primary);
+  color: var(--primary-foreground);
+  border-color: var(--primary);
+}
+
+/* "Saved" pill */
+@keyframes a11y-saved-in {
+  0% { opacity: 0; transform: translateY(-4px) scale(0.9); }
+  20% { opacity: 1; transform: translateY(0) scale(1); }
+  80% { opacity: 1; }
+  100% { opacity: 0; transform: scale(0.95); }
+}
+.a11y-saved {
+  animation: a11y-saved-in 1.6s ease-out forwards;
+  color: oklch(0.8 0.18 140);
+  font-size: 11px;
+  font-weight: 700;
+}
