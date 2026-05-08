@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { useA11ySettings } from "./useA11ySettings";
+import { pushCaption } from "@/lib/narratorCaptions";
 
 /**
  * Czyta nowe wpisy w logu walki przez SpeechSynthesis.
@@ -41,6 +42,7 @@ export function useNarrator(log: string[]) {
         .replace(/\s+/g, " ")
         .trim();
       if (!clean) continue;
+      pushCaption(clean);
       const u = new SpeechSynthesisUtterance(clean);
       u.lang = "pl-PL";
       u.rate = settings.narratorRate;
