@@ -11,6 +11,7 @@ export interface A11yState {
   largeText: boolean;
   reduceMotion: boolean;
   dyslexiaFont: boolean;
+  leftHanded: boolean;
   colorblind: Colorblind;
   narrator: NarratorMode;
   narratorRate: number; // 0.7 - 1.4
@@ -21,6 +22,7 @@ export const A11Y_DEFAULTS: A11yState = {
   largeText: false,
   reduceMotion: false,
   dyslexiaFont: false,
+  leftHanded: false,
   colorblind: "off",
   narrator: "off",
   narratorRate: 1,
@@ -67,6 +69,7 @@ function applyToHtml(s: A11yState) {
   r.classList.toggle("large-text", s.largeText);
   r.classList.toggle("reduce-motion", s.reduceMotion);
   r.classList.toggle("dyslexia-font", s.dyslexiaFont);
+  r.classList.toggle("left-handed", s.leftHanded);
   r.dataset.colorblind = s.colorblind;
 }
 

@@ -1024,3 +1024,24 @@ html[data-colorblind="achroma"] body { filter: grayscale(1); }
   font-size: 11px;
   font-weight: 700;
 }
+
+/* === A11y: Left-handed mode ===
+   Bohater po lewej, akcje (przyciski) po prawej. Konsekwentnie odwracamy
+   wybrane wiersze nagłówków i pasków akcji w całym UI. */
+html.left-handed .lefty-swap { direction: rtl; }
+html.left-handed .lefty-swap > * { direction: ltr; }
+
+/* Główne nagłówki (Lvl 🪙, ← Wróć ⚔️ ARENA 🪙) */
+html.left-handed main > header.flex,
+html.left-handed main > header > .flex.items-center.justify-between {
+  flex-direction: row-reverse;
+}
+
+/* Pasek z TabsList — przyciski akcji (taby) po prawej, gdy mieszczą się */
+html.left-handed [role="tablist"] { direction: rtl; }
+html.left-handed [role="tablist"] > * { direction: ltr; }
+
+/* Wiersze ekwipunku/sklepu: ikona + opis po lewej, przyciski akcji po prawej —
+   to już domyślny układ, ale w trybie leworęcznym odwracamy, by akcje
+   znalazły się przy kciuku prawej dłoni trzymającej telefon w lewej. */
+html.left-handed .lefty-row { flex-direction: row-reverse; }
