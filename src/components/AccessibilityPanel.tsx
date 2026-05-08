@@ -237,6 +237,19 @@ export function AccessibilityPanel() {
             </TooltipContent>
           </Tooltip>
 
+          {/* Left-handed mode */}
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <div className="flex-1">
+              <div className="font-semibold text-sm">🤚 Tryb leworęczny</div>
+              <div className="text-xs text-muted-foreground">Bohater po lewej, przyciski akcji po prawej.</div>
+            </div>
+            <Switch
+              checked={settings.leftHanded}
+              onCheckedChange={(v) => { update("leftHanded", v); notifySaved("tryb leworęczny"); }}
+              aria-label="Tryb leworęczny — odwraca układ bohatera i przycisków akcji"
+            />
+          </label>
+
           {/* Colorblind */}
           <div className="space-y-1.5">
             <div className="font-semibold text-sm">🎨 Tryb daltonizmu</div>
