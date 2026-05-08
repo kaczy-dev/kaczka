@@ -1045,3 +1045,47 @@ html.left-handed [role="tablist"] > * { direction: ltr; }
    to już domyślny układ, ale w trybie leworęcznym odwracamy, by akcje
    znalazły się przy kciuku prawej dłoni trzymającej telefon w lewej. */
 html.left-handed .lefty-row { flex-direction: row-reverse; }
+
+/* === Narrator Captions === */
+.narrator-captions {
+  display: flex; flex-direction: column; gap: 4px;
+  border-radius: 8px;
+  border: 1px dashed color-mix(in oklab, var(--primary) 35%, transparent);
+  background: color-mix(in oklab, var(--primary) 8%, var(--card));
+  padding: 8px 10px;
+  max-height: 140px; overflow-y: auto;
+}
+.narrator-captions-panel { margin-top: 8px; }
+.narrator-captions-empty { border-style: dashed; opacity: 0.75; }
+
+.narrator-caption-line {
+  display: flex; align-items: flex-start; gap: 6px;
+  font-size: 12.5px; line-height: 1.4;
+  color: var(--muted-foreground);
+  padding: 2px 0;
+  border-bottom: 1px solid color-mix(in oklab, var(--border) 60%, transparent);
+  animation: caption-in 0.25s ease-out;
+}
+.narrator-caption-line:last-child { border-bottom: none; }
+.narrator-caption-line[data-latest="true"] {
+  color: var(--foreground);
+  font-weight: 600;
+}
+.narrator-caption-icon { flex-shrink: 0; opacity: 0.7; }
+.narrator-caption-text { flex: 1; }
+
+@keyframes caption-in {
+  from { opacity: 0; transform: translateY(-2px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+
+/* W trybie wysokiego kontrastu / dużego tekstu — czytelniejsze napisy */
+:is(html.high-contrast, html.large-text) .narrator-caption-line {
+  font-size: 14px;
+}
+html.high-contrast .narrator-captions {
+  background: oklch(0.05 0 0);
+  border-color: oklch(0.95 0.20 95);
+}
+html.high-contrast .narrator-caption-line { color: oklch(0.95 0.20 95); }
+html.reduce-motion .narrator-caption-line { animation: none; }
