@@ -311,6 +311,7 @@ export function AccessibilityPanel() {
                 />
               </div>
             )}
+            <NarratorCaptions variant="panel" alwaysShow />
           </div>
 
           {/* Advanced: import/export */}
