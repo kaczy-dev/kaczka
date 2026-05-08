@@ -14,6 +14,7 @@ import { AccessibilityPanel } from "@/components/AccessibilityPanel";
 import { KeyboardHints } from "@/components/KeyboardHints";
 import { useHotkeys } from "@/hooks/useHotkeys";
 import { useNarrator } from "@/hooks/useNarrator";
+import { NarratorCaptions } from "@/components/NarratorCaptions";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -363,7 +364,8 @@ function LogPanel({ state }: any) {
   return (
     <Card className="p-3 mt-2">
       <h3 className="font-display text-base mb-2">Dziennik</h3>
-      <ul className="space-y-1 text-sm">
+      <NarratorCaptions variant="inline" />
+      <ul className="space-y-1 text-sm mt-2">
         {state.log.map((l: string, i: number) => (
           <li key={i} className="text-muted-foreground border-b border-border/40 pb-1 last:border-0">{l}</li>
         ))}

@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Slider } from "@/components/ui/slider";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 import { toast } from "sonner";
+import { NarratorCaptions } from "@/components/NarratorCaptions";
+import { pushCaption } from "@/lib/narratorCaptions";
 
 type OpenId = "hc" | "lt" | "rm" | "df" | null;
 
@@ -87,9 +89,11 @@ export function AccessibilityPanel() {
       toast.error("Twoja przeglądarka nie obsługuje syntezy mowy");
       return;
     }
-    const u = new SpeechSynthesisUtterance("Witaj w Kaczygangu. Narrator gotowy do walki.");
+    const text = "Witaj w Kaczygangu. Narrator gotowy do walki.";
+    const u = new SpeechSynthesisUtterance(text);
     u.lang = "pl-PL";
     u.rate = settings.narratorRate;
+    pushCaption(text);
     window.speechSynthesis.speak(u);
   };
 
@@ -307,6 +311,7 @@ export function AccessibilityPanel() {
                 />
               </div>
             )}
+            <NarratorCaptions variant="panel" alwaysShow />
           </div>
 
           {/* Advanced: import/export */}
