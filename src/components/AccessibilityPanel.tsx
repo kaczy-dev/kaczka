@@ -8,6 +8,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 import { toast } from "sonner";
 import { NarratorCaptions } from "@/components/NarratorCaptions";
 import { pushCaption } from "@/lib/narratorCaptions";
+import { enqueueSpeech } from "@/lib/narratorQueue";
 
 type OpenId = "hc" | "lt" | "rm" | "df" | null;
 
@@ -90,11 +91,12 @@ export function AccessibilityPanel() {
       return;
     }
     const text = "Witaj w Kaczygangu. Narrator gotowy do walki.";
-    const u = new SpeechSynthesisUtterance(text);
-    u.lang = "pl-PL";
-    u.rate = settings.narratorRate;
     pushCaption(text);
-    window.speechSynthesis.speak(u);
+    enqueueSpeech(text, {
+      rate: settings.narratorRate,
+      lang: "pl-PL",
+      interrupt: true,
+    });
   };
 
   return (
