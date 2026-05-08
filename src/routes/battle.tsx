@@ -296,7 +296,7 @@ function BattlePage() {
 
       {/* Player */}
       <Card className="relative overflow-hidden mb-3 border-moss/50 bg-card/70 backdrop-blur">
-        <div className="relative flex items-center gap-3 p-3">
+        <div className="relative flex items-center gap-3 p-3 lefty-swap">
           <div className={`relative shrink-0 ${playerHit ? "animate-player-hit" : ""}`}>
             <div className="absolute -inset-2 rounded-full bg-primary/20 blur-xl" />
             <img
