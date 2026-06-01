@@ -1,12 +1,13 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useGameState } from "@/game/useGameState";
 import { ZONES, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
+import { ACHIEVEMENTS } from "@/game/achievements";
 import { Button } from "@/components/ui/button";
-import { Progress } from "@/components/ui/progress";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { Switch } from "@/components/ui/switch";
 import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
@@ -39,10 +40,10 @@ function ItemBadge({ item }: { item: Item }) {
   );
 }
 
-interface FloatingNum { id: number; value: number; x: number; crit?: boolean }
+interface FloatingNum { id: number; value: number; x: number; crit: boolean }
 
 function KaczygangPage() {
-  const { state, dispatch, clickDmg, dps } = useGameState();
+  const { state, dispatch, performClick, clickDmg, dps, critChance, critMult } = useGameState();
   useNarrator(state.log);
   const [floats, setFloats] = useState<FloatingNum[]>([]);
   const [shake, setShake] = useState(false);
@@ -56,19 +57,17 @@ function KaczygangPage() {
   const currentMob = isBoss ? zone.boss : zone.mobs[state.mobIndex % zone.mobs.length];
   const xpNeed = xpForLevel(state.level);
 
-  // Pop animation when mob index changes (new mob)
   useEffect(() => { setPopKey(k => k + 1); }, [state.mobIndex, state.zoneId]);
 
   function handleClick() {
-    dispatch({ type: "click" });
+    const { dmg, crit } = performClick();
     setShake(true);
-    setTimeout(() => setShake(false), 250);
+    setTimeout(() => setShake(false), crit ? 380 : 250);
     const id = Date.now() + Math.random();
-    setFloats(f => [...f, { id, value: clickDmg, x: 30 + Math.random() * 40 }]);
+    setFloats(f => [...f, { id, value: dmg, x: 30 + Math.random() * 40, crit }]);
     setTimeout(() => setFloats(f => f.filter(x => x.id !== id)), 1000);
   }
 
-  // Global hotkeys
   useHotkeys({
     " ": () => handleClick(),
     enter: () => handleClick(),
@@ -114,6 +113,9 @@ function KaczygangPage() {
           <div className="text-right text-xs text-muted-foreground">
             <div>Mob {state.mobIndex + 1}/{MOBS_PER_BOSS}</div>
             <div>Auto DPS: <span className="text-primary font-bold">{dps}</span></div>
+            <div title={`${(critChance * 100).toFixed(1)}% szans · ×${critMult.toFixed(2)} mnożnik`}>
+              Kryt: <span className="text-gold font-bold">{Math.round(critChance * 100)}%</span> ×{critMult.toFixed(1)}
+            </div>
           </div>
         </div>
 
@@ -121,10 +123,10 @@ function KaczygangPage() {
           {floats.map(f => (
             <div
               key={f.id}
-              className="absolute top-12 text-2xl font-display text-gold pointer-events-none animate-float-up"
+              className={`absolute top-12 font-display pointer-events-none animate-float-up ${f.crit ? "text-3xl text-destructive drop-shadow-[0_0_8px_oklch(0.7_0.2_25/0.8)]" : "text-2xl text-gold"}`}
               style={{ left: `${f.x}%` }}
             >
-              -{f.value}
+              {f.crit && "💥 "}-{f.value}{f.crit && "!"}
             </div>
           ))}
           <button
@@ -148,6 +150,7 @@ function KaczygangPage() {
                 { label: "Typ", value: isBoss ? "👑 Boss" : "Mob", accent: isBoss ? "destructive" : "muted" },
                 { label: "Twój dmg", value: `${clickDmg} / klik`, accent: "primary" },
                 { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
+                { label: "Szansa krytu", value: `${Math.round(critChance * 100)}% × ${critMult.toFixed(1)}`, accent: "destructive" },
               ]}
             >
               <div className={`relative h-6 rounded-full overflow-hidden border border-border/80 hp-track ${(state.mobHp / state.mobMaxHp) * 100 < 25 && state.mobHp > 0 ? "hp-alert" : ""}`}>
@@ -183,16 +186,18 @@ function KaczygangPage() {
 
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="grid grid-cols-4 w-full">
+        <TabsList className="grid grid-cols-5 w-full">
           <TabsTrigger value="inv">Eq</TabsTrigger>
           <TabsTrigger value="shop">Sklep</TabsTrigger>
           <TabsTrigger value="stats">Staty {state.unspentPoints > 0 && <span className="ml-1 text-primary">●</span>}</TabsTrigger>
+          <TabsTrigger value="ach">🏆 {state.achievements.length}/{ACHIEVEMENTS.length}</TabsTrigger>
           <TabsTrigger value="log">Log</TabsTrigger>
         </TabsList>
 
         <TabsContent value="inv"><InventoryPanel state={state} dispatch={dispatch} /></TabsContent>
         <TabsContent value="shop"><ShopPanel state={state} dispatch={dispatch} /></TabsContent>
         <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} /></TabsContent>
+        <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
         <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
       </Tabs>
 
@@ -201,6 +206,8 @@ function KaczygangPage() {
         onClose={() => dispatch({ type: "dismissDrop" })}
         onEquip={(id) => dispatch({ type: "equip", itemId: id })}
       />
+
+      <OfflineSummaryModal summary={state.offlineSummary} onClose={() => dispatch({ type: "dismissOffline" })} />
     </main>
   );
 }
@@ -225,6 +232,7 @@ function ZonePicker({ state, dispatch }: { state: ReturnType<typeof useGameState
 }
 
 function InventoryPanel({ state, dispatch }: any) {
+  const commonCount = state.inventory.filter((i: Item) => i.tier === "common").length;
   return (
     <Card className="p-3 mt-2 space-y-3">
       <div>
@@ -259,7 +267,15 @@ function InventoryPanel({ state, dispatch }: any) {
       </div>
 
       <div>
-        <h3 className="font-display text-base mb-2">Plecak ({state.inventory.length})</h3>
+        <div className="flex items-center justify-between mb-2">
+          <h3 className="font-display text-base">Plecak ({state.inventory.length})</h3>
+          {commonCount > 0 && (
+            <Button size="sm" variant="outline" className="h-7 px-2 text-xs"
+              onClick={() => dispatch({ type: "sellAllCommon" })}>
+              💰 Sprzedaj pospolite ({commonCount})
+            </Button>
+          )}
+        </div>
         {state.inventory.length === 0 && <p className="text-sm text-muted-foreground italic">Pusto. Zabij więcej kaczek!</p>}
         <div className="space-y-2">
           {state.inventory.map((it: Item) => (
@@ -317,10 +333,11 @@ function ShopPanel({ state, dispatch }: any) {
 
 function StatsPanel({ state, dispatch }: any) {
   const rows: { key: "strength"|"dexterity"|"vitality"; label: string; desc: string }[] = [
-    { key: "strength",  label: "💪 Siła",      desc: "+2 obrażeń kliku" },
-    { key: "dexterity", label: "🏹 Zręczność", desc: "+1 auto DPS" },
+    { key: "strength",  label: "💪 Siła",      desc: "+2 dmg / +0.03× mnożnik krytu" },
+    { key: "dexterity", label: "🏹 Zręczność", desc: "+1 auto DPS / +0.5% szans krytu" },
     { key: "vitality",  label: "❤️ Witalność", desc: "rezerwa na przyszłość" },
   ];
+  const t = state.totals;
   return (
     <div className="mt-2 space-y-3">
       <Card className="p-3 space-y-3">
@@ -340,6 +357,35 @@ function StatsPanel({ state, dispatch }: any) {
               onClick={() => dispatch({ type: "spendPoint", stat: r.key })}>+1</Button>
           </div>
         ))}
+      </Card>
+
+      <Card className="p-3 space-y-2">
+        <h3 className="font-display text-base">📊 Łącznie</h3>
+        <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
+          <Stat label="Kliknięć" value={t.clicks} />
+          <Stat label="Trafień krytycznych" value={t.critHits} accent="text-destructive" />
+          <Stat label="Pokonanych mobów" value={t.kills} />
+          <Stat label="Pokonanych bossów" value={t.bossKills} accent="text-destructive" />
+          <Stat label="Złota zarobionego" value={`${t.goldEarned} 🪙`} accent="text-gold" />
+          <Stat label="Zadane obrażenia" value={t.dmgDealt} />
+          <Stat label="Czas gry" value={formatDuration(t.playSeconds)} />
+          <Stat label="Osiągnięcia" value={`${state.achievements.length}/${ACHIEVEMENTS.length}`} accent="text-primary" />
+        </div>
+      </Card>
+
+      <Card className="p-3 space-y-2">
+        <h3 className="font-display text-base">⚙️ Wygoda</h3>
+        <label className="flex items-center justify-between gap-3 cursor-pointer">
+          <div className="flex-1">
+            <div className="font-semibold text-sm">♻️ Auto-sprzedaż pospolitych</div>
+            <div className="text-xs text-muted-foreground">Wpadające pospolite dropy lecą od razu na 🪙.</div>
+          </div>
+          <Switch
+            checked={state.autoSellCommon}
+            onCheckedChange={() => dispatch({ type: "toggleAutoSellCommon" })}
+            aria-label="Auto-sprzedaż pospolitych przedmiotów"
+          />
+        </label>
         <div className="pt-3 border-t border-border">
           <Button variant="destructive" size="sm" className="w-full"
             onClick={() => { if (confirm("Zresetować całą grę? Postęp przepadnie.")) dispatch({ type: "reset" }); }}>
@@ -347,16 +393,62 @@ function StatsPanel({ state, dispatch }: any) {
           </Button>
         </div>
       </Card>
+
       <AccessibilityPanel />
       <KeyboardHints
         hints={[
           { keys: ["Space", "Enter"], desc: "Atakuj moba" },
           { keys: ["A"], desc: "Przejdź do Areny" },
-          { keys: ["1", "2", "3", "4"], desc: "Zmień zakładkę (Eq/Sklep/Staty/Log)" },
+          { keys: ["1", "2", "3", "4"], desc: "Zmień zakładkę" },
           { keys: ["/"], desc: "Skup focus na przycisku Atakuj" },
         ]}
       />
     </div>
+  );
+}
+
+function Stat({ label, value, accent }: { label: string; value: string | number; accent?: string }) {
+  return (
+    <>
+      <span className="text-muted-foreground">{label}</span>
+      <span className={`tabular-nums font-semibold text-right ${accent ?? ""}`}>{value}</span>
+    </>
+  );
+}
+
+function AchievementsPanel({ state }: any) {
+  const unlockedSet = useMemo(() => new Set<string>(state.achievements), [state.achievements]);
+  const unlocked = ACHIEVEMENTS.filter(a => unlockedSet.has(a.id));
+  const locked = ACHIEVEMENTS.filter(a => !unlockedSet.has(a.id));
+  return (
+    <Card className="p-3 mt-2 space-y-3">
+      <div className="flex items-center justify-between">
+        <h3 className="font-display text-base">🏆 Osiągnięcia</h3>
+        <Badge variant="secondary">{unlocked.length} / {ACHIEVEMENTS.length}</Badge>
+      </div>
+      <div className="space-y-1.5">
+        {unlocked.map(a => (
+          <div key={a.id} className="flex items-center gap-2 p-2 rounded-md border border-primary/30 bg-primary/10">
+            <span className="text-2xl" aria-hidden>{a.icon}</span>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-sm text-primary">{a.title}</div>
+              <div className="text-xs text-muted-foreground truncate">{a.desc}</div>
+            </div>
+            <span className="text-xs text-primary">✓</span>
+          </div>
+        ))}
+        {locked.map(a => (
+          <div key={a.id} className="flex items-center gap-2 p-2 rounded-md border border-border bg-secondary/20 opacity-70">
+            <span className="text-2xl grayscale" aria-hidden>{a.icon}</span>
+            <div className="flex-1 min-w-0">
+              <div className="font-semibold text-sm">{a.title}</div>
+              <div className="text-xs text-muted-foreground truncate">{a.desc}</div>
+            </div>
+            <span className="text-xs text-muted-foreground">🔒</span>
+          </div>
+        ))}
+      </div>
+    </Card>
   );
 }
 
@@ -372,4 +464,47 @@ function LogPanel({ state }: any) {
       </ul>
     </Card>
   );
+}
+
+function OfflineSummaryModal({ summary, onClose }: { summary: any; onClose: () => void }) {
+  useEffect(() => {
+    if (!summary) return;
+    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
+    document.addEventListener("keydown", onKey);
+    return () => document.removeEventListener("keydown", onKey);
+  }, [summary, onClose]);
+
+  if (!summary) return null;
+  return (
+    <div className="fixed inset-0 z-40 flex items-center justify-center px-4 bg-background/70 backdrop-blur-sm"
+         role="dialog" aria-modal="true" aria-labelledby="offline-title" onClick={onClose}>
+      <Card className="relative w-full max-w-sm p-5 text-center space-y-3 border-primary/40"
+            onClick={(e) => e.stopPropagation()}>
+        <div className="text-5xl" aria-hidden>💤</div>
+        <h2 id="offline-title" className="font-display text-2xl text-primary tracking-wider">Postęp offline</h2>
+        <p className="text-sm text-muted-foreground">
+          Twoje kaczki walczyły dalej przez <strong className="text-foreground">{formatDuration(summary.seconds)}</strong>.
+        </p>
+        <div className="grid grid-cols-2 gap-2 text-sm">
+          <Stat label="Mobów" value={summary.kills} />
+          <Stat label="Bossów" value={summary.bossKills} accent="text-destructive" />
+          <Stat label="Złoto" value={`+${summary.gold} 🪙`} accent="text-gold" />
+          <Stat label="XP" value={`+${summary.xp}`} accent="text-primary" />
+        </div>
+        <Button className="w-full font-display tracking-wider" onClick={onClose} autoFocus>
+          ✦ Odbieram!
+        </Button>
+      </Card>
+    </div>
+  );
+}
+
+function formatDuration(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  const h = Math.floor(s / 3600);
+  const m = Math.floor((s % 3600) / 60);
+  const r = s % 60;
+  if (h > 0) return `${h}h ${m}m`;
+  if (m > 0) return `${m}m ${r}s`;
+  return `${r}s`;
 }

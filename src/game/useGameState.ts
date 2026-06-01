@@ -1,16 +1,35 @@
 import { useEffect, useReducer, useRef } from "react";
 import { ZONES, MOBS_PER_BOSS, generateItem, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "./data";
+import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
 
 export interface PlayerStats {
-  strength: number;   // click dmg
-  dexterity: number;  // auto dps
-  vitality: number;   // not used yet (player doesn't die in v1)
+  strength: number;
+  dexterity: number;
+  vitality: number;
 }
 
 export interface ShopOffer {
   id: string;
   item: Item;
   price: number;
+}
+
+export interface LifetimeTotals {
+  clicks: number;
+  kills: number;
+  bossKills: number;
+  goldEarned: number;
+  critHits: number;
+  dmgDealt: number;
+  playSeconds: number;
+}
+
+export interface OfflineSummary {
+  seconds: number;
+  gold: number;
+  xp: number;
+  kills: number;
+  bossKills: number;
 }
 
 export interface GameState {
@@ -22,7 +41,7 @@ export interface GameState {
 
   zoneId: number;
   unlockedZone: number;
-  mobIndex: number;     // 0..MOBS_PER_BOSS-1, last is boss
+  mobIndex: number;
   mobHp: number;
   mobMaxHp: number;
   mobsKilled: number;
@@ -31,28 +50,43 @@ export interface GameState {
   equipped: Partial<Record<Slot, Item>>;
 
   shop: ShopOffer[];
-  shopRefreshIn: number; // mobs until refresh
+  shopRefreshIn: number;
 
   log: string[];
   lastDrop: { item: Item; ts: number } | null;
+
+  // v2 additions
+  totals: LifetimeTotals;
+  achievements: string[];
+  autoSellCommon: boolean;
+  lastSavedTs: number | null;
+  offlineSummary: OfflineSummary | null;
 }
 
 type Action =
   | { type: "tick"; dt: number }
-  | { type: "click" }
+  | { type: "click"; dmg?: number; crit?: boolean }
   | { type: "selectZone"; zoneId: number }
   | { type: "spendPoint"; stat: keyof PlayerStats }
   | { type: "equip"; itemId: string }
   | { type: "unequip"; slot: Slot }
   | { type: "upgrade"; itemId: string }
   | { type: "sell"; itemId: string }
+  | { type: "sellAllCommon" }
   | { type: "buy"; offerId: string }
   | { type: "refreshShop" }
   | { type: "dismissDrop" }
+  | { type: "dismissOffline" }
+  | { type: "toggleAutoSellCommon" }
   | { type: "reset" }
   | { type: "load"; state: GameState };
 
 const SAVE_KEY = "kaczygang.save.v1";
+
+const COMMON_SELL_BONUS = 1.5;
+function sellPrice(item: Item): number {
+  return Math.max(2, Math.round(itemStat(item) * COMMON_SELL_BONUS));
+}
 
 function mobAt(zoneId: number, mobIndex: number) {
   const zone = ZONES[zoneId];
@@ -72,13 +106,13 @@ function rollShop(zoneId: number): ShopOffer[] {
   });
 }
 
-function clickDamage(s: GameState): number {
+export function clickDamage(s: GameState): number {
   const wep = s.equipped.weapon;
   const wepDmg = wep ? itemStat(wep) : 0;
   return Math.max(1, s.stats.strength * 2 + wepDmg);
 }
 
-function autoDps(s: GameState): number {
+export function autoDps(s: GameState): number {
   let dps = s.stats.dexterity;
   for (const slot of ["helmet", "armor", "amulet"] as Slot[]) {
     const it = s.equipped[slot];
@@ -87,8 +121,19 @@ function autoDps(s: GameState): number {
   return dps;
 }
 
+export function critChance(s: GameState): number {
+  return Math.min(0.5, 0.05 + s.stats.dexterity * 0.005);
+}
+export function critMult(s: GameState): number {
+  return Math.min(5, 2 + s.stats.strength * 0.03);
+}
+
 function pushLog(log: string[], msg: string) {
-  return [msg, ...log].slice(0, 20);
+  return [msg, ...log].slice(0, 30);
+}
+
+function emptyTotals(): LifetimeTotals {
+  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0 };
 }
 
 function initialState(): GameState {
@@ -102,15 +147,46 @@ function initialState(): GameState {
     shop: rollShop(0), shopRefreshIn: 15,
     log: ["Witaj w Kaczygangu! Klikaj kacze moby."],
     lastDrop: null,
+    totals: emptyTotals(),
+    achievements: [],
+    autoSellCommon: false,
+    lastSavedTs: Date.now(),
+    offlineSummary: null,
   };
 }
 
-function dealDamage(s: GameState, dmg: number): GameState {
-  if (dmg <= 0) return s;
-  let mobHp = s.mobHp - dmg;
-  if (mobHp > 0) return { ...s, mobHp };
+/** Migrate older saves to current shape. */
+function hydrate(loaded: any): GameState {
+  const base = initialState();
+  const merged: GameState = {
+    ...base,
+    ...loaded,
+    stats: { ...base.stats, ...(loaded?.stats ?? {}) },
+    equipped: { ...(loaded?.equipped ?? {}) },
+    totals: { ...emptyTotals(), ...(loaded?.totals ?? {}) },
+    achievements: Array.isArray(loaded?.achievements) ? loaded.achievements : [],
+    autoSellCommon: !!loaded?.autoSellCommon,
+    lastSavedTs: typeof loaded?.lastSavedTs === "number" ? loaded.lastSavedTs : null,
+    offlineSummary: null,
+  };
+  return merged;
+}
 
-  // Mob killed
+interface KillResult {
+  state: GameState;
+  killed: boolean;
+  goldGain: number;
+  xpGain: number;
+  wasBoss: boolean;
+}
+
+/** Damage helper that also returns deltas — used by offline simulation. */
+function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean } = {}): KillResult {
+  if (dmg <= 0) return { state: s, killed: false, goldGain: 0, xpGain: 0, wasBoss: false };
+  const totals: LifetimeTotals = { ...s.totals, dmgDealt: s.totals.dmgDealt + dmg };
+  let mobHp = s.mobHp - dmg;
+  if (mobHp > 0) return { state: { ...s, mobHp, totals }, killed: false, goldGain: 0, xpGain: 0, wasBoss: false };
+
   const { gold, xp, isBoss, mob } = mobAt(s.zoneId, s.mobIndex);
   let newState: GameState = {
     ...s,
@@ -118,10 +194,16 @@ function dealDamage(s: GameState, dmg: number): GameState {
     gold: s.gold + gold,
     xp: s.xp + xp,
     mobsKilled: s.mobsKilled + 1,
-    log: pushLog(s.log, `${isBoss ? "💀 BOSS" : "✓"} ${mob.name} +${gold}🪙 +${xp}xp`),
+    totals: {
+      ...totals,
+      kills: totals.kills + 1,
+      bossKills: totals.bossKills + (isBoss ? 1 : 0),
+      goldEarned: totals.goldEarned + gold,
+    },
+    log: opts.silent ? s.log : pushLog(s.log, `${isBoss ? "💀 BOSS" : "✓"} ${mob.name} +${gold}🪙 +${xp}xp`),
   };
 
-  // Item drop — bosses guarantee at least rare, with chance for legendary
+  // Drop
   const dropChance = isBoss ? 1 : 0.18;
   if (Math.random() < dropChance) {
     let tier: Item["tier"] | undefined;
@@ -130,10 +212,22 @@ function dealDamage(s: GameState, dmg: number): GameState {
       tier = r < 0.05 ? "duck" : r < 0.45 ? "epic" : "rare";
     }
     const item = generateItem(s.zoneId, undefined, tier);
-    newState.inventory = [...newState.inventory, item];
-    newState.lastDrop = { item, ts: Date.now() };
-    const tierLabel = { common: "Pospolity", rare: "Rzadki", epic: "Epicki", duck: "Legendarny" }[item.tier];
-    newState.log = pushLog(newState.log, `🎁 Drop [${tierLabel}]: ${item.name}`);
+    if (newState.autoSellCommon && item.tier === "common") {
+      const price = sellPrice(item);
+      newState = {
+        ...newState,
+        gold: newState.gold + price,
+        totals: { ...newState.totals, goldEarned: newState.totals.goldEarned + price },
+        log: opts.silent ? newState.log : pushLog(newState.log, `💰 Auto-sprzedaż: ${item.name} +${price}🪙`),
+      };
+    } else {
+      newState.inventory = [...newState.inventory, item];
+      if (!opts.silent) {
+        newState.lastDrop = { item, ts: Date.now() };
+        const tierLabel = { common: "Pospolity", rare: "Rzadki", epic: "Epicki", duck: "Legendarny" }[item.tier];
+        newState.log = pushLog(newState.log, `🎁 Drop [${tierLabel}]: ${item.name}`);
+      }
+    }
   }
 
   // Level up loop
@@ -141,17 +235,16 @@ function dealDamage(s: GameState, dmg: number): GameState {
     newState.xp -= xpForLevel(newState.level);
     newState.level += 1;
     newState.unspentPoints += 1;
-    newState.log = pushLog(newState.log, `⬆️ Level up! Poziom ${newState.level} (+1 punkt)`);
-    // unlock next zone
+    if (!opts.silent) newState.log = pushLog(newState.log, `⬆️ Level up! Poziom ${newState.level} (+1 punkt)`);
     for (const z of ZONES) {
       if (z.unlockLevel <= newState.level && z.id > newState.unlockedZone) {
         newState.unlockedZone = z.id;
-        newState.log = pushLog(newState.log, `🗺️ Odblokowano: ${z.name}!`);
+        if (!opts.silent) newState.log = pushLog(newState.log, `🗺️ Odblokowano: ${z.name}!`);
       }
     }
   }
 
-  // Shop refresh tick
+  // Shop refresh
   newState.shopRefreshIn -= 1;
   if (newState.shopRefreshIn <= 0) {
     newState.shop = rollShop(newState.zoneId);
@@ -164,20 +257,83 @@ function dealDamage(s: GameState, dmg: number): GameState {
   newState.mobIndex = nextIndex;
   newState.mobHp = next.hp;
   newState.mobMaxHp = next.hp;
-  return newState;
+
+  return { state: newState, killed: true, goldGain: gold, xpGain: xp, wasBoss: isBoss };
 }
 
-function reducer(state: GameState, action: Action): GameState {
+function dealDamage(s: GameState, dmg: number): GameState {
+  return dealDamageEx(s, dmg).state;
+}
+
+/** Symulacja postępu offline — wykorzystywana podczas wczytywania. */
+export function simulateOffline(state: GameState, seconds: number): { state: GameState; gain: Omit<OfflineSummary, "seconds"> } {
+  const dps = autoDps(state);
+  if (dps <= 0 || seconds <= 0) {
+    return { state, gain: { gold: 0, xp: 0, kills: 0, bossKills: 0 } };
+  }
+  const startGold = state.totals.goldEarned;
+  const startKills = state.totals.kills;
+  const startBoss = state.totals.bossKills;
+  const startXpAccumulated = computeXpAccumulated(state);
+
+  let cur = state;
+  // Twardy limit pętli — gdyby wystąpiła degeneracja, nie zawiesimy strony.
+  const maxIter = Math.min(seconds, 8 * 3600);
+  for (let i = 0; i < maxIter; i++) {
+    const res = dealDamageEx(cur, dps, { silent: true });
+    cur = res.state;
+  }
+  const xpGain = computeXpAccumulated(cur) - startXpAccumulated;
+  const gain = {
+    gold: cur.totals.goldEarned - startGold,
+    xp: Math.max(0, xpGain),
+    kills: cur.totals.kills - startKills,
+    bossKills: cur.totals.bossKills - startBoss,
+  };
+  return { state: cur, gain };
+}
+
+/** Suma XP-equivalent — pomocnik dla offline summary (uwzględnia level upy). */
+function computeXpAccumulated(s: GameState): number {
+  let total = s.xp;
+  for (let l = 1; l < s.level; l++) total += xpForLevel(l);
+  return total;
+}
+
+function withAchievements(prev: GameState, next: GameState): GameState {
+  if (prev === next) return next;
+  const newly = findNewlyUnlocked(next.achievements, next);
+  if (newly.length === 0) return next;
+  let log = next.log;
+  for (const id of newly) {
+    const a = ACHIEVEMENTS.find((x) => x.id === id);
+    if (a) log = pushLog(log, `🏆 Osiągnięcie: ${a.icon} ${a.title}!`);
+  }
+  return { ...next, achievements: [...next.achievements, ...newly], log };
+}
+
+function baseReducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "load": return action.state;
     case "reset": return initialState();
-    case "click": return dealDamage(state, clickDamage(state));
+    case "click": {
+      const dmg = action.dmg ?? clickDamage(state);
+      const after = dealDamage(state, dmg);
+      return {
+        ...after,
+        totals: {
+          ...after.totals,
+          clicks: after.totals.clicks + 1,
+          critHits: after.totals.critHits + (action.crit ? 1 : 0),
+        },
+      };
+    }
     case "tick": {
       const dps = autoDps(state);
-      if (dps <= 0) return state;
-      const dmg = dps * action.dt;
-      // accumulate fractional via integer rounding ~ ok for casual
-      return dealDamage(state, Math.max(1, Math.round(dmg)));
+      const totals = { ...state.totals, playSeconds: state.totals.playSeconds + action.dt };
+      if (dps <= 0) return { ...state, totals };
+      const dmg = Math.max(1, Math.round(dps * action.dt));
+      return dealDamage({ ...state, totals }, dmg);
     }
     case "selectZone": {
       if (action.zoneId > state.unlockedZone) return state;
@@ -201,9 +357,9 @@ function reducer(state: GameState, action: Action): GameState {
       };
     }
     case "equip": {
-      const item = state.inventory.find(i => i.id === action.itemId);
+      const item = state.inventory.find((i) => i.id === action.itemId);
       if (!item) return state;
-      const inv = state.inventory.filter(i => i.id !== action.itemId);
+      const inv = state.inventory.filter((i) => i.id !== action.itemId);
       const prev = state.equipped[item.slot];
       if (prev) inv.push(prev);
       return { ...state, inventory: inv, equipped: { ...state.equipped, [item.slot]: item } };
@@ -215,9 +371,9 @@ function reducer(state: GameState, action: Action): GameState {
       return { ...state, equipped: eq, inventory: [...state.inventory, it] };
     }
     case "upgrade": {
-      const findIn = (arr: Item[]) => arr.findIndex(i => i.id === action.itemId);
-      let item = state.inventory.find(i => i.id === action.itemId)
-              ?? Object.values(state.equipped).find(i => i?.id === action.itemId);
+      const findIn = (arr: Item[]) => arr.findIndex((i) => i.id === action.itemId);
+      let item = state.inventory.find((i) => i.id === action.itemId)
+              ?? Object.values(state.equipped).find((i) => i?.id === action.itemId);
       if (!item || item.level >= 10) return state;
       const cost = upgradeCost(item);
       if (state.gold < cost) return state;
@@ -227,28 +383,43 @@ function reducer(state: GameState, action: Action): GameState {
       if (idx >= 0) newInv[idx] = upgraded;
       const newEq = { ...state.equipped };
       if (newEq[upgraded.slot]?.id === upgraded.id) newEq[upgraded.slot] = upgraded;
-      return { ...state, gold: state.gold - cost, inventory: newInv, equipped: newEq,
-        log: pushLog(state.log, `🔨 Ulepszono ${upgraded.name} do +${upgraded.level}`) };
+      return {
+        ...state, gold: state.gold - cost, inventory: newInv, equipped: newEq,
+        log: pushLog(state.log, `🔨 Ulepszono ${upgraded.name} do +${upgraded.level}`),
+      };
     }
     case "sell": {
-      const item = state.inventory.find(i => i.id === action.itemId);
+      const item = state.inventory.find((i) => i.id === action.itemId);
       if (!item) return state;
-      const price = Math.max(2, Math.round(itemStat(item) * 1.5));
+      const price = sellPrice(item);
       return {
         ...state,
-        inventory: state.inventory.filter(i => i.id !== action.itemId),
+        inventory: state.inventory.filter((i) => i.id !== action.itemId),
         gold: state.gold + price,
+        totals: { ...state.totals, goldEarned: state.totals.goldEarned + price },
         log: pushLog(state.log, `💰 Sprzedano ${item.name} za ${price}🪙`),
       };
     }
+    case "sellAllCommon": {
+      const toSell = state.inventory.filter((i) => i.tier === "common");
+      if (toSell.length === 0) return state;
+      const gain = toSell.reduce((a, b) => a + sellPrice(b), 0);
+      return {
+        ...state,
+        inventory: state.inventory.filter((i) => i.tier !== "common"),
+        gold: state.gold + gain,
+        totals: { ...state.totals, goldEarned: state.totals.goldEarned + gain },
+        log: pushLog(state.log, `💰 Sprzedano ${toSell.length} pospolitych za ${gain}🪙`),
+      };
+    }
     case "buy": {
-      const offer = state.shop.find(o => o.id === action.offerId);
+      const offer = state.shop.find((o) => o.id === action.offerId);
       if (!offer || state.gold < offer.price) return state;
       return {
         ...state,
         gold: state.gold - offer.price,
         inventory: [...state.inventory, offer.item],
-        shop: state.shop.filter(o => o.id !== offer.id),
+        shop: state.shop.filter((o) => o.id !== offer.id),
         log: pushLog(state.log, `🛒 Kupiono ${offer.item.name}`),
       };
     }
@@ -258,26 +429,55 @@ function reducer(state: GameState, action: Action): GameState {
       return { ...state, gold: state.gold - cost, shop: rollShop(state.zoneId), shopRefreshIn: 15 };
     }
     case "dismissDrop": return { ...state, lastDrop: null };
+    case "dismissOffline": return { ...state, offlineSummary: null };
+    case "toggleAutoSellCommon": return { ...state, autoSellCommon: !state.autoSellCommon };
   }
+}
+
+function reducer(state: GameState, action: Action): GameState {
+  return withAchievements(state, baseReducer(state, action));
 }
 
 export function useGameState() {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const loaded = useRef(false);
 
-  // Load
+  // Load + offline simulation
   useEffect(() => {
     try {
       const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) dispatch({ type: "load", state: JSON.parse(raw) });
+      if (raw) {
+        const parsed = JSON.parse(raw);
+        const hydrated = hydrate(parsed);
+        const now = Date.now();
+        const last = hydrated.lastSavedTs ?? now;
+        const elapsed = Math.max(0, Math.min(8 * 3600, Math.floor((now - last) / 1000)));
+        if (elapsed > 30 && autoDps(hydrated) > 0) {
+          const { state: simulated, gain } = simulateOffline(hydrated, elapsed);
+          dispatch({
+            type: "load",
+            state: {
+              ...simulated,
+              lastSavedTs: now,
+              offlineSummary: { seconds: elapsed, ...gain },
+              log: [`💤 Wracasz po przerwie — symulacja ${Math.floor(elapsed / 60)} min`, ...simulated.log].slice(0, 30),
+            },
+          });
+        } else {
+          dispatch({ type: "load", state: { ...hydrated, lastSavedTs: now } });
+        }
+      }
     } catch {}
     loaded.current = true;
   }, []);
 
-  // Save
+  // Save (with timestamp)
   useEffect(() => {
     if (!loaded.current) return;
-    try { localStorage.setItem(SAVE_KEY, JSON.stringify(state)); } catch {}
+    try {
+      const toSave = { ...state, lastSavedTs: Date.now(), offlineSummary: null };
+      localStorage.setItem(SAVE_KEY, JSON.stringify(toSave));
+    } catch {}
   }, [state]);
 
   // Tick
@@ -286,5 +486,22 @@ export function useGameState() {
     return () => clearInterval(id);
   }, []);
 
-  return { state, dispatch, clickDmg: clickDamage(state), dps: autoDps(state) };
+  /** Wykonaj klik z rzutem krytycznym — zwraca info dla UI. */
+  function performClick(): { dmg: number; crit: boolean } {
+    const base = clickDamage(state);
+    const crit = Math.random() < critChance(state);
+    const dmg = crit ? Math.round(base * critMult(state)) : base;
+    dispatch({ type: "click", dmg, crit });
+    return { dmg, crit };
+  }
+
+  return {
+    state,
+    dispatch,
+    performClick,
+    clickDmg: clickDamage(state),
+    dps: autoDps(state),
+    critChance: critChance(state),
+    critMult: critMult(state),
+  };
 }
