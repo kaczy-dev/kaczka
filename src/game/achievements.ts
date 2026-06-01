@@ -1,0 +1,41 @@
+// Lekki system osiągnięć — czysty pure-function check po każdej akcji reducera.
+import type { GameState } from "./useGameState";
+
+export interface Achievement {
+  id: string;
+  title: string;
+  desc: string;
+  icon: string;
+  check: (s: GameState) => boolean;
+}
+
+export const ACHIEVEMENTS: Achievement[] = [
+  { id: "first_blood",  icon: "🩸", title: "Pierwsza Krew",        desc: "Pokonaj 1. kaczego moba.",                check: s => (s.totals?.kills ?? 0) >= 1 },
+  { id: "centurion",    icon: "💯", title: "Centurion",            desc: "Pokonaj 100 mobów łącznie.",              check: s => (s.totals?.kills ?? 0) >= 100 },
+  { id: "millennial",   icon: "🌊", title: "Tysiąckaczek",         desc: "Pokonaj 1000 mobów łącznie.",             check: s => (s.totals?.kills ?? 0) >= 1000 },
+  { id: "boss_slayer",  icon: "👑", title: "Bossobójca",           desc: "Pokonaj 5 bossów.",                        check: s => (s.totals?.bossKills ?? 0) >= 5 },
+  { id: "king_killer",  icon: "⚔️", title: "Królobójca",           desc: "Pokonaj 25 bossów.",                       check: s => (s.totals?.bossKills ?? 0) >= 25 },
+  { id: "click_storm",  icon: "👆", title: "Burza Kliknięć",       desc: "Kliknij 500 razy.",                        check: s => (s.totals?.clicks ?? 0) >= 500 },
+  { id: "crit_master",  icon: "💥", title: "Mistrz Krytu",         desc: "Trafienia krytyczne ×50.",                check: s => (s.totals?.critHits ?? 0) >= 50 },
+  { id: "rich_duck",    icon: "🪙", title: "Bogata Kaczka",        desc: "Zarób 1 000 sztuk złota łącznie.",        check: s => (s.totals?.goldEarned ?? 0) >= 1000 },
+  { id: "scrooge",      icon: "💰", title: "Sknera",               desc: "Zarób 10 000 sztuk złota łącznie.",       check: s => (s.totals?.goldEarned ?? 0) >= 10000 },
+  { id: "level_10",     icon: "⬆️", title: "Dwucyfra",             desc: "Osiągnij 10. poziom.",                    check: s => s.level >= 10 },
+  { id: "level_25",     icon: "🌟", title: "Weteran Bagien",       desc: "Osiągnij 25. poziom.",                    check: s => s.level >= 25 },
+  { id: "level_50",     icon: "🔥", title: "Pióro Mistrza",        desc: "Osiągnij 50. poziom.",                    check: s => s.level >= 50 },
+  { id: "legendary",    icon: "🦆", title: "Złota Kaczka",         desc: "Zdobądź przedmiot legendarny.",           check: s =>
+      [...s.inventory, ...Object.values(s.equipped)].some(i => i?.tier === "duck") },
+  { id: "max_upgrade",  icon: "🔨", title: "Maksymalny Kowal",     desc: "Ulepsz dowolny przedmiot do +10.",        check: s =>
+      [...s.inventory, ...Object.values(s.equipped)].some(i => (i?.level ?? 0) >= 10) },
+  { id: "full_set",     icon: "🛡️", title: "Pełen Komplet",        desc: "Załóż przedmiot w każdy slot.",           check: s =>
+      ["weapon","helmet","armor","amulet"].every(sl => (s.equipped as any)[sl]) },
+  { id: "explorer",     icon: "🗺️", title: "Odkrywca Bagien",     desc: "Odblokuj wszystkie strefy.",              check: s => s.unlockedZone >= 4 },
+];
+
+export function findNewlyUnlocked(prevIds: string[], next: GameState): string[] {
+  const set = new Set(prevIds);
+  const out: string[] = [];
+  for (const a of ACHIEVEMENTS) {
+    if (!set.has(a.id) && a.check(next)) out.push(a.id);
+  }
+  return out;
+}
