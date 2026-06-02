@@ -185,7 +185,7 @@ function KaczygangPage() {
         </div>
 
         <div className="grid grid-cols-[1fr_auto] gap-2 lefty-swap">
-          <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="w-full font-display text-lg tracking-wider">
+          <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="btn-attack w-full font-display text-lg tracking-wider">
             ⚔️ ATAKUJ ({clickDmg} dmg)
           </Button>
           <Button asChild size="lg" variant="outline" className="font-display tracking-wider">
