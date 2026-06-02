@@ -441,7 +441,7 @@ function AchievementsPanel({ state }: any) {
       </div>
       <div className="space-y-1.5">
         {unlocked.map(a => (
-          <div key={a.id} className="flex items-center gap-2 p-2 rounded-md border border-primary/30 bg-primary/10">
+          <div key={a.id} className="ach-row ach-unlocked">
             <span className="text-2xl" aria-hidden>{a.icon}</span>
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-sm text-primary">{a.title}</div>
@@ -451,7 +451,7 @@ function AchievementsPanel({ state }: any) {
           </div>
         ))}
         {locked.map(a => (
-          <div key={a.id} className="flex items-center gap-2 p-2 rounded-md border border-border bg-secondary/20 opacity-70">
+          <div key={a.id} className="ach-row ach-locked">
             <span className="text-2xl grayscale" aria-hidden>{a.icon}</span>
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-sm">{a.title}</div>
