@@ -82,17 +82,23 @@ function KaczygangPage() {
   return (
     <main id="main-content" className="min-h-screen px-3 py-4 max-w-2xl mx-auto">
       {/* Header */}
-      <header className="mb-3">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-display text-primary drop-shadow-[0_0_12px_oklch(0.72_0.13_135/0.5)]">
+      <header className="glass-header mb-3">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-3xl font-display brand-mark">
             🦆 KACZYGANG
           </h1>
-          <Badge variant="secondary" className="text-base px-3 py-1">
-            <span className="text-gold mr-1">🪙</span>{state.gold}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <span className="level-chip text-sm" aria-label={`Poziom ${state.level}`}>
+              <span className="opacity-70">LVL</span>
+              <span className="level-chip-num tabular-nums">{state.level}</span>
+            </span>
+            <span className="gold-chip text-sm" aria-label={`Złoto: ${state.gold}`}>
+              <span className="coin" aria-hidden>🪙</span>
+              <span className="tabular-nums">{state.gold}</span>
+            </span>
+          </div>
         </div>
-        <div className="mt-2 grid grid-cols-[auto_1fr_auto] items-center gap-2 text-sm">
-          <span className="font-display text-lg text-foreground">Lvl {state.level}</span>
+        <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-2 text-sm">
           <BarTooltip
             title="Doświadczenie"
             current={state.xp}
