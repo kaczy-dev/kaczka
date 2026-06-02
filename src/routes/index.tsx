@@ -250,14 +250,17 @@ function InventoryPanel({ state, dispatch }: any) {
         <div className="grid grid-cols-2 gap-2">
           {(["weapon","helmet","armor","amulet"] as Slot[]).map(slot => {
             const it = state.equipped[slot];
+            const tierClass = it ? `tier-${it.tier}` : "";
             return (
-              <div key={slot} className="border border-border rounded-md p-2 bg-secondary/40 text-sm">
-                <div className="text-xs text-muted-foreground">{SLOT_INFO[slot].emoji} {SLOT_INFO[slot].label}</div>
+              <div key={slot} className={`slot-card text-sm ${tierClass} ${!it ? "slot-empty" : ""}`}>
+                <div className="text-xs text-muted-foreground flex items-center gap-1">
+                  <span>{SLOT_INFO[slot].emoji}</span>{SLOT_INFO[slot].label}
+                </div>
                 {it ? (
                   <>
-                    <div className={`${tierColor(it.tier)} font-semibold truncate`}>{it.name} {it.level > 0 && `+${it.level}`}</div>
-                    <div className="text-xs">+{itemStat(it)} {slot === "weapon" ? "obr." : "dps"}</div>
-                    <div className="flex gap-1 mt-1">
+                    <div className={`${tierColor(it.tier)} font-semibold truncate mt-0.5`}>{it.name} {it.level > 0 && `+${it.level}`}</div>
+                    <div className="text-xs text-foreground/80">+{itemStat(it)} {slot === "weapon" ? "obr." : "dps"}</div>
+                    <div className="flex gap-1 mt-1.5">
                       <Button size="sm" variant="outline" className="h-7 px-2 text-xs flex-1"
                         onClick={() => dispatch({ type: "upgrade", itemId: it.id })}
                         disabled={it.level >= 10 || state.gold < upgradeCost(it)}>
@@ -268,7 +271,7 @@ function InventoryPanel({ state, dispatch }: any) {
                     </div>
                   </>
                 ) : (
-                  <div className="text-xs text-muted-foreground italic">— pusty —</div>
+                  <div className="text-xs text-muted-foreground italic mt-1">— pusty —</div>
                 )}
               </div>
             );
@@ -289,7 +292,7 @@ function InventoryPanel({ state, dispatch }: any) {
         {state.inventory.length === 0 && <p className="text-sm text-muted-foreground italic">Pusto. Zabij więcej kaczek!</p>}
         <div className="space-y-2">
           {state.inventory.map((it: Item) => (
-            <div key={it.id} className="flex items-center gap-2 border border-border rounded-md p-2 bg-secondary/30">
+            <div key={it.id} className={`tier-row tier-${it.tier} flex items-center gap-2 lefty-row`}>
               <div className="flex-1 min-w-0">
                 <ItemBadge item={it} />
                 <div className="text-xs text-muted-foreground">
@@ -325,7 +328,7 @@ function ShopPanel({ state, dispatch }: any) {
       <p className="text-xs text-muted-foreground">Auto-odświeżenie za {state.shopRefreshIn} mobów</p>
       {state.shop.length === 0 && <p className="text-sm italic">Pusto — wykupiłeś wszystko!</p>}
       {state.shop.map((o: any) => (
-        <div key={o.id} className="flex items-center gap-2 border border-border rounded-md p-2 bg-secondary/30">
+        <div key={o.id} className={`tier-row tier-${o.item.tier} flex items-center gap-2 lefty-row`}>
           <div className="flex-1 min-w-0">
             <ItemBadge item={o.item} />
             <div className="text-xs text-muted-foreground">
