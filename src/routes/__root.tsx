@@ -4,6 +4,7 @@ import appCss from "../styles.css?url";
 import { useA11ySettings } from "@/hooks/useA11ySettings";
 import { Toaster } from "@/components/ui/sonner";
 import { A11ySvgFilters } from "@/components/A11ySvgFilters";
+import { SwampAtmosphere } from "@/components/SwampAtmosphere";
 
 function NotFoundComponent() {
   return (
@@ -78,6 +79,7 @@ function RootComponent() {
     <>
       <a href="#main-content" className="skip-link">Przejdź do treści</a>
       <A11ySvgFilters />
+      <SwampAtmosphere />
       <Outlet />
       <Toaster position="top-center" richColors />
     </>

@@ -82,17 +82,23 @@ function KaczygangPage() {
   return (
     <main id="main-content" className="min-h-screen px-3 py-4 max-w-2xl mx-auto">
       {/* Header */}
-      <header className="mb-3">
-        <div className="flex items-center justify-between">
-          <h1 className="text-3xl font-display text-primary drop-shadow-[0_0_12px_oklch(0.72_0.13_135/0.5)]">
+      <header className="glass-header mb-3">
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-3xl font-display brand-mark">
             🦆 KACZYGANG
           </h1>
-          <Badge variant="secondary" className="text-base px-3 py-1">
-            <span className="text-gold mr-1">🪙</span>{state.gold}
-          </Badge>
+          <div className="flex items-center gap-2">
+            <span className="level-chip text-sm" aria-label={`Poziom ${state.level}`}>
+              <span className="opacity-70">LVL</span>
+              <span className="level-chip-num tabular-nums">{state.level}</span>
+            </span>
+            <span className="gold-chip text-sm" aria-label={`Złoto: ${state.gold}`}>
+              <span className="coin" aria-hidden>🪙</span>
+              <span className="tabular-nums">{state.gold}</span>
+            </span>
+          </div>
         </div>
-        <div className="mt-2 grid grid-cols-[auto_1fr_auto] items-center gap-2 text-sm">
-          <span className="font-display text-lg text-foreground">Lvl {state.level}</span>
+        <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-2 text-sm">
           <BarTooltip
             title="Doświadczenie"
             current={state.xp}
@@ -129,14 +135,18 @@ function KaczygangPage() {
               {f.crit && "💥 "}-{f.value}{f.crit && "!"}
             </div>
           ))}
-          <button
-            key={popKey}
-            onClick={handleClick}
-            aria-label={`Atakuj ${currentMob.name}`}
-            className={`text-8xl mb-3 transition-transform active:scale-95 cursor-pointer animate-pop ${shake ? "animate-shake" : ""}`}
-          >
-            {currentMob.emoji}
-          </button>
+          <div className="mob-stage relative">
+            <div className={`mob-aura ${isBoss ? "mob-aura-boss" : ""}`} aria-hidden />
+            <button
+              key={popKey}
+              onClick={handleClick}
+              aria-label={`Atakuj ${currentMob.name}`}
+              className={`relative text-8xl mb-3 transition-transform active:scale-95 cursor-pointer animate-pop ${isBoss ? "boss-aura" : ""} ${shake ? "animate-shake" : ""}`}
+            >
+              {currentMob.emoji}
+            </button>
+            <div className="mob-floor" aria-hidden />
+          </div>
           <div className={`font-display text-xl ${isBoss ? "text-destructive" : "text-foreground"}`}>
             {isBoss && "👑 "}{currentMob.name}
           </div>
@@ -175,7 +185,7 @@ function KaczygangPage() {
         </div>
 
         <div className="grid grid-cols-[1fr_auto] gap-2 lefty-swap">
-          <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="w-full font-display text-lg tracking-wider">
+          <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="btn-attack w-full font-display text-lg tracking-wider">
             ⚔️ ATAKUJ ({clickDmg} dmg)
           </Button>
           <Button asChild size="lg" variant="outline" className="font-display tracking-wider">
@@ -240,14 +250,17 @@ function InventoryPanel({ state, dispatch }: any) {
         <div className="grid grid-cols-2 gap-2">
           {(["weapon","helmet","armor","amulet"] as Slot[]).map(slot => {
             const it = state.equipped[slot];
+            const tierClass = it ? `tier-${it.tier}` : "";
             return (
-              <div key={slot} className="border border-border rounded-md p-2 bg-secondary/40 text-sm">
-                <div className="text-xs text-muted-foreground">{SLOT_INFO[slot].emoji} {SLOT_INFO[slot].label}</div>
+              <div key={slot} className={`slot-card text-sm ${tierClass} ${!it ? "slot-empty" : ""}`}>
+                <div className="text-xs text-muted-foreground flex items-center gap-1">
+                  <span>{SLOT_INFO[slot].emoji}</span>{SLOT_INFO[slot].label}
+                </div>
                 {it ? (
                   <>
-                    <div className={`${tierColor(it.tier)} font-semibold truncate`}>{it.name} {it.level > 0 && `+${it.level}`}</div>
-                    <div className="text-xs">+{itemStat(it)} {slot === "weapon" ? "obr." : "dps"}</div>
-                    <div className="flex gap-1 mt-1">
+                    <div className={`${tierColor(it.tier)} font-semibold truncate mt-0.5`}>{it.name} {it.level > 0 && `+${it.level}`}</div>
+                    <div className="text-xs text-foreground/80">+{itemStat(it)} {slot === "weapon" ? "obr." : "dps"}</div>
+                    <div className="flex gap-1 mt-1.5">
                       <Button size="sm" variant="outline" className="h-7 px-2 text-xs flex-1"
                         onClick={() => dispatch({ type: "upgrade", itemId: it.id })}
                         disabled={it.level >= 10 || state.gold < upgradeCost(it)}>
@@ -258,7 +271,7 @@ function InventoryPanel({ state, dispatch }: any) {
                     </div>
                   </>
                 ) : (
-                  <div className="text-xs text-muted-foreground italic">— pusty —</div>
+                  <div className="text-xs text-muted-foreground italic mt-1">— pusty —</div>
                 )}
               </div>
             );
@@ -279,7 +292,7 @@ function InventoryPanel({ state, dispatch }: any) {
         {state.inventory.length === 0 && <p className="text-sm text-muted-foreground italic">Pusto. Zabij więcej kaczek!</p>}
         <div className="space-y-2">
           {state.inventory.map((it: Item) => (
-            <div key={it.id} className="flex items-center gap-2 border border-border rounded-md p-2 bg-secondary/30">
+            <div key={it.id} className={`tier-row tier-${it.tier} flex items-center gap-2 lefty-row`}>
               <div className="flex-1 min-w-0">
                 <ItemBadge item={it} />
                 <div className="text-xs text-muted-foreground">
@@ -315,7 +328,7 @@ function ShopPanel({ state, dispatch }: any) {
       <p className="text-xs text-muted-foreground">Auto-odświeżenie za {state.shopRefreshIn} mobów</p>
       {state.shop.length === 0 && <p className="text-sm italic">Pusto — wykupiłeś wszystko!</p>}
       {state.shop.map((o: any) => (
-        <div key={o.id} className="flex items-center gap-2 border border-border rounded-md p-2 bg-secondary/30">
+        <div key={o.id} className={`tier-row tier-${o.item.tier} flex items-center gap-2 lefty-row`}>
           <div className="flex-1 min-w-0">
             <ItemBadge item={o.item} />
             <div className="text-xs text-muted-foreground">
@@ -428,7 +441,7 @@ function AchievementsPanel({ state }: any) {
       </div>
       <div className="space-y-1.5">
         {unlocked.map(a => (
-          <div key={a.id} className="flex items-center gap-2 p-2 rounded-md border border-primary/30 bg-primary/10">
+          <div key={a.id} className="ach-row ach-unlocked">
             <span className="text-2xl" aria-hidden>{a.icon}</span>
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-sm text-primary">{a.title}</div>
@@ -438,7 +451,7 @@ function AchievementsPanel({ state }: any) {
           </div>
         ))}
         {locked.map(a => (
-          <div key={a.id} className="flex items-center gap-2 p-2 rounded-md border border-border bg-secondary/20 opacity-70">
+          <div key={a.id} className="ach-row ach-locked">
             <span className="text-2xl grayscale" aria-hidden>{a.icon}</span>
             <div className="flex-1 min-w-0">
               <div className="font-semibold text-sm">{a.title}</div>
