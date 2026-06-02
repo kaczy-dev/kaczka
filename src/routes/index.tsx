@@ -135,14 +135,18 @@ function KaczygangPage() {
               {f.crit && "💥 "}-{f.value}{f.crit && "!"}
             </div>
           ))}
-          <button
-            key={popKey}
-            onClick={handleClick}
-            aria-label={`Atakuj ${currentMob.name}`}
-            className={`text-8xl mb-3 transition-transform active:scale-95 cursor-pointer animate-pop ${shake ? "animate-shake" : ""}`}
-          >
-            {currentMob.emoji}
-          </button>
+          <div className="mob-stage relative">
+            <div className={`mob-aura ${isBoss ? "mob-aura-boss" : ""}`} aria-hidden />
+            <button
+              key={popKey}
+              onClick={handleClick}
+              aria-label={`Atakuj ${currentMob.name}`}
+              className={`relative text-8xl mb-3 transition-transform active:scale-95 cursor-pointer animate-pop ${isBoss ? "boss-aura" : ""} ${shake ? "animate-shake" : ""}`}
+            >
+              {currentMob.emoji}
+            </button>
+            <div className="mob-floor" aria-hidden />
+          </div>
           <div className={`font-display text-xl ${isBoss ? "text-destructive" : "text-foreground"}`}>
             {isBoss && "👑 "}{currentMob.name}
           </div>
