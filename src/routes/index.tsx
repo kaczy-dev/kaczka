@@ -84,15 +84,15 @@ function KaczygangPage() {
       {/* Header */}
       <header className="glass-header mb-3">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-3xl font-display brand-mark">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-display brand-mark">
             🦆 KACZYGANG
           </h1>
           <div className="flex items-center gap-2">
-            <span className="level-chip text-sm" aria-label={`Poziom ${state.level}`}>
+            <span className="level-chip text-xs sm:text-sm" aria-label={`Poziom ${state.level}`}>
               <span className="opacity-70">LVL</span>
               <span className="level-chip-num tabular-nums">{state.level}</span>
             </span>
-            <span className="gold-chip text-sm" aria-label={`Złoto: ${state.gold}`}>
+            <span className="gold-chip text-xs sm:text-sm" aria-label={`Złoto: ${state.gold}`}>
               <span className="coin" aria-hidden>🪙</span>
               <span className="tabular-nums">{state.gold}</span>
             </span>
@@ -114,7 +114,7 @@ function KaczygangPage() {
 
       {/* Arena */}
       <Card className="relative overflow-hidden p-4 mb-3 bg-card/80 backdrop-blur border-moss/40">
-        <div className="flex items-start justify-between mb-2">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 gap-2">
           <ZonePicker state={state} dispatch={dispatch} />
           <div className="text-right text-xs text-muted-foreground">
             <div>Mob {state.mobIndex + 1}/{MOBS_PER_BOSS}</div>
@@ -184,7 +184,7 @@ function KaczygangPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-[1fr_auto] gap-2 lefty-swap">
+        <div className="grid grid-cols-2 sm:grid-cols-[1fr_auto] gap-2 lefty-swap">
           <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="btn-attack w-full font-display text-lg tracking-wider">
             ⚔️ ATAKUJ ({clickDmg} dmg)
           </Button>
