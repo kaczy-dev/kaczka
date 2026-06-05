@@ -353,7 +353,7 @@ function StatsPanel({ state, dispatch }: any) {
   const t = state.totals;
   return (
     <div className="mt-2 space-y-3">
-      <Card className="p-3 space-y-3">
+      <Card className="p-2 sm:p-3 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="font-display text-base">Statystyki</h3>
           <Badge variant={state.unspentPoints > 0 ? "default" : "secondary"}>
@@ -361,7 +361,7 @@ function StatsPanel({ state, dispatch }: any) {
           </Badge>
         </div>
         {rows.map(r => (
-          <div key={r.key} className="flex items-center gap-2">
+          <div key={r.key} className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
             <div className="flex-1">
               <div className="font-semibold">{r.label}: {state.stats[r.key]}</div>
               <div className="text-xs text-muted-foreground">{r.desc}</div>
@@ -372,7 +372,7 @@ function StatsPanel({ state, dispatch }: any) {
         ))}
       </Card>
 
-      <Card className="p-3 space-y-2">
+      <Card className="p-2 sm:p-3 space-y-2">
         <h3 className="font-display text-base">📊 Łącznie</h3>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
           <Stat label="Kliknięć" value={t.clicks} />
@@ -386,7 +386,7 @@ function StatsPanel({ state, dispatch }: any) {
         </div>
       </Card>
 
-      <Card className="p-3 space-y-2">
+      <Card className="p-2 sm:p-3 space-y-2">
         <h3 className="font-display text-base">⚙️ Wygoda</h3>
         <label className="flex items-center justify-between gap-3 cursor-pointer">
           <div className="flex-1">
@@ -434,7 +434,7 @@ function AchievementsPanel({ state }: any) {
   const unlocked = ACHIEVEMENTS.filter(a => unlockedSet.has(a.id));
   const locked = ACHIEVEMENTS.filter(a => !unlockedSet.has(a.id));
   return (
-    <Card className="p-3 mt-2 space-y-3">
+    <Card className="p-2 sm:p-3 mt-2 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="font-display text-base">🏆 Osiągnięcia</h3>
         <Badge variant="secondary">{unlocked.length} / {ACHIEVEMENTS.length}</Badge>
@@ -467,7 +467,7 @@ function AchievementsPanel({ state }: any) {
 
 function LogPanel({ state }: any) {
   return (
-    <Card className="p-3 mt-2">
+    <Card className="p-2 sm:p-3 mt-2">
       <h3 className="font-display text-base mb-2">Dziennik</h3>
       <NarratorCaptions variant="inline" />
       <ul className="space-y-1 text-sm mt-2">
