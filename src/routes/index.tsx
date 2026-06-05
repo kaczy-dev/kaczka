@@ -335,7 +335,7 @@ function ShopPanel({ state, dispatch }: any) {
               {SLOT_INFO[o.item.slot as Slot].label} · iLvl {o.item.itemLevel} · +{itemStat(o.item)}
             </div>
           </div>
-          <Button size="sm" onClick={() => dispatch({ type: "buy", offerId: o.id })} disabled={state.gold < o.price}>
+          <Button size="sm" onClick={() => dispatch({ type: "buy", offerId: o.id })} disabled={state.gold < o.price} className="w-full sm:w-auto">
             🪙 {o.price}
           </Button>
         </div>
