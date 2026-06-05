@@ -80,7 +80,7 @@ function KaczygangPage() {
   }, [clickDmg]);
 
   return (
-    <main id="main-content" className="min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto">
+    <main id="main-content" className="min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto pb-20 sm:pb-0">
       {/* Header */}
       <header className="glass-header mb-3">
         <div className="flex items-center justify-between gap-3">
