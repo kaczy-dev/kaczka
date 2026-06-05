@@ -141,7 +141,7 @@ function KaczygangPage() {
               key={popKey}
               onClick={handleClick}
               aria-label={`Atakuj ${currentMob.name}`}
-              className={`relative text-8xl mb-3 transition-transform active:scale-95 cursor-pointer animate-pop ${isBoss ? "boss-aura" : ""} ${shake ? "animate-shake" : ""}`}
+              className={`relative text-6xl sm:text-8xl mb-3 transition-transform active:scale-95 cursor-pointer animate-pop ${isBoss ? "boss-aura" : ""} ${shake ? "animate-shake" : ""}`}
             >
               {currentMob.emoji}
             </button>
