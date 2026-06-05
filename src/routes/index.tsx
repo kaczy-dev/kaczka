@@ -196,7 +196,7 @@ function KaczygangPage() {
 
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="grid grid-cols-5 w-full">
+        <TabsList className="hidden sm:grid grid-cols-5 w-full">
           <TabsTrigger value="inv" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Eq</TabsTrigger>
           <TabsTrigger value="shop" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Sklep</TabsTrigger>
           <TabsTrigger value="stats" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Staty {state.unspentPoints > 0 && <span className="ml-0.5 sm:ml-1 text-primary">●</span>}</TabsTrigger>
@@ -210,6 +210,29 @@ function KaczygangPage() {
         <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
         <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
       </Tabs>
+
+      {/* Mobile Bottom Navigation */}
+      <nav className="mobile-bottom-nav sm:hidden" role="tablist" aria-label="Sekcje">
+        {[
+          { value: "inv", icon: "🎒", label: "Eq" },
+          { value: "shop", icon: "🏪", label: "Sklep" },
+          { value: "stats", icon: "📊", label: "Staty", dot: state.unspentPoints > 0 },
+          { value: "ach", icon: "🏆", label: "Trofea" },
+          { value: "log", icon: "📜", label: "Log" },
+        ].map((t) => (
+          <button
+            key={t.value}
+            role="tab"
+            aria-selected={tab === t.value}
+            onClick={() => setTab(t.value)}
+            className={`mobile-nav-btn ${tab === t.value ? "mobile-nav-active" : ""}`}
+          >
+            <span className="mobile-nav-icon" aria-hidden>{t.icon}</span>
+            <span className="mobile-nav-label">{t.label}</span>
+            {t.dot && <span className="mobile-nav-dot" />}
+          </button>
+        ))}
+      </nav>
 
       <DropReveal
         drop={state.lastDrop}
