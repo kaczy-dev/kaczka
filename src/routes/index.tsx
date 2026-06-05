@@ -299,14 +299,14 @@ function InventoryPanel({ state, dispatch }: any) {
                   {SLOT_INFO[it.slot].label} · iLvl {it.itemLevel} · +{itemStat(it)}
                 </div>
               </div>
-              <Button size="sm" variant="default" className="h-8 px-2 text-xs"
+              <Button size="sm" variant="default" className="h-8 px-2 text-xs w-full sm:w-auto"
                 onClick={() => dispatch({ type: "equip", itemId: it.id })}>Załóż</Button>
-              <Button size="sm" variant="outline" className="h-8 px-2 text-xs"
+              <Button size="sm" variant="outline" className="h-8 px-2 text-xs w-full sm:w-auto"
                 onClick={() => dispatch({ type: "upgrade", itemId: it.id })}
                 disabled={it.level >= 10 || state.gold < upgradeCost(it)}>
                 🔨{it.level >= 10 ? "MAX" : upgradeCost(it)}
               </Button>
-              <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-destructive"
+              <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-destructive w-full sm:w-auto"
                 onClick={() => dispatch({ type: "sell", itemId: it.id })}>💰</Button>
             </div>
           ))}
