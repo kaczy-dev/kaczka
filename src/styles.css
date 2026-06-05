@@ -1452,3 +1452,57 @@ html.high-contrast [data-slot="card"] {
   background: oklch(0.22 0.04 150 / 0.5);
   opacity: 0.7;
 }
+
+/* ============================================================
+   MOBILE single-column comfort polish
+   ============================================================ */
+@media (max-width: 640px) {
+  /* Tighter main padding already handled in JSX */
+
+  /* Sticky header: less margin bleed */
+  .glass-header {
+    margin: -12px -8px 8px;
+    padding: 10px 8px;
+  }
+
+  /* Tabs: smaller text but still 44px tappable */
+  [role="tablist"] {
+    padding: 3px !important;
+    border-radius: 10px !important;
+    gap: 2px !important;
+  }
+  [role="tab"] {
+    padding: 8px 4px !important;
+    font-size: 11px !important;
+    min-height: 36px;
+    letter-spacing: -0.01em;
+  }
+
+  /* Tier / shop rows: ensure left stripe visible */
+  .tier-row {
+    padding: 10px 10px 10px 14px;
+  }
+  .tier-row::before { width: 3px; }
+
+  /* Slot cards tighter */
+  .slot-card { padding: 8px; }
+
+  /* Achievement rows */
+  .ach-row { padding: 8px; gap: 8px; }
+
+  /* Attack button: slightly smaller text so it fits */
+  .btn-attack {
+    font-size: 15px !important;
+    padding-left: 8px !important;
+    padding-right: 8px !important;
+  }
+
+  /* Zone select full-width on phones */
+  header select,
+  .arena-bar select {
+    width: 100%;
+  }
+
+  /* Stats grid stays 2-col but slightly smaller text */
+  .stat-grid { font-size: 13px; }
+}

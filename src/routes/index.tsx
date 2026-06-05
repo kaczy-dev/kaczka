@@ -80,19 +80,19 @@ function KaczygangPage() {
   }, [clickDmg]);
 
   return (
-    <main id="main-content" className="min-h-screen px-3 py-4 max-w-2xl mx-auto">
+    <main id="main-content" className="min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto">
       {/* Header */}
       <header className="glass-header mb-3">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-3xl font-display brand-mark">
+          <h1 className="text-xl sm:text-2xl lg:text-3xl font-display brand-mark">
             🦆 KACZYGANG
           </h1>
           <div className="flex items-center gap-2">
-            <span className="level-chip text-sm" aria-label={`Poziom ${state.level}`}>
+            <span className="level-chip text-xs sm:text-sm" aria-label={`Poziom ${state.level}`}>
               <span className="opacity-70">LVL</span>
               <span className="level-chip-num tabular-nums">{state.level}</span>
             </span>
-            <span className="gold-chip text-sm" aria-label={`Złoto: ${state.gold}`}>
+            <span className="gold-chip text-xs sm:text-sm" aria-label={`Złoto: ${state.gold}`}>
               <span className="coin" aria-hidden>🪙</span>
               <span className="tabular-nums">{state.gold}</span>
             </span>
@@ -114,7 +114,7 @@ function KaczygangPage() {
 
       {/* Arena */}
       <Card className="relative overflow-hidden p-4 mb-3 bg-card/80 backdrop-blur border-moss/40">
-        <div className="flex items-start justify-between mb-2">
+        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 gap-2">
           <ZonePicker state={state} dispatch={dispatch} />
           <div className="text-right text-xs text-muted-foreground">
             <div>Mob {state.mobIndex + 1}/{MOBS_PER_BOSS}</div>
@@ -141,7 +141,7 @@ function KaczygangPage() {
               key={popKey}
               onClick={handleClick}
               aria-label={`Atakuj ${currentMob.name}`}
-              className={`relative text-8xl mb-3 transition-transform active:scale-95 cursor-pointer animate-pop ${isBoss ? "boss-aura" : ""} ${shake ? "animate-shake" : ""}`}
+              className={`relative text-6xl sm:text-8xl mb-3 transition-transform active:scale-95 cursor-pointer animate-pop ${isBoss ? "boss-aura" : ""} ${shake ? "animate-shake" : ""}`}
             >
               {currentMob.emoji}
             </button>
@@ -184,7 +184,7 @@ function KaczygangPage() {
           </div>
         </div>
 
-        <div className="grid grid-cols-[1fr_auto] gap-2 lefty-swap">
+        <div className="grid grid-cols-2 sm:grid-cols-[1fr_auto] gap-2 lefty-swap">
           <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="btn-attack w-full font-display text-lg tracking-wider">
             ⚔️ ATAKUJ ({clickDmg} dmg)
           </Button>
@@ -197,11 +197,11 @@ function KaczygangPage() {
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="w-full">
         <TabsList className="grid grid-cols-5 w-full">
-          <TabsTrigger value="inv">Eq</TabsTrigger>
-          <TabsTrigger value="shop">Sklep</TabsTrigger>
-          <TabsTrigger value="stats">Staty {state.unspentPoints > 0 && <span className="ml-1 text-primary">●</span>}</TabsTrigger>
-          <TabsTrigger value="ach">🏆 {state.achievements.length}/{ACHIEVEMENTS.length}</TabsTrigger>
-          <TabsTrigger value="log">Log</TabsTrigger>
+          <TabsTrigger value="inv" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Eq</TabsTrigger>
+          <TabsTrigger value="shop" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Sklep</TabsTrigger>
+          <TabsTrigger value="stats" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Staty {state.unspentPoints > 0 && <span className="ml-0.5 sm:ml-1 text-primary">●</span>}</TabsTrigger>
+          <TabsTrigger value="ach" className="text-[11px] sm:text-sm px-1.5 sm:px-3">🏆 {state.achievements.length}/{ACHIEVEMENTS.length}</TabsTrigger>
+          <TabsTrigger value="log" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Log</TabsTrigger>
         </TabsList>
 
         <TabsContent value="inv"><InventoryPanel state={state} dispatch={dispatch} /></TabsContent>
@@ -244,7 +244,7 @@ function ZonePicker({ state, dispatch }: { state: ReturnType<typeof useGameState
 function InventoryPanel({ state, dispatch }: any) {
   const commonCount = state.inventory.filter((i: Item) => i.tier === "common").length;
   return (
-    <Card className="p-3 mt-2 space-y-3">
+    <Card className="p-2 sm:p-3 mt-2 space-y-3">
       <div>
         <h3 className="font-display text-base mb-2">Założone</h3>
         <div className="grid grid-cols-2 gap-2">
@@ -260,7 +260,7 @@ function InventoryPanel({ state, dispatch }: any) {
                   <>
                     <div className={`${tierColor(it.tier)} font-semibold truncate mt-0.5`}>{it.name} {it.level > 0 && `+${it.level}`}</div>
                     <div className="text-xs text-foreground/80">+{itemStat(it)} {slot === "weapon" ? "obr." : "dps"}</div>
-                    <div className="flex gap-1 mt-1.5">
+                    <div className="flex flex-wrap gap-1 mt-1.5">
                       <Button size="sm" variant="outline" className="h-7 px-2 text-xs flex-1"
                         onClick={() => dispatch({ type: "upgrade", itemId: it.id })}
                         disabled={it.level >= 10 || state.gold < upgradeCost(it)}>
@@ -292,21 +292,21 @@ function InventoryPanel({ state, dispatch }: any) {
         {state.inventory.length === 0 && <p className="text-sm text-muted-foreground italic">Pusto. Zabij więcej kaczek!</p>}
         <div className="space-y-2">
           {state.inventory.map((it: Item) => (
-            <div key={it.id} className={`tier-row tier-${it.tier} flex items-center gap-2 lefty-row`}>
+            <div key={it.id} className={`tier-row tier-${it.tier} flex flex-col sm:flex-row items-start sm:items-center gap-2 lefty-row`}>
               <div className="flex-1 min-w-0">
                 <ItemBadge item={it} />
                 <div className="text-xs text-muted-foreground">
                   {SLOT_INFO[it.slot].label} · iLvl {it.itemLevel} · +{itemStat(it)}
                 </div>
               </div>
-              <Button size="sm" variant="default" className="h-8 px-2 text-xs"
+              <Button size="sm" variant="default" className="h-8 px-2 text-xs w-full sm:w-auto"
                 onClick={() => dispatch({ type: "equip", itemId: it.id })}>Załóż</Button>
-              <Button size="sm" variant="outline" className="h-8 px-2 text-xs"
+              <Button size="sm" variant="outline" className="h-8 px-2 text-xs w-full sm:w-auto"
                 onClick={() => dispatch({ type: "upgrade", itemId: it.id })}
                 disabled={it.level >= 10 || state.gold < upgradeCost(it)}>
                 🔨{it.level >= 10 ? "MAX" : upgradeCost(it)}
               </Button>
-              <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-destructive"
+              <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-destructive w-full sm:w-auto"
                 onClick={() => dispatch({ type: "sell", itemId: it.id })}>💰</Button>
             </div>
           ))}
@@ -318,7 +318,7 @@ function InventoryPanel({ state, dispatch }: any) {
 
 function ShopPanel({ state, dispatch }: any) {
   return (
-    <Card className="p-3 mt-2 space-y-2">
+    <Card className="p-2 sm:p-3 mt-2 space-y-2">
       <div className="flex items-center justify-between">
         <h3 className="font-display text-base">Bagienny Sklep</h3>
         <Button size="sm" variant="outline" onClick={() => dispatch({ type: "refreshShop" })} disabled={state.gold < 25}>
@@ -328,14 +328,14 @@ function ShopPanel({ state, dispatch }: any) {
       <p className="text-xs text-muted-foreground">Auto-odświeżenie za {state.shopRefreshIn} mobów</p>
       {state.shop.length === 0 && <p className="text-sm italic">Pusto — wykupiłeś wszystko!</p>}
       {state.shop.map((o: any) => (
-        <div key={o.id} className={`tier-row tier-${o.item.tier} flex items-center gap-2 lefty-row`}>
+        <div key={o.id} className={`tier-row tier-${o.item.tier} flex flex-col sm:flex-row items-start sm:items-center gap-2 lefty-row`}>
           <div className="flex-1 min-w-0">
             <ItemBadge item={o.item} />
             <div className="text-xs text-muted-foreground">
               {SLOT_INFO[o.item.slot as Slot].label} · iLvl {o.item.itemLevel} · +{itemStat(o.item)}
             </div>
           </div>
-          <Button size="sm" onClick={() => dispatch({ type: "buy", offerId: o.id })} disabled={state.gold < o.price}>
+          <Button size="sm" onClick={() => dispatch({ type: "buy", offerId: o.id })} disabled={state.gold < o.price} className="w-full sm:w-auto">
             🪙 {o.price}
           </Button>
         </div>
@@ -353,7 +353,7 @@ function StatsPanel({ state, dispatch }: any) {
   const t = state.totals;
   return (
     <div className="mt-2 space-y-3">
-      <Card className="p-3 space-y-3">
+      <Card className="p-2 sm:p-3 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="font-display text-base">Statystyki</h3>
           <Badge variant={state.unspentPoints > 0 ? "default" : "secondary"}>
@@ -361,7 +361,7 @@ function StatsPanel({ state, dispatch }: any) {
           </Badge>
         </div>
         {rows.map(r => (
-          <div key={r.key} className="flex items-center gap-2">
+          <div key={r.key} className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
             <div className="flex-1">
               <div className="font-semibold">{r.label}: {state.stats[r.key]}</div>
               <div className="text-xs text-muted-foreground">{r.desc}</div>
@@ -372,7 +372,7 @@ function StatsPanel({ state, dispatch }: any) {
         ))}
       </Card>
 
-      <Card className="p-3 space-y-2">
+      <Card className="p-2 sm:p-3 space-y-2">
         <h3 className="font-display text-base">📊 Łącznie</h3>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
           <Stat label="Kliknięć" value={t.clicks} />
@@ -386,7 +386,7 @@ function StatsPanel({ state, dispatch }: any) {
         </div>
       </Card>
 
-      <Card className="p-3 space-y-2">
+      <Card className="p-2 sm:p-3 space-y-2">
         <h3 className="font-display text-base">⚙️ Wygoda</h3>
         <label className="flex items-center justify-between gap-3 cursor-pointer">
           <div className="flex-1">
@@ -434,7 +434,7 @@ function AchievementsPanel({ state }: any) {
   const unlocked = ACHIEVEMENTS.filter(a => unlockedSet.has(a.id));
   const locked = ACHIEVEMENTS.filter(a => !unlockedSet.has(a.id));
   return (
-    <Card className="p-3 mt-2 space-y-3">
+    <Card className="p-2 sm:p-3 mt-2 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="font-display text-base">🏆 Osiągnięcia</h3>
         <Badge variant="secondary">{unlocked.length} / {ACHIEVEMENTS.length}</Badge>
@@ -467,7 +467,7 @@ function AchievementsPanel({ state }: any) {
 
 function LogPanel({ state }: any) {
   return (
-    <Card className="p-3 mt-2">
+    <Card className="p-2 sm:p-3 mt-2">
       <h3 className="font-display text-base mb-2">Dziennik</h3>
       <NarratorCaptions variant="inline" />
       <ul className="space-y-1 text-sm mt-2">
