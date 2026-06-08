@@ -48,11 +48,13 @@ function SwipeableTabs({
   tab,
   setTab,
   order,
+  onProgress,
   children,
 }: {
   tab: string;
   setTab: (v: string) => void;
   order: readonly string[];
+  onProgress?: (p: number) => void;
   children: React.ReactNode;
 }) {
   const startX = useRef<number | null>(null);
@@ -85,7 +87,13 @@ function SwipeableTabs({
       const atStart = idx === 0 && cx > 0;
       const atEnd = idx === order.length - 1 && cx < 0;
       const damp = atStart || atEnd ? 0.3 : 1;
-      setDx(cx * damp);
+      const next = cx * damp;
+      setDx(next);
+      if (onProgress) {
+        const width = window.innerWidth || 360;
+        const p = Math.max(-1, Math.min(1, next / (width * 0.4)));
+        onProgress(p);
+      }
     }
   };
   const onEnd = () => {
@@ -105,13 +113,15 @@ function SwipeableTabs({
           setTab(order[next]);
           setAnimTo(null);
           setDx(0);
+          onProgress?.(0);
         }, 160);
       } else {
         setAnimTo(0);
-        window.setTimeout(() => { setAnimTo(null); setDx(0); }, 160);
+        window.setTimeout(() => { setAnimTo(null); setDx(0); onProgress?.(0); }, 160);
       }
     } else {
       setDx(0);
+      onProgress?.(0);
     }
     startX.current = null;
     startY.current = null;
@@ -144,6 +154,7 @@ function KaczygangPage() {
   const [shake, setShake] = useState(false);
   const [popKey, setPopKey] = useState(0);
   const [tab, setTab] = useState<string>("inv");
+  const [swipeProgress, setSwipeProgress] = useState(0);
   const navigate = useNavigate();
   const attackBtnRef = useRef<HTMLButtonElement>(null);
 
@@ -299,7 +310,7 @@ function KaczygangPage() {
           <TabsTrigger value="log" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Log</TabsTrigger>
         </TabsList>
 
-        <SwipeableTabs tab={tab} setTab={setTab} order={TAB_ORDER}>
+        <SwipeableTabs tab={tab} setTab={setTab} order={TAB_ORDER} onProgress={setSwipeProgress}>
           <TabsContent value="inv"><InventoryPanel state={state} dispatch={dispatch} /></TabsContent>
           <TabsContent value="shop"><ShopPanel state={state} dispatch={dispatch} /></TabsContent>
           <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} /></TabsContent>
@@ -310,26 +321,56 @@ function KaczygangPage() {
 
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-bottom-nav sm:hidden" role="tablist" aria-label="Sekcje">
-        {[
-          { value: "inv", icon: "🎒", label: "Eq" },
-          { value: "shop", icon: "🏪", label: "Sklep" },
-          { value: "stats", icon: "📊", label: "Staty", dot: state.unspentPoints > 0 },
-          { value: "ach", icon: "🏆", label: "Trofea" },
-          { value: "log", icon: "📜", label: "Log" },
-        ].map((t) => (
-          <button
-            key={t.value}
-            role="tab"
-            aria-selected={tab === t.value}
-            onClick={() => setTab(t.value)}
-            className={`mobile-nav-btn ${tab === t.value ? "mobile-nav-active" : ""}`}
-          >
-            <span className="mobile-nav-icon" aria-hidden>{t.icon}</span>
-            <span className="mobile-nav-label">{t.label}</span>
-            {t.dot && <span className="mobile-nav-dot" />}
-          </button>
-        ))}
+        {(() => {
+          const items = [
+            { value: "inv", icon: "🎒", label: "Eq" },
+            { value: "shop", icon: "🏪", label: "Sklep" },
+            { value: "stats", icon: "📊", label: "Staty", dot: state.unspentPoints > 0 },
+            { value: "ach", icon: "🏆", label: "Trofea" },
+            { value: "log", icon: "📜", label: "Log" },
+          ];
+          const idx = items.findIndex((t) => t.value === tab);
+          // Swiping left (dx<0, progress<0) advances to next tab → indicator moves right
+          const offset = -swipeProgress;
+          const maxIdx = items.length - 1;
+          const indicatorIdx = Math.max(0, Math.min(maxIdx, idx + offset));
+          const widthPct = 100 / items.length;
+          const intensity = Math.min(1, Math.abs(swipeProgress));
+          return (
+            <>
+              <span
+                className="mobile-nav-indicator"
+                aria-hidden
+                style={{
+                  width: `${widthPct}%`,
+                  transform: `translateX(${indicatorIdx * 100}%)`,
+                  transition: swipeProgress === 0 ? "transform 200ms ease-out, opacity 200ms ease-out" : "none",
+                  opacity: 0.55 + intensity * 0.45,
+                }}
+              />
+              {items.map((t, i) => {
+                const distance = Math.abs(i - indicatorIdx);
+                const previewing = swipeProgress !== 0 && distance < 1 && i !== idx;
+                return (
+                  <button
+                    key={t.value}
+                    role="tab"
+                    aria-selected={tab === t.value}
+                    onClick={() => setTab(t.value)}
+                    className={`mobile-nav-btn ${tab === t.value ? "mobile-nav-active" : ""} ${previewing ? "mobile-nav-preview" : ""}`}
+                    style={previewing ? { opacity: 0.7 + (1 - distance) * 0.3 } : undefined}
+                  >
+                    <span className="mobile-nav-icon" aria-hidden>{t.icon}</span>
+                    <span className="mobile-nav-label">{t.label}</span>
+                    {t.dot && <span className="mobile-nav-dot" />}
+                  </button>
+                );
+              })}
+            </>
+          );
+        })()}
       </nav>
+
 
       <DropReveal
         drop={state.lastDrop}
