@@ -42,6 +42,101 @@ function ItemBadge({ item }: { item: Item }) {
 
 interface FloatingNum { id: number; value: number; x: number; crit: boolean }
 
+const TAB_ORDER = ["inv", "shop", "stats", "ach", "log"] as const;
+
+function SwipeableTabs({
+  tab,
+  setTab,
+  order,
+  children,
+}: {
+  tab: string;
+  setTab: (v: string) => void;
+  order: readonly string[];
+  children: React.ReactNode;
+}) {
+  const startX = useRef<number | null>(null);
+  const startY = useRef<number | null>(null);
+  const startT = useRef<number>(0);
+  const locked = useRef<"h" | "v" | null>(null);
+  const [dx, setDx] = useState(0);
+  const [animTo, setAnimTo] = useState<number | null>(null);
+
+  const onStart = (e: React.TouchEvent) => {
+    if (e.touches.length !== 1) return;
+    startX.current = e.touches[0].clientX;
+    startY.current = e.touches[0].clientY;
+    startT.current = Date.now();
+    locked.current = null;
+    setAnimTo(null);
+    setDx(0);
+  };
+  const onMove = (e: React.TouchEvent) => {
+    if (startX.current == null || startY.current == null) return;
+    const cx = e.touches[0].clientX - startX.current;
+    const cy = e.touches[0].clientY - startY.current;
+    if (locked.current == null) {
+      if (Math.abs(cx) > 10 || Math.abs(cy) > 10) {
+        locked.current = Math.abs(cx) > Math.abs(cy) ? "h" : "v";
+      }
+    }
+    if (locked.current === "h") {
+      const idx = order.indexOf(tab);
+      const atStart = idx === 0 && cx > 0;
+      const atEnd = idx === order.length - 1 && cx < 0;
+      const damp = atStart || atEnd ? 0.3 : 1;
+      setDx(cx * damp);
+    }
+  };
+  const onEnd = () => {
+    if (locked.current === "h" && startX.current != null) {
+      const dt = Date.now() - startT.current;
+      const width = window.innerWidth || 360;
+      const idx = order.indexOf(tab);
+      const threshold = Math.min(80, width * 0.18);
+      const velocity = Math.abs(dx) / Math.max(dt, 1); // px per ms
+      const fast = velocity > 0.5;
+      let next = idx;
+      if ((dx < -threshold || (fast && dx < 0)) && idx < order.length - 1) next = idx + 1;
+      else if ((dx > threshold || (fast && dx > 0)) && idx > 0) next = idx - 1;
+      if (next !== idx) {
+        setAnimTo(dx < 0 ? -width : width);
+        window.setTimeout(() => {
+          setTab(order[next]);
+          setAnimTo(null);
+          setDx(0);
+        }, 160);
+      } else {
+        setAnimTo(0);
+        window.setTimeout(() => { setAnimTo(null); setDx(0); }, 160);
+      }
+    } else {
+      setDx(0);
+    }
+    startX.current = null;
+    startY.current = null;
+    locked.current = null;
+  };
+
+  const translate = animTo != null ? animTo : dx;
+  const transition = animTo != null ? "transform 160ms ease-out" : "none";
+
+  return (
+    <div
+      className="sm:[&]:!transform-none touch-pan-y overflow-hidden"
+      onTouchStart={onStart}
+      onTouchMove={onMove}
+      onTouchEnd={onEnd}
+      onTouchCancel={onEnd}
+    >
+      <div style={{ transform: `translate3d(${translate}px,0,0)`, transition }}>
+        {children}
+      </div>
+    </div>
+  );
+}
+
+
 function KaczygangPage() {
   const { state, dispatch, performClick, clickDmg, dps, critChance, critMult } = useGameState();
   useNarrator(state.log);
