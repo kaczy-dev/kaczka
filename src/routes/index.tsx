@@ -87,7 +87,13 @@ function SwipeableTabs({
       const atStart = idx === 0 && cx > 0;
       const atEnd = idx === order.length - 1 && cx < 0;
       const damp = atStart || atEnd ? 0.3 : 1;
-      setDx(cx * damp);
+      const next = cx * damp;
+      setDx(next);
+      if (onProgress) {
+        const width = window.innerWidth || 360;
+        const p = Math.max(-1, Math.min(1, next / (width * 0.4)));
+        onProgress(p);
+      }
     }
   };
   const onEnd = () => {
@@ -107,13 +113,15 @@ function SwipeableTabs({
           setTab(order[next]);
           setAnimTo(null);
           setDx(0);
+          onProgress?.(0);
         }, 160);
       } else {
         setAnimTo(0);
-        window.setTimeout(() => { setAnimTo(null); setDx(0); }, 160);
+        window.setTimeout(() => { setAnimTo(null); setDx(0); onProgress?.(0); }, 160);
       }
     } else {
       setDx(0);
+      onProgress?.(0);
     }
     startX.current = null;
     startY.current = null;
