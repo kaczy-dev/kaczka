@@ -154,6 +154,7 @@ function KaczygangPage() {
   const [shake, setShake] = useState(false);
   const [popKey, setPopKey] = useState(0);
   const [tab, setTab] = useState<string>("inv");
+  const [swipeProgress, setSwipeProgress] = useState(0);
   const navigate = useNavigate();
   const attackBtnRef = useRef<HTMLButtonElement>(null);
 
