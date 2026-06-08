@@ -48,11 +48,13 @@ function SwipeableTabs({
   tab,
   setTab,
   order,
+  onProgress,
   children,
 }: {
   tab: string;
   setTab: (v: string) => void;
   order: readonly string[];
+  onProgress?: (p: number) => void;
   children: React.ReactNode;
 }) {
   const startX = useRef<number | null>(null);
