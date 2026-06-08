@@ -204,11 +204,13 @@ function KaczygangPage() {
           <TabsTrigger value="log" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Log</TabsTrigger>
         </TabsList>
 
-        <TabsContent value="inv"><InventoryPanel state={state} dispatch={dispatch} /></TabsContent>
-        <TabsContent value="shop"><ShopPanel state={state} dispatch={dispatch} /></TabsContent>
-        <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} /></TabsContent>
-        <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
-        <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
+        <SwipeableTabs tab={tab} setTab={setTab} order={TAB_ORDER}>
+          <TabsContent value="inv"><InventoryPanel state={state} dispatch={dispatch} /></TabsContent>
+          <TabsContent value="shop"><ShopPanel state={state} dispatch={dispatch} /></TabsContent>
+          <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} /></TabsContent>
+          <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
+          <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
+        </SwipeableTabs>
       </Tabs>
 
       {/* Mobile Bottom Navigation */}
