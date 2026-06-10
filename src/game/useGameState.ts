@@ -539,7 +539,7 @@ function applyAutoUpgrade(state: GameState): GameState {
 }
 
 function reducer(state: GameState, action: Action): GameState {
-  return withAchievements(state, baseReducer(state, action));
+  return withAchievements(state, applyAutoUpgrade(baseReducer(state, action)));
 }
 
 export function useGameState() {
