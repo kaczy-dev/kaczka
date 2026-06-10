@@ -59,6 +59,8 @@ export interface GameState {
   totals: LifetimeTotals;
   achievements: string[];
   autoSellCommon: boolean;
+  autoUpgrade: boolean;
+  autoEquipBetter: boolean;
   lastSavedTs: number | null;
   offlineSummary: OfflineSummary | null;
 }
