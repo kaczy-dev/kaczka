@@ -152,6 +152,8 @@ function initialState(): GameState {
     totals: emptyTotals(),
     achievements: [],
     autoSellCommon: false,
+    autoUpgrade: false,
+    autoEquipBetter: false,
     lastSavedTs: Date.now(),
     offlineSummary: null,
   };
