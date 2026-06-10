@@ -325,6 +325,9 @@ function KaczygangPage() {
         </SwipeableTabs>
       </Tabs>
 
+      {/* Mobilny pasek szybkich akcji (kontekstowy) */}
+      <MobileQuickActions tab={tab} state={state} dispatch={dispatch} setTab={setTab} />
+
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-bottom-nav sm:hidden" role="tablist" aria-label="Sekcje">
         {(() => {
