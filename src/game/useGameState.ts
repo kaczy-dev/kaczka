@@ -459,7 +459,83 @@ function baseReducer(state: GameState, action: Action): GameState {
     case "dismissDrop": return { ...state, lastDrop: null };
     case "dismissOffline": return { ...state, offlineSummary: null };
     case "toggleAutoSellCommon": return { ...state, autoSellCommon: !state.autoSellCommon };
+    case "toggleAutoUpgrade": return { ...state, autoUpgrade: !state.autoUpgrade };
+    case "toggleAutoEquipBetter": return { ...state, autoEquipBetter: !state.autoEquipBetter };
+    case "clearLog": return { ...state, log: [] };
+    case "sellTierAtMost": {
+      const order: Tier[] = ["common", "rare", "epic", "duck"];
+      const maxRank = order.indexOf(action.maxTier);
+      const toSell = state.inventory.filter((i) => order.indexOf(i.tier) <= maxRank);
+      if (toSell.length === 0) return state;
+      const gain = toSell.reduce((a, b) => a + sellPrice(b), 0);
+      return {
+        ...state,
+        inventory: state.inventory.filter((i) => order.indexOf(i.tier) > maxRank),
+        gold: state.gold + gain,
+        totals: { ...state.totals, goldEarned: state.totals.goldEarned + gain },
+        log: pushLog(state.log, `💰 Sprzedano ${toSell.length} przedmiotów (≤ ${action.maxTier}) za ${gain}🪙`),
+      };
+    }
+    case "equipBestPerSlot": {
+      let inv = [...state.inventory];
+      let equipped = { ...state.equipped };
+      let swaps = 0;
+      for (const slot of ["weapon", "helmet", "armor", "amulet"] as Slot[]) {
+        const candidates = inv.filter((i) => i.slot === slot);
+        if (candidates.length === 0) continue;
+        const best = candidates.reduce((a, b) => (itemStat(a) >= itemStat(b) ? a : b));
+        const cur = equipped[slot];
+        const curPower = cur ? itemStat(cur) : 0;
+        if (itemStat(best) > curPower) {
+          inv = inv.filter((i) => i.id !== best.id);
+          if (cur) inv.push(cur);
+          equipped[slot] = best;
+          swaps++;
+        }
+      }
+      if (swaps === 0) return state;
+      return { ...state, inventory: inv, equipped, log: pushLog(state.log, `✨ Założono najlepsze (${swaps} slot${swaps === 1 ? "" : "y"})`) };
+    }
+    case "buyAll": {
+      let gold = state.gold;
+      let shop = [...state.shop];
+      let inv = [...state.inventory];
+      let bought = 0;
+      // Najtaniej najpierw, by zmaksymalizować liczbę zakupów.
+      const sorted = [...shop].sort((a, b) => a.price - b.price);
+      for (const o of sorted) {
+        if (gold < o.price) continue;
+        gold -= o.price;
+        inv.push(o.item);
+        shop = shop.filter((x) => x.id !== o.id);
+        bought++;
+      }
+      if (bought === 0) return state;
+      return { ...state, gold, shop, inventory: inv, log: pushLog(state.log, `🛒 Kupiono ${bought} przedmiot${bought === 1 ? "" : "y"} ze sklepu`) };
+    }
   }
+}
+
+/** Auto-ulepsza założone przedmioty od najtańszego. Limit per akcję chroni przed wyczerpaniem złota. */
+function applyAutoUpgrade(state: GameState): GameState {
+  if (!state.autoUpgrade) return state;
+  let cur = state;
+  let upgrades = 0;
+  const MAX_PER_TICK = 25;
+  while (upgrades < MAX_PER_TICK) {
+    const equipped = Object.values(cur.equipped).filter((i): i is Item => !!i && i.level < 10);
+    if (equipped.length === 0) break;
+    const cheapest = equipped.reduce((a, b) => (upgradeCost(a) <= upgradeCost(b) ? a : b));
+    const cost = upgradeCost(cheapest);
+    if (cur.gold < cost) break;
+    const upgraded: Item = { ...cheapest, level: cheapest.level + 1 };
+    const newEq = { ...cur.equipped, [upgraded.slot]: upgraded };
+    const newInv = cur.inventory.map((i) => (i.id === upgraded.id ? upgraded : i));
+    cur = { ...cur, gold: cur.gold - cost, equipped: newEq, inventory: newInv };
+    upgrades++;
+  }
+  if (upgrades === 0) return state;
+  return { ...cur, log: pushLog(cur.log, `🔨 Auto-ulepszono ${upgrades}× założony sprzęt`) };
 }
 
 function reducer(state: GameState, action: Action): GameState {
