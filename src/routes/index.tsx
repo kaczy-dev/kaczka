@@ -413,6 +413,26 @@ function ZonePicker({ state, dispatch }: { state: ReturnType<typeof useGameState
 
 function InventoryPanel({ state, dispatch }: any) {
   const commonCount = state.inventory.filter((i: Item) => i.tier === "common").length;
+  const TIER_ORDER: Item["tier"][] = ["common", "rare", "epic", "duck"];
+  const rareOrLess = state.inventory.filter((i: Item) => TIER_ORDER.indexOf(i.tier) <= 1).length;
+  const [tierFilter, setTierFilter] = useState<"all" | Item["tier"]>("all");
+  const [slotFilter, setSlotFilter] = useState<"all" | Slot>("all");
+  const [sortBy, setSortBy] = useState<"power-desc" | "power-asc" | "tier" | "level">("power-desc");
+
+  const filtered = useMemo(() => {
+    let list = state.inventory as Item[];
+    if (tierFilter !== "all") list = list.filter((i) => i.tier === tierFilter);
+    if (slotFilter !== "all") list = list.filter((i) => i.slot === slotFilter);
+    const tierRank = (i: Item) => TIER_ORDER.indexOf(i.tier);
+    list = [...list].sort((a, b) => {
+      if (sortBy === "power-desc") return itemStat(b) - itemStat(a);
+      if (sortBy === "power-asc") return itemStat(a) - itemStat(b);
+      if (sortBy === "tier") return tierRank(b) - tierRank(a);
+      return b.level - a.level;
+    });
+    return list;
+  }, [state.inventory, tierFilter, slotFilter, sortBy]);
+
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
       <div>
@@ -447,21 +467,86 @@ function InventoryPanel({ state, dispatch }: any) {
             );
           })}
         </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" className="h-7 px-2 text-xs"
+            onClick={() => dispatch({ type: "equipBestPerSlot" })}>
+            ✨ Załóż najlepsze
+          </Button>
+        </div>
       </div>
 
       <div>
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
           <h3 className="font-display text-base">Plecak ({state.inventory.length})</h3>
-          {commonCount > 0 && (
-            <Button size="sm" variant="outline" className="h-7 px-2 text-xs"
-              onClick={() => dispatch({ type: "sellAllCommon" })}>
-              💰 Sprzedaj pospolite ({commonCount})
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-1.5">
+            {commonCount > 0 && (
+              <Button size="sm" variant="outline" className="h-7 px-2 text-xs"
+                onClick={() => dispatch({ type: "sellAllCommon" })} title="Skrót: S">
+                💰 Pospolite ({commonCount})
+              </Button>
+            )}
+            {rareOrLess > 0 && (
+              <Button size="sm" variant="ghost" className="h-7 px-2 text-xs"
+                onClick={() => dispatch({ type: "sellTierAtMost", maxTier: "rare" })}>
+                🧹 ≤ Rzadkie ({rareOrLess})
+              </Button>
+            )}
+          </div>
         </div>
+
+        {state.inventory.length > 0 && (
+          <div className="inv-toolbar">
+            <div className="inv-toolbar-group" role="group" aria-label="Filtr tier">
+              {([
+                { v: "all", l: "Wszystko" },
+                { v: "common", l: "Pospolite" },
+                { v: "rare", l: "Rzadkie" },
+                { v: "epic", l: "Epickie" },
+                { v: "duck", l: "Legendarne" },
+              ] as const).map(o => (
+                <button key={o.v} type="button"
+                  className={`inv-chip ${tierFilter === o.v ? "inv-chip-active" : ""}`}
+                  onClick={() => setTierFilter(o.v as any)}>
+                  {o.l}
+                </button>
+              ))}
+            </div>
+            <div className="inv-toolbar-group" role="group" aria-label="Filtr slot">
+              {([
+                { v: "all", l: "🎯" },
+                { v: "weapon", l: "⚔️" },
+                { v: "helmet", l: "🪖" },
+                { v: "armor", l: "🛡️" },
+                { v: "amulet", l: "📿" },
+              ] as const).map(o => (
+                <button key={o.v} type="button"
+                  className={`inv-chip ${slotFilter === o.v ? "inv-chip-active" : ""}`}
+                  onClick={() => setSlotFilter(o.v as any)}>
+                  {o.l}
+                </button>
+              ))}
+            </div>
+            <div className="inv-toolbar-spacer" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="inv-chip"
+              aria-label="Sortuj"
+            >
+              <option value="power-desc">Moc ↓</option>
+              <option value="power-asc">Moc ↑</option>
+              <option value="tier">Tier</option>
+              <option value="level">Poziom +</option>
+            </select>
+          </div>
+        )}
+
         {state.inventory.length === 0 && <p className="text-sm text-muted-foreground italic">Pusto. Zabij więcej kaczek!</p>}
+        {state.inventory.length > 0 && filtered.length === 0 && (
+          <p className="text-sm text-muted-foreground italic">Brak przedmiotów pasujących do filtrów.</p>
+        )}
         <div className="space-y-2">
-          {state.inventory.map((it: Item) => (
+          {filtered.map((it: Item) => (
             <div key={it.id} className={`tier-row tier-${it.tier} flex flex-col sm:flex-row items-start sm:items-center gap-2 lefty-row`}>
               <div className="flex-1 min-w-0">
                 <ItemBadge item={it} />
