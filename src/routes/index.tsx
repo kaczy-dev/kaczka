@@ -643,7 +643,7 @@ function StatsPanel({ state, dispatch }: any) {
 
       <Card className="p-2 sm:p-3 space-y-2">
         <h3 className="font-display text-base">⚙️ Wygoda</h3>
-        <label className="flex items-center justify-between gap-3 cursor-pointer">
+        <label className="qol-toggle-row cursor-pointer">
           <div className="flex-1">
             <div className="font-semibold text-sm">♻️ Auto-sprzedaż pospolitych</div>
             <div className="text-xs text-muted-foreground">Wpadające pospolite dropy lecą od razu na 🪙.</div>
@@ -652,6 +652,28 @@ function StatsPanel({ state, dispatch }: any) {
             checked={state.autoSellCommon}
             onCheckedChange={() => dispatch({ type: "toggleAutoSellCommon" })}
             aria-label="Auto-sprzedaż pospolitych przedmiotów"
+          />
+        </label>
+        <label className="qol-toggle-row cursor-pointer">
+          <div className="flex-1">
+            <div className="font-semibold text-sm">🪄 Auto-equip lepszych dropów</div>
+            <div className="text-xs text-muted-foreground">Lepszy item z dropu od razu zakładany, stary wraca do plecaka.</div>
+          </div>
+          <Switch
+            checked={state.autoEquipBetter}
+            onCheckedChange={() => dispatch({ type: "toggleAutoEquipBetter" })}
+            aria-label="Auto-equip lepszych dropów"
+          />
+        </label>
+        <label className="qol-toggle-row cursor-pointer">
+          <div className="flex-1">
+            <div className="font-semibold text-sm">🔨 Auto-ulepszanie założonych</div>
+            <div className="text-xs text-muted-foreground">Za nadmiar złota ulepsza najtańszy slot. Max 25 ulepszeń / sekundę.</div>
+          </div>
+          <Switch
+            checked={state.autoUpgrade}
+            onCheckedChange={() => dispatch({ type: "toggleAutoUpgrade" })}
+            aria-label="Auto-ulepszanie założonych przedmiotów"
           />
         </label>
         <div className="pt-3 border-t border-border">
@@ -667,7 +689,11 @@ function StatsPanel({ state, dispatch }: any) {
         hints={[
           { keys: ["Space", "Enter"], desc: "Atakuj moba" },
           { keys: ["A"], desc: "Przejdź do Areny" },
-          { keys: ["1", "2", "3", "4"], desc: "Zmień zakładkę" },
+          { keys: ["1", "2", "3", "4", "5"], desc: "Zmień zakładkę" },
+          { keys: ["E"], desc: "Załóż ostatni drop" },
+          { keys: ["U"], desc: "Załóż najlepsze w każdy slot" },
+          { keys: ["S"], desc: "Sprzedaj wszystkie pospolite" },
+          { keys: ["R"], desc: "Odśwież sklep (25🪙)" },
           { keys: ["/"], desc: "Skup focus na przycisku Atakuj" },
         ]}
       />
