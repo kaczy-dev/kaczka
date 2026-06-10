@@ -170,6 +170,8 @@ function hydrate(loaded: any): GameState {
     totals: { ...emptyTotals(), ...(loaded?.totals ?? {}) },
     achievements: Array.isArray(loaded?.achievements) ? loaded.achievements : [],
     autoSellCommon: !!loaded?.autoSellCommon,
+    autoUpgrade: !!loaded?.autoUpgrade,
+    autoEquipBetter: !!loaded?.autoEquipBetter,
     lastSavedTs: typeof loaded?.lastSavedTs === "number" ? loaded.lastSavedTs : null,
     offlineSummary: null,
   };
