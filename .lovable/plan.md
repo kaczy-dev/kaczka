@@ -1,70 +1,71 @@
-# Kaczygang - Idle/Clicker RPG
+## Cel
+Dodać pakiet usprawnień Quality of Life do Kaczygangu — mniej klikania, szybsze decyzje, lepsze sterowanie z klawiatury i telefonu.
 
-Klikasz kacze moby, zdobywasz XP i złoto, kupujesz oraz ulepszasz ekwipunek, walczysz z bossami w coraz trudniejszych bagnach. Cały postęp zapisywany lokalnie w przeglądarce (localStorage).
+## Zakres
 
-## Klimat
-- Paleta "Bagienna Kaczka": głębokie zielenie (#1a3c2a, #2d5a3d) z mchowymi akcentami (#5a8a5c, #a0c49d)
-- Typografia: bold sans-serif na nagłówki, czytelny body
-- Drobne animacje: shake przy ataku, floating damage numbers, pulsowanie HP, błysk przy level up
-- Emoji/ikony kaczek jako moby (🦆 z wariantami: zwykła, bojowa, król-kaczor)
+### 1. Auto-ulepszanie najlepszego sprzętu (`autoUpgrade`)
+- Nowy toggle w panelu Statystyki / Ustawienia ("⚙️ Auto-ulepszanie założonych").
+- Stan: `autoUpgrade: boolean` w `GameState` (+ migracja w `hydrate`).
+- W reducerze po każdej akcji (`tick`, `click`, `buy`, `equip`): jeśli flaga włączona, w pętli próbuje ulepszać najtańszy do +10 założony przedmiot, dopóki starcza złota. Twardy limit iteracji (np. 25/akcję), żeby nie zjeść wszystkiego naraz przy dużych zasobach — co tick i tak pójdzie dalej.
+- Log: "🔨 Auto-ulepszono X do +N".
 
-## Główny ekran (single page)
+### 2. Auto-equip lepszych dropów (`autoEquipBetter`)
+- Toggle obok auto-sell w panelu ekwipunku.
+- Stan: `autoEquipBetter: boolean` (+ migracja).
+- W `dealDamageEx` po dodaniu nowego itemu do inventory: porównaj `itemStat(new)` z `itemStat(equipped[slot] ?? null)`; jeśli nowy lepszy → automatyczne `equip` (stary wraca do inventory). Działa też podczas symulacji offline (silent).
+- Log: "✨ Auto-założono X (lepszy o +Δ)".
 
-```text
-┌─────────────────────────────────────────┐
-│  KACZYGANG    Lvl 12  XP ▓▓▓░░  Gold 340│
-├──────────────┬──────────────────────────┤
-│  STREFA:     │   [duży sprite moba]     │
-│  Bagno II ▼  │   Bojowa Kaczka          │
-│              │   HP ▓▓▓▓▓▓▓░░ 142/200   │
-│  Moby: 7/10  │                          │
-│  do bossa    │   [ KLIKNIJ / ATAKUJ ]   │
-│              │   DPS auto: 12/s         │
-├──────────────┴──────────────────────────┤
-│ [Ekwipunek] [Sklep] [Statystyki]        │
-└─────────────────────────────────────────┘
-```
+### 3. Masowe akcje w ekwipunku
+- Nad listą inventory pasek narzędzi:
+  - Filtry tier: `Wszystko / Pospolite / Rzadkie / Epickie / Legendarne` (toggle group).
+  - Filtr slot: `Wszystko / Broń / Hełm / Zbroja / Amulet`.
+  - Sortowanie: `Moc ↓ / Moc ↑ / Tier / Poziom`.
+  - Przyciski: `Sprzedaj pospolite` (istnieje), nowy `Sprzedaj ≤ rzadkie`, nowy `Załóż najlepsze` (dla każdego slotu wybiera najmocniejszy item i go zakłada).
+- Nowe akcje reducera: `sellTierAtMost` (tier max), `equipBestPerSlot`.
+- Filtrowanie/sortowanie czysto w UI (memo), bez zmian w state.
 
-## Mechaniki MVP
+### 4. Skróty klawiszowe + szybkie taby
+- Rozszerzenie istniejącego `useHotkeys`:
+  - `1`–`5` → przełącz tab (`inv/shop/stats/ach/log`).
+  - `Spacja` → klik ataku (z ochroną przed scrollem strony).
+  - `E` → załóż ostatni drop (`state.lastDrop`).
+  - `U` → ulepsz aktualnie wybrany / podświetlony item (jeśli brak — najlepszy założony, dla którego stać na +1).
+  - `S` → sprzedaj pospolite.
+  - `R` → odśwież sklep (jeśli stać).
+  - `?` → otwórz/zamknij `KeyboardHints` (już istnieje komponent).
+- Tooltipy na guzikach z literką skrótu.
 
-**Poziomy / XP**
-- Każdy mob daje XP i złoto skalowane do strefy
-- Level up → +1 punkt do rozdania (Siła = obrażenia kliku, Zręczność = auto-DPS, Witalność = max HP gracza/regen)
+### 5. Mobilny pasek szybkich akcji
+- Nowy komponent `MobileQuickActions` (sticky, tuż nad `mobile-bottom-nav`, widoczny tylko `< sm`).
+- 4 przyciski kontekstowe wg aktywnego taba:
+  - `inv`: Załóż najlepsze · Sprzedaj pospolite · Auto-equip toggle · Auto-upgrade toggle.
+  - `shop`: Odśwież sklep · Kup wszystko na co stać · Auto-equip toggle · `→ Eq`.
+  - `stats`: Wydaj +STR · +DEX · +VIT · Reset filtra.
+  - `ach`: brak — pasek schowany.
+  - `log`: Wyczyść log (nowa akcja `clearLog`).
+- Stylowanie: glassmorphism spójne z `mobile-bottom-nav`, safe-area aware.
 
-**Walka**
-- Klik = obrażenia ręczne (Siła × mnożnik broni)
-- Auto-atak co 1s (Zręczność + DPS z ekwipunku)
-- Mob umiera → loot (złoto, czasem item) → następny mob z tej samej strefy
+## Pliki
 
-**Strefy mobów** (odblokowywane progresywnie)
-1. Sadzawka - słabe kaczęta
-2. Bagno - bojowe kaczki
-3. Trzcinowisko - kacze zbóje
-4. Jezioro Mroku - kacze rycerze
-5. Gniazdo Króla - elitarne moby
-- Co 10 mobów = boss strefy (większe HP, lepszy loot, klucz do następnej strefy)
+- `src/game/useGameState.ts` — nowe pola w `GameState` (`autoUpgrade`, `autoEquipBetter`), nowe akcje (`toggleAutoUpgrade`, `toggleAutoEquipBetter`, `sellTierAtMost`, `equipBestPerSlot`, `clearLog`), logika auto-upgrade w `withAchievements`/post-step, auto-equip w `dealDamageEx`, helper `tryAutoUpgrade(state)`, migracja w `hydrate`.
+- `src/game/data.ts` — bez zmian (lub drobny helper `tierRank`).
+- `src/hooks/useHotkeys.ts` — dodać mapowanie 1–5, E, U, S, R, ?; przekazać setter taba i akcje dispatch.
+- `src/components/KeyboardHints.tsx` — uzupełnić listę skrótów.
+- `src/components/MobileQuickActions.tsx` — nowy komponent.
+- `src/routes/index.tsx`:
+  - pasek filtrów/sortowania nad inventory + akcje masowe,
+  - tooltipy skrótów na przyciskach,
+  - render `<MobileQuickActions />` nad bottom navem,
+  - przekazanie `setTab` do `useHotkeys`.
+- `src/styles.css` — style `.mobile-quick-actions`, `.inv-toolbar`, `.qol-toggle-row`.
 
-**Ekwipunek**
-- 4 sloty: Broń, Hełm, Zbroja, Amulet
-- Itemy mają tier (Pospolity/Rzadki/Epicki/Kaczy) i poziom ulepszenia +0 do +10
-- Ulepszanie za złoto: rosnący koszt, +10% statystyk za każdy poziom
-- Drop z mobów + zakup w sklepie
+## Edge case'y
+- Auto-upgrade nie może zablokować zakupów w sklepie — limit per-akcja (≤25 ulepszeń) chroni przed pętlą.
+- Auto-equip w symulacji offline działa w trybie `silent` (bez logów per item, jedna zbiorcza linia w podsumowaniu).
+- "Załóż najlepsze" porównuje po `itemStat(item) + level bonus` ≥ obecnego, inaczej pomija slot.
+- Skróty klawiszowe ignorują zdarzenia z `<input>/<textarea>/[contenteditable]`.
+- Wszystkie nowe akcje wpinają się w `withAchievements` (np. masowa sprzedaż może odblokować "Sknera").
 
-**Sklep**
-- Rotujące oferty (refresh za złoto lub co X mobów)
-- Mikstury HP, itemy do slotów, materiały do ulepszeń
-
-**Zapis**
-- Auto-save do localStorage co kilka sekund + przy ważnych zdarzeniach
-- Przycisk "Reset gry" w ustawieniach
-
-## Struktura techniczna
-- Pojedyncza strona `/` (TanStack route `src/routes/index.tsx`)
-- Stan gry w jednym hooku `useGameState` z reducerem + persistencja localStorage
-- Dane statyczne (moby, strefy, itemy, ceny) w `src/game/data.ts`
-- Komponenty: `MobArena`, `PlayerHud`, `ZonePicker`, `InventoryPanel`, `ShopPanel`, `StatsPanel`, `FloatingDamage`
-- Tokeny kolorów w `src/styles.css` ustawione na paletę bagienną
-- Responsywne (mobile-first, viewport ~500px działa dobrze)
-
-Brak backendu - wszystko lokalne, brak logowania.
-
+## Walidacja
+- `tsc --noEmit` (harness).
+- Ręczny smoke w preview: nowy save (migracja), toggle auto-upgrade na +1000 złota, drop lepszego itemu → auto-equip, filtr "Epickie" w eq, skrót `2` → Sklep, `R` → refresh, mobile 390px → pasek nad bottom navem reaguje na zmianę taba.
