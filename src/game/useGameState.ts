@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef } from "react";
-import { ZONES, MOBS_PER_BOSS, generateItem, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "./data";
+import { ZONES, MOBS_PER_BOSS, generateItem, itemStat, upgradeCost, xpForLevel, type Item, type Slot, type Tier } from "./data";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
 
 export interface PlayerStats {
