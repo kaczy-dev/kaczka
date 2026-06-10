@@ -80,6 +80,12 @@ type Action =
   | { type: "dismissDrop" }
   | { type: "dismissOffline" }
   | { type: "toggleAutoSellCommon" }
+  | { type: "toggleAutoUpgrade" }
+  | { type: "toggleAutoEquipBetter" }
+  | { type: "sellTierAtMost"; maxTier: Tier }
+  | { type: "equipBestPerSlot" }
+  | { type: "buyAll" }
+  | { type: "clearLog" }
   | { type: "reset" }
   | { type: "load"; state: GameState };
 
