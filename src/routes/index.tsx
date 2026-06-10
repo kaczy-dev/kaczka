@@ -13,6 +13,7 @@ import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
 import { AccessibilityPanel } from "@/components/AccessibilityPanel";
 import { KeyboardHints } from "@/components/KeyboardHints";
+import { MobileQuickActions } from "@/components/MobileQuickActions";
 import { useHotkeys } from "@/hooks/useHotkeys";
 import { useNarrator } from "@/hooks/useNarrator";
 import { NarratorCaptions } from "@/components/NarratorCaptions";
