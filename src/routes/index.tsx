@@ -13,6 +13,7 @@ import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
 import { AccessibilityPanel } from "@/components/AccessibilityPanel";
 import { KeyboardHints } from "@/components/KeyboardHints";
+import { MobileQuickActions } from "@/components/MobileQuickActions";
 import { useHotkeys } from "@/hooks/useHotkeys";
 import { useNarrator } from "@/hooks/useNarrator";
 import { NarratorCaptions } from "@/components/NarratorCaptions";
@@ -181,12 +182,17 @@ function KaczygangPage() {
     "1": () => setTab("inv"),
     "2": () => setTab("shop"),
     "3": () => setTab("stats"),
-    "4": () => setTab("log"),
+    "4": () => setTab("ach"),
+    "5": () => setTab("log"),
+    e: () => { if (state.lastDrop) dispatch({ type: "equip", itemId: state.lastDrop.item.id }); },
+    s: () => dispatch({ type: "sellAllCommon" }),
+    r: () => dispatch({ type: "refreshShop" }),
+    u: () => dispatch({ type: "equipBestPerSlot" }),
     "/": () => attackBtnRef.current?.focus(),
-  }, [clickDmg]);
+  }, [clickDmg, state.lastDrop]);
 
   return (
-    <main id="main-content" className="min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto pb-20 sm:pb-0">
+    <main id="main-content" className="min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto pb-36 sm:pb-0">
       {/* Header */}
       <header className="glass-header mb-3">
         <div className="flex items-center justify-between gap-3">
@@ -319,6 +325,9 @@ function KaczygangPage() {
         </SwipeableTabs>
       </Tabs>
 
+      {/* Mobilny pasek szybkich akcji (kontekstowy) */}
+      <MobileQuickActions tab={tab} state={state} dispatch={dispatch} setTab={setTab} />
+
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-bottom-nav sm:hidden" role="tablist" aria-label="Sekcje">
         {(() => {
@@ -404,6 +413,26 @@ function ZonePicker({ state, dispatch }: { state: ReturnType<typeof useGameState
 
 function InventoryPanel({ state, dispatch }: any) {
   const commonCount = state.inventory.filter((i: Item) => i.tier === "common").length;
+  const TIER_ORDER: Item["tier"][] = ["common", "rare", "epic", "duck"];
+  const rareOrLess = state.inventory.filter((i: Item) => TIER_ORDER.indexOf(i.tier) <= 1).length;
+  const [tierFilter, setTierFilter] = useState<"all" | Item["tier"]>("all");
+  const [slotFilter, setSlotFilter] = useState<"all" | Slot>("all");
+  const [sortBy, setSortBy] = useState<"power-desc" | "power-asc" | "tier" | "level">("power-desc");
+
+  const filtered = useMemo(() => {
+    let list = state.inventory as Item[];
+    if (tierFilter !== "all") list = list.filter((i) => i.tier === tierFilter);
+    if (slotFilter !== "all") list = list.filter((i) => i.slot === slotFilter);
+    const tierRank = (i: Item) => TIER_ORDER.indexOf(i.tier);
+    list = [...list].sort((a, b) => {
+      if (sortBy === "power-desc") return itemStat(b) - itemStat(a);
+      if (sortBy === "power-asc") return itemStat(a) - itemStat(b);
+      if (sortBy === "tier") return tierRank(b) - tierRank(a);
+      return b.level - a.level;
+    });
+    return list;
+  }, [state.inventory, tierFilter, slotFilter, sortBy]);
+
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
       <div>
@@ -438,21 +467,86 @@ function InventoryPanel({ state, dispatch }: any) {
             );
           })}
         </div>
+        <div className="mt-2 flex flex-wrap gap-2">
+          <Button size="sm" variant="outline" className="h-7 px-2 text-xs"
+            onClick={() => dispatch({ type: "equipBestPerSlot" })}>
+            ✨ Załóż najlepsze
+          </Button>
+        </div>
       </div>
 
       <div>
-        <div className="flex items-center justify-between mb-2">
+        <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
           <h3 className="font-display text-base">Plecak ({state.inventory.length})</h3>
-          {commonCount > 0 && (
-            <Button size="sm" variant="outline" className="h-7 px-2 text-xs"
-              onClick={() => dispatch({ type: "sellAllCommon" })}>
-              💰 Sprzedaj pospolite ({commonCount})
-            </Button>
-          )}
+          <div className="flex flex-wrap gap-1.5">
+            {commonCount > 0 && (
+              <Button size="sm" variant="outline" className="h-7 px-2 text-xs"
+                onClick={() => dispatch({ type: "sellAllCommon" })} title="Skrót: S">
+                💰 Pospolite ({commonCount})
+              </Button>
+            )}
+            {rareOrLess > 0 && (
+              <Button size="sm" variant="ghost" className="h-7 px-2 text-xs"
+                onClick={() => dispatch({ type: "sellTierAtMost", maxTier: "rare" })}>
+                🧹 ≤ Rzadkie ({rareOrLess})
+              </Button>
+            )}
+          </div>
         </div>
+
+        {state.inventory.length > 0 && (
+          <div className="inv-toolbar">
+            <div className="inv-toolbar-group" role="group" aria-label="Filtr tier">
+              {([
+                { v: "all", l: "Wszystko" },
+                { v: "common", l: "Pospolite" },
+                { v: "rare", l: "Rzadkie" },
+                { v: "epic", l: "Epickie" },
+                { v: "duck", l: "Legendarne" },
+              ] as const).map(o => (
+                <button key={o.v} type="button"
+                  className={`inv-chip ${tierFilter === o.v ? "inv-chip-active" : ""}`}
+                  onClick={() => setTierFilter(o.v as any)}>
+                  {o.l}
+                </button>
+              ))}
+            </div>
+            <div className="inv-toolbar-group" role="group" aria-label="Filtr slot">
+              {([
+                { v: "all", l: "🎯" },
+                { v: "weapon", l: "⚔️" },
+                { v: "helmet", l: "🪖" },
+                { v: "armor", l: "🛡️" },
+                { v: "amulet", l: "📿" },
+              ] as const).map(o => (
+                <button key={o.v} type="button"
+                  className={`inv-chip ${slotFilter === o.v ? "inv-chip-active" : ""}`}
+                  onClick={() => setSlotFilter(o.v as any)}>
+                  {o.l}
+                </button>
+              ))}
+            </div>
+            <div className="inv-toolbar-spacer" />
+            <select
+              value={sortBy}
+              onChange={(e) => setSortBy(e.target.value as any)}
+              className="inv-chip"
+              aria-label="Sortuj"
+            >
+              <option value="power-desc">Moc ↓</option>
+              <option value="power-asc">Moc ↑</option>
+              <option value="tier">Tier</option>
+              <option value="level">Poziom +</option>
+            </select>
+          </div>
+        )}
+
         {state.inventory.length === 0 && <p className="text-sm text-muted-foreground italic">Pusto. Zabij więcej kaczek!</p>}
+        {state.inventory.length > 0 && filtered.length === 0 && (
+          <p className="text-sm text-muted-foreground italic">Brak przedmiotów pasujących do filtrów.</p>
+        )}
         <div className="space-y-2">
-          {state.inventory.map((it: Item) => (
+          {filtered.map((it: Item) => (
             <div key={it.id} className={`tier-row tier-${it.tier} flex flex-col sm:flex-row items-start sm:items-center gap-2 lefty-row`}>
               <div className="flex-1 min-w-0">
                 <ItemBadge item={it} />
@@ -549,7 +643,7 @@ function StatsPanel({ state, dispatch }: any) {
 
       <Card className="p-2 sm:p-3 space-y-2">
         <h3 className="font-display text-base">⚙️ Wygoda</h3>
-        <label className="flex items-center justify-between gap-3 cursor-pointer">
+        <label className="qol-toggle-row cursor-pointer">
           <div className="flex-1">
             <div className="font-semibold text-sm">♻️ Auto-sprzedaż pospolitych</div>
             <div className="text-xs text-muted-foreground">Wpadające pospolite dropy lecą od razu na 🪙.</div>
@@ -558,6 +652,28 @@ function StatsPanel({ state, dispatch }: any) {
             checked={state.autoSellCommon}
             onCheckedChange={() => dispatch({ type: "toggleAutoSellCommon" })}
             aria-label="Auto-sprzedaż pospolitych przedmiotów"
+          />
+        </label>
+        <label className="qol-toggle-row cursor-pointer">
+          <div className="flex-1">
+            <div className="font-semibold text-sm">🪄 Auto-equip lepszych dropów</div>
+            <div className="text-xs text-muted-foreground">Lepszy item z dropu od razu zakładany, stary wraca do plecaka.</div>
+          </div>
+          <Switch
+            checked={state.autoEquipBetter}
+            onCheckedChange={() => dispatch({ type: "toggleAutoEquipBetter" })}
+            aria-label="Auto-equip lepszych dropów"
+          />
+        </label>
+        <label className="qol-toggle-row cursor-pointer">
+          <div className="flex-1">
+            <div className="font-semibold text-sm">🔨 Auto-ulepszanie założonych</div>
+            <div className="text-xs text-muted-foreground">Za nadmiar złota ulepsza najtańszy slot. Max 25 ulepszeń / sekundę.</div>
+          </div>
+          <Switch
+            checked={state.autoUpgrade}
+            onCheckedChange={() => dispatch({ type: "toggleAutoUpgrade" })}
+            aria-label="Auto-ulepszanie założonych przedmiotów"
           />
         </label>
         <div className="pt-3 border-t border-border">
@@ -573,7 +689,11 @@ function StatsPanel({ state, dispatch }: any) {
         hints={[
           { keys: ["Space", "Enter"], desc: "Atakuj moba" },
           { keys: ["A"], desc: "Przejdź do Areny" },
-          { keys: ["1", "2", "3", "4"], desc: "Zmień zakładkę" },
+          { keys: ["1", "2", "3", "4", "5"], desc: "Zmień zakładkę" },
+          { keys: ["E"], desc: "Załóż ostatni drop" },
+          { keys: ["U"], desc: "Załóż najlepsze w każdy slot" },
+          { keys: ["S"], desc: "Sprzedaj wszystkie pospolite" },
+          { keys: ["R"], desc: "Odśwież sklep (25🪙)" },
           { keys: ["/"], desc: "Skup focus na przycisku Atakuj" },
         ]}
       />
