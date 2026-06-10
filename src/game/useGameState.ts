@@ -239,6 +239,22 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean } = {}
         const tierLabel = { common: "Pospolity", rare: "Rzadki", epic: "Epicki", duck: "Legendarny" }[item.tier];
         newState.log = pushLog(newState.log, `🎁 Drop [${tierLabel}]: ${item.name}`);
       }
+      // Auto-equip lepszego dropu
+      if (newState.autoEquipBetter) {
+        const current = newState.equipped[item.slot];
+        const currentPower = current ? itemStat(current) : 0;
+        const newPower = itemStat(item);
+        if (newPower > currentPower) {
+          const inv = newState.inventory.filter((i) => i.id !== item.id);
+          if (current) inv.push(current);
+          newState = {
+            ...newState,
+            inventory: inv,
+            equipped: { ...newState.equipped, [item.slot]: item },
+            log: opts.silent ? newState.log : pushLog(newState.log, `✨ Auto-założono ${item.name} (+${newPower - currentPower} mocy)`),
+          };
+        }
+      }
     }
   }
 
