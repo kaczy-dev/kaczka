@@ -182,12 +182,17 @@ function KaczygangPage() {
     "1": () => setTab("inv"),
     "2": () => setTab("shop"),
     "3": () => setTab("stats"),
-    "4": () => setTab("log"),
+    "4": () => setTab("ach"),
+    "5": () => setTab("log"),
+    e: () => { if (state.lastDrop) dispatch({ type: "equip", itemId: state.lastDrop.item.id }); },
+    s: () => dispatch({ type: "sellAllCommon" }),
+    r: () => dispatch({ type: "refreshShop" }),
+    u: () => dispatch({ type: "equipBestPerSlot" }),
     "/": () => attackBtnRef.current?.focus(),
-  }, [clickDmg]);
+  }, [clickDmg, state.lastDrop]);
 
   return (
-    <main id="main-content" className="min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto pb-20 sm:pb-0">
+    <main id="main-content" className="min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto pb-36 sm:pb-0">
       {/* Header */}
       <header className="glass-header mb-3">
         <div className="flex items-center justify-between gap-3">
