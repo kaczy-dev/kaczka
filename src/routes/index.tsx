@@ -1,6 +1,6 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { useGameState } from "@/game/useGameState";
+import { useGameState, clickDamage, autoDps } from "@/game/useGameState";
 import { ZONES, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
 import { ACHIEVEMENTS } from "@/game/achievements";
 import { Button } from "@/components/ui/button";
@@ -418,6 +418,7 @@ function InventoryPanel({ state, dispatch }: any) {
   const [tierFilter, setTierFilter] = useState<"all" | Item["tier"]>("all");
   const [slotFilter, setSlotFilter] = useState<"all" | Slot>("all");
   const [sortBy, setSortBy] = useState<"power-desc" | "power-asc" | "tier" | "level">("power-desc");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     let list = state.inventory as Item[];
@@ -571,8 +572,31 @@ function InventoryPanel({ state, dispatch }: any) {
               rec = { label: "💰 Sprzedaj?", cls: "rec-sell", tip: `Słabszy o ${delta}` };
             }
             const deltaCls = delta > 0 ? "stat-cmp-better" : delta < 0 ? "stat-cmp-worse" : "stat-cmp-same";
+            const isExpanded = expandedId === it.id;
+            const isWeapon = it.slot === "weapon";
+            const impactLabel = isWeapon ? "Obrażenia" : "DPS";
+            const baseTotal = isWeapon ? clickDamage(state) : autoDps(state);
+            const simState = { ...state, equipped: { ...state.equipped, [it.slot]: it } } as typeof state;
+            const newTotal = isWeapon ? clickDamage(simState) : autoDps(simState);
+            const impactDelta = newTotal - baseTotal;
+            const impactPct = baseTotal > 0 ? (impactDelta / baseTotal) * 100 : 0;
+            const tierMul = TIER_INFO[it.tier].mul;
+            const upMul = 1 + it.level * 0.1;
+            const eqTierMul = equipped ? TIER_INFO[equipped.tier].mul : 0;
+            const eqUpMul = equipped ? 1 + equipped.level * 0.1 : 0;
+            const pctDelta = eqStat > 0 ? ((cur - eqStat) / eqStat) * 100 : (cur > 0 ? 100 : 0);
+            const row = (k: string, eqV: string, curV: string, dV: string, dCls = "") => (
+              <div className="cmp-row" key={k}>
+                <span className="cmp-label">{k}</span>
+                <span className="cmp-val cmp-eq">{eqV}</span>
+                <span className="cmp-arrow">→</span>
+                <span className="cmp-val cmp-cur">{curV}</span>
+                <span className={`cmp-delta ${dCls}`}>{dV}</span>
+              </div>
+            );
             return (
-              <div key={it.id} className={`tier-row tier-${it.tier} flex flex-col sm:flex-row items-start sm:items-center gap-2 lefty-row`}>
+              <div key={it.id} className="space-y-0">
+              <div className={`tier-row tier-${it.tier} flex flex-col sm:flex-row items-start sm:items-center gap-2 lefty-row`}>
                 <div className="flex-1 min-w-0">
                   <ItemBadge item={it} />
                   <div className="text-xs text-muted-foreground">
@@ -601,6 +625,12 @@ function InventoryPanel({ state, dispatch }: any) {
                     </div>
                   )}
                 </div>
+                <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-xs"
+                  aria-expanded={isExpanded}
+                  aria-label={isExpanded ? "Zwiń porównanie" : "Rozwiń porównanie"}
+                  onClick={() => setExpandedId(isExpanded ? null : it.id)}>
+                  {isExpanded ? "▲" : "▼"}
+                </Button>
                 <Button size="sm" variant="default" className="h-8 px-2 text-xs w-full sm:w-auto"
                   disabled={isEquipped}
                   onClick={() => dispatch({ type: "equip", itemId: it.id })}>Załóż</Button>
@@ -611,6 +641,71 @@ function InventoryPanel({ state, dispatch }: any) {
                 </Button>
                 <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-destructive w-full sm:w-auto"
                   onClick={() => dispatch({ type: "sell", itemId: it.id })}>💰</Button>
+              </div>
+              {isExpanded && (
+                <div className={`cmp-panel tier-${it.tier}`}>
+                  <div className="cmp-head">
+                    <span className="cmp-label">Statystyka</span>
+                    <span className="cmp-val text-muted-foreground">
+                      {equipped ? `${equipped.name}${equipped.level ? ` +${equipped.level}` : ""}` : "— pusty —"}
+                    </span>
+                    <span className="cmp-arrow" />
+                    <span className="cmp-val">{it.name}{it.level ? ` +${it.level}` : ""}</span>
+                    <span className="cmp-delta text-muted-foreground">Δ</span>
+                  </div>
+                  {row("Tier",
+                    equipped ? TIER_INFO[equipped.tier].label : "—",
+                    TIER_INFO[it.tier].label,
+                    equipped ? (tierMul === eqTierMul ? "=" : tierMul > eqTierMul ? `▲ ×${(tierMul/eqTierMul).toFixed(2)}` : `▼ ×${(tierMul/eqTierMul).toFixed(2)}`) : "nowy",
+                    equipped ? (tierMul > eqTierMul ? "stat-cmp-better" : tierMul < eqTierMul ? "stat-cmp-worse" : "stat-cmp-same") : "stat-cmp-better"
+                  )}
+                  {row("iLvl",
+                    equipped ? String(equipped.itemLevel) : "—",
+                    String(it.itemLevel),
+                    equipped ? (it.itemLevel === equipped.itemLevel ? "=" : it.itemLevel > equipped.itemLevel ? `▲ +${it.itemLevel - equipped.itemLevel}` : `▼ ${it.itemLevel - equipped.itemLevel}`) : "nowy",
+                    equipped ? (it.itemLevel > equipped.itemLevel ? "stat-cmp-better" : it.itemLevel < equipped.itemLevel ? "stat-cmp-worse" : "stat-cmp-same") : ""
+                  )}
+                  {row("Stat bazowy",
+                    equipped ? String(equipped.baseStat) : "—",
+                    String(it.baseStat),
+                    equipped ? (it.baseStat === equipped.baseStat ? "=" : `${it.baseStat > equipped.baseStat ? "▲ +" : "▼ "}${it.baseStat - equipped.baseStat}`) : "nowy",
+                    equipped ? (it.baseStat > equipped.baseStat ? "stat-cmp-better" : it.baseStat < equipped.baseStat ? "stat-cmp-worse" : "stat-cmp-same") : ""
+                  )}
+                  {row("Mnożnik tieru",
+                    equipped ? `×${eqTierMul.toFixed(1)}` : "—",
+                    `×${tierMul.toFixed(1)}`,
+                    equipped ? (tierMul === eqTierMul ? "=" : `${tierMul > eqTierMul ? "▲ +" : "▼ "}${(tierMul - eqTierMul).toFixed(1)}`) : "",
+                    equipped ? (tierMul > eqTierMul ? "stat-cmp-better" : tierMul < eqTierMul ? "stat-cmp-worse" : "stat-cmp-same") : ""
+                  )}
+                  {row("Ulepszenie",
+                    equipped ? `+${equipped.level} (×${eqUpMul.toFixed(1)})` : "—",
+                    `+${it.level} (×${upMul.toFixed(1)})`,
+                    equipped ? (it.level === equipped.level ? "=" : `${it.level > equipped.level ? "▲ +" : "▼ "}${it.level - equipped.level}`) : "",
+                    equipped ? (it.level > equipped.level ? "stat-cmp-better" : it.level < equipped.level ? "stat-cmp-worse" : "stat-cmp-same") : ""
+                  )}
+                  <div className="cmp-divider" />
+                  {row("Moc itemu",
+                    equipped ? `+${eqStat}` : "0",
+                    `+${cur}`,
+                    delta === 0 ? "=" : `${delta > 0 ? "▲ +" : "▼ "}${delta} (${pctDelta > 0 ? "+" : ""}${pctDelta.toFixed(0)}%)`,
+                    deltaCls
+                  )}
+                  {row(`Twój ${impactLabel}`,
+                    String(baseTotal),
+                    String(newTotal),
+                    impactDelta === 0 ? "=" : `${impactDelta > 0 ? "▲ +" : "▼ "}${impactDelta} (${impactPct > 0 ? "+" : ""}${impactPct.toFixed(1)}%)`,
+                    impactDelta > 0 ? "stat-cmp-better" : impactDelta < 0 ? "stat-cmp-worse" : "stat-cmp-same"
+                  )}
+                  {it.level < 10 && (
+                    <div className="cmp-foot text-xs">
+                      <span className="text-muted-foreground">Po 🔨 +1:</span>
+                      <span className="font-mono font-semibold stat-cmp-better">+{nextStat}</span>
+                      <span className="text-muted-foreground">({nextStat - cur > 0 ? "+" : ""}{nextStat - cur} mocy)</span>
+                      <span className="text-muted-foreground ml-auto">koszt: {upCost}🪙</span>
+                    </div>
+                  )}
+                </div>
+              )}
               </div>
             );
           })}
