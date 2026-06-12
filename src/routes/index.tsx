@@ -642,8 +642,8 @@ function InventoryPanel({ state, dispatch }: any) {
                 <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-destructive w-full sm:w-auto"
                   onClick={() => dispatch({ type: "sell", itemId: it.id })}>💰</Button>
               </div>
-              {isExpanded && (
-                <div className={`cmp-panel tier-${it.tier}`}>
+              <div className={`cmp-panel tier-${it.tier} ${isExpanded ? "cmp-panel-open" : ""}`}>
+                <div className="cmp-panel-inner">
                   <div className="cmp-head">
                     <span className="cmp-label">Statystyka</span>
                     <span className="cmp-val text-muted-foreground">
@@ -705,7 +705,7 @@ function InventoryPanel({ state, dispatch }: any) {
                     </div>
                   )}
                 </div>
-              )}
+              </div>
               </div>
             );
           })}
