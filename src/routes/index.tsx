@@ -546,25 +546,74 @@ function InventoryPanel({ state, dispatch }: any) {
           <p className="text-sm text-muted-foreground italic">Brak przedmiotów pasujących do filtrów.</p>
         )}
         <div className="space-y-2">
-          {filtered.map((it: Item) => (
-            <div key={it.id} className={`tier-row tier-${it.tier} flex flex-col sm:flex-row items-start sm:items-center gap-2 lefty-row`}>
-              <div className="flex-1 min-w-0">
-                <ItemBadge item={it} />
-                <div className="text-xs text-muted-foreground">
-                  {SLOT_INFO[it.slot].label} · iLvl {it.itemLevel} · +{itemStat(it)}
+          {filtered.map((it: Item) => {
+            const equipped = state.equipped[it.slot] as Item | null | undefined;
+            const cur = itemStat(it);
+            const eqStat = equipped ? itemStat(equipped) : 0;
+            const delta = cur - eqStat;
+            const upCost = upgradeCost(it);
+            const canUpgrade = it.level < 10 && state.gold >= upCost;
+            // Simulate +1 upgrade stat
+            const nextStat = it.level < 10 ? itemStat({ ...it, level: it.level + 1 }) : cur;
+            const isEquipped = equipped?.id === it.id;
+            let rec: { label: string; cls: string; tip: string } | null = null;
+            if (isEquipped) {
+              rec = canUpgrade
+                ? { label: "🔨 Ulepsz", cls: "rec-upgrade", tip: `Po ulepszeniu: +${nextStat} (Δ +${nextStat - cur})` }
+                : null;
+            } else if (!equipped || delta > 0) {
+              rec = { label: "✨ Załóż", cls: "rec-equip", tip: equipped ? `Lepszy o +${delta}` : "Pusty slot" };
+            } else if (delta === 0) {
+              rec = { label: "≈ Równy", cls: "rec-same", tip: "Identyczna moc co założony" };
+            } else if (canUpgrade && nextStat > eqStat) {
+              rec = { label: "🔨 Ulepsz", cls: "rec-upgrade", tip: `Po +1 będzie lepszy (+${nextStat - eqStat})` };
+            } else {
+              rec = { label: "💰 Sprzedaj?", cls: "rec-sell", tip: `Słabszy o ${delta}` };
+            }
+            const deltaCls = delta > 0 ? "stat-cmp-better" : delta < 0 ? "stat-cmp-worse" : "stat-cmp-same";
+            return (
+              <div key={it.id} className={`tier-row tier-${it.tier} flex flex-col sm:flex-row items-start sm:items-center gap-2 lefty-row`}>
+                <div className="flex-1 min-w-0">
+                  <ItemBadge item={it} />
+                  <div className="text-xs text-muted-foreground">
+                    {SLOT_INFO[it.slot].label} · iLvl {it.itemLevel} · +{cur}
+                  </div>
+                  {!isEquipped && (
+                    <div className="text-xs mt-1 flex flex-wrap items-center gap-1.5" title={rec?.tip}>
+                      <span className="text-muted-foreground">vs założony:</span>
+                      <span className="font-mono">{eqStat}</span>
+                      <span>→</span>
+                      <span className="font-mono font-semibold">{cur}</span>
+                      <span className={`font-semibold ${deltaCls}`}>
+                        {delta > 0 ? `▲ +${delta}` : delta < 0 ? `▼ ${delta}` : "= 0"}
+                      </span>
+                      {rec && <span className={`stat-rec ${rec.cls}`} title={rec.tip}>{rec.label}</span>}
+                    </div>
+                  )}
+                  {isEquipped && (
+                    <div className="text-xs mt-1 flex flex-wrap items-center gap-1.5">
+                      <span className="stat-rec rec-equipped">✓ Założony</span>
+                      {canUpgrade && (
+                        <span className="text-muted-foreground" title={`Po ulepszeniu +${nextStat - cur}`}>
+                          +1 → <span className="font-mono font-semibold stat-cmp-better">{nextStat}</span>
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
+                <Button size="sm" variant="default" className="h-8 px-2 text-xs w-full sm:w-auto"
+                  disabled={isEquipped}
+                  onClick={() => dispatch({ type: "equip", itemId: it.id })}>Załóż</Button>
+                <Button size="sm" variant="outline" className="h-8 px-2 text-xs w-full sm:w-auto"
+                  onClick={() => dispatch({ type: "upgrade", itemId: it.id })}
+                  disabled={it.level >= 10 || state.gold < upCost}>
+                  🔨{it.level >= 10 ? "MAX" : upCost}
+                </Button>
+                <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-destructive w-full sm:w-auto"
+                  onClick={() => dispatch({ type: "sell", itemId: it.id })}>💰</Button>
               </div>
-              <Button size="sm" variant="default" className="h-8 px-2 text-xs w-full sm:w-auto"
-                onClick={() => dispatch({ type: "equip", itemId: it.id })}>Załóż</Button>
-              <Button size="sm" variant="outline" className="h-8 px-2 text-xs w-full sm:w-auto"
-                onClick={() => dispatch({ type: "upgrade", itemId: it.id })}
-                disabled={it.level >= 10 || state.gold < upgradeCost(it)}>
-                🔨{it.level >= 10 ? "MAX" : upgradeCost(it)}
-              </Button>
-              <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-destructive w-full sm:w-auto"
-                onClick={() => dispatch({ type: "sell", itemId: it.id })}>💰</Button>
-            </div>
-          ))}
+            );
+          })}
         </div>
       </div>
     </Card>
