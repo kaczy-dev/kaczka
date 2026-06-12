@@ -418,6 +418,7 @@ function InventoryPanel({ state, dispatch }: any) {
   const [tierFilter, setTierFilter] = useState<"all" | Item["tier"]>("all");
   const [slotFilter, setSlotFilter] = useState<"all" | Slot>("all");
   const [sortBy, setSortBy] = useState<"power-desc" | "power-asc" | "tier" | "level">("power-desc");
+  const [expandedId, setExpandedId] = useState<string | null>(null);
 
   const filtered = useMemo(() => {
     let list = state.inventory as Item[];
