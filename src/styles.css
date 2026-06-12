@@ -1773,3 +1773,59 @@ html.high-contrast [data-slot="card"] {
 .rec-same     { background: hsl(var(--muted) / 0.4); color: hsl(var(--muted-foreground)); border-color: hsl(var(--border)); }
 .rec-sell     { background: hsl(0 70% 40% / 0.15);  color: hsl(0 80% 75%);   border-color: hsl(0 70% 50% / 0.4); }
 .rec-equipped { background: hsl(var(--primary) / 0.18); color: hsl(var(--primary)); border-color: hsl(var(--primary) / 0.4); }
+
+/* Item comparison expanded panel */
+.cmp-panel {
+  margin-top: 6px;
+  padding: 10px 12px;
+  border-radius: 10px;
+  background: hsl(var(--card) / 0.6);
+  border: 1px solid hsl(var(--border));
+  border-left-width: 3px;
+  display: grid;
+  gap: 4px;
+  animation: cmpReveal 0.18s ease-out;
+}
+@keyframes cmpReveal {
+  from { opacity: 0; transform: translateY(-4px); }
+  to   { opacity: 1; transform: translateY(0); }
+}
+.cmp-panel.tier-common  { border-left-color: hsl(var(--muted-foreground)); }
+.cmp-panel.tier-rare    { border-left-color: hsl(var(--rare, 210 80% 60%)); }
+.cmp-panel.tier-epic    { border-left-color: hsl(var(--epic, 280 80% 65%)); }
+.cmp-panel.tier-duck    { border-left-color: hsl(var(--duck, 45 95% 60%)); }
+.cmp-head, .cmp-row, .cmp-foot {
+  display: grid;
+  grid-template-columns: minmax(90px, 1.1fr) 1fr 14px 1fr minmax(90px, 1fr);
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  line-height: 1.4;
+}
+.cmp-head {
+  font-weight: 700;
+  letter-spacing: 0.03em;
+  color: hsl(var(--muted-foreground));
+  border-bottom: 1px dashed hsl(var(--border));
+  padding-bottom: 4px;
+  margin-bottom: 2px;
+}
+.cmp-label  { color: hsl(var(--muted-foreground)); }
+.cmp-val    { font-family: ui-monospace, monospace; font-weight: 600; }
+.cmp-eq     { color: hsl(var(--muted-foreground)); }
+.cmp-cur    { color: hsl(var(--foreground)); }
+.cmp-arrow  { color: hsl(var(--muted-foreground)); text-align: center; }
+.cmp-delta  { font-weight: 700; text-align: right; font-family: ui-monospace, monospace; }
+.cmp-divider { height: 1px; background: hsl(var(--border)); margin: 4px 0; }
+.cmp-foot {
+  grid-template-columns: auto auto auto 1fr;
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px dashed hsl(var(--border));
+}
+@media (max-width: 480px) {
+  .cmp-head, .cmp-row {
+    grid-template-columns: minmax(80px, 1fr) 1fr 12px 1fr minmax(70px, auto);
+    font-size: 10.5px;
+  }
+}
