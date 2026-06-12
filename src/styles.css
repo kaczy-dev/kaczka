@@ -1751,3 +1751,25 @@ html.high-contrast [data-slot="card"] {
   justify-content: space-between;
   gap: 12px;
 }
+
+/* Item comparison badges in inventory */
+.stat-cmp-better { color: hsl(140 70% 55%); }
+.stat-cmp-worse  { color: hsl(0 75% 65%); }
+.stat-cmp-same   { color: hsl(var(--muted-foreground)); }
+
+.stat-rec {
+  display: inline-flex;
+  align-items: center;
+  padding: 1px 6px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.rec-equip    { background: hsl(140 70% 35% / 0.18); color: hsl(140 80% 70%); border-color: hsl(140 70% 45% / 0.45); }
+.rec-upgrade  { background: hsl(35 90% 45% / 0.18);  color: hsl(40 95% 70%);  border-color: hsl(35 90% 50% / 0.45); }
+.rec-same     { background: hsl(var(--muted) / 0.4); color: hsl(var(--muted-foreground)); border-color: hsl(var(--border)); }
+.rec-sell     { background: hsl(0 70% 40% / 0.15);  color: hsl(0 80% 75%);   border-color: hsl(0 70% 50% / 0.4); }
+.rec-equipped { background: hsl(var(--primary) / 0.18); color: hsl(var(--primary)); border-color: hsl(var(--primary) / 0.4); }
