@@ -300,6 +300,7 @@ function KaczygangPage() {
           </div>
         </div>
 
+        <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
         <div className="grid grid-cols-2 sm:grid-cols-[1fr_auto] gap-2 lefty-swap">
           <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="btn-attack w-full font-display text-lg tracking-wider">
             ⚔️ ATAKUJ ({clickDmg} dmg)
