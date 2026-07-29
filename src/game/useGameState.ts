@@ -89,6 +89,7 @@ type Action =
   | { type: "equipBestPerSlot" }
   | { type: "buyAll" }
   | { type: "clearLog" }
+  | { type: "castSkill"; id: SkillId }
   | { type: "reset" }
   | { type: "load"; state: GameState };
 
