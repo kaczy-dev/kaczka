@@ -37,7 +37,7 @@ export const SKILL_DEFS: SkillDef[] = [
     id: "wir",
     name: "Piórowy Wir",
     icon: "🌪️",
-    hotkey: "R",
+    hotkey: "T",
     desc: "Przez 8 s: automatyczny DPS ×3.",
     cdMs: 60_000,
     durationMs: 8_000,
