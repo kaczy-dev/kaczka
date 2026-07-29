@@ -1,0 +1,81 @@
+// Aktywne skille z cooldownem. Wartości balansowalne w jednym miejscu.
+export type SkillId = "furia" | "fala" | "wir";
+
+export interface SkillDef {
+  id: SkillId;
+  name: string;
+  icon: string;
+  hotkey: string;
+  desc: string;
+  cdMs: number;
+  durationMs: number; // 0 = instant
+  unlockLevel: number;
+}
+
+export const SKILL_DEFS: SkillDef[] = [
+  {
+    id: "furia",
+    name: "Furia Dzioba",
+    icon: "⚡",
+    hotkey: "Q",
+    desc: "Przez 5 s: +150% obrażeń z kliku i +50% szansy krytu.",
+    cdMs: 20_000,
+    durationMs: 5_000,
+    unlockLevel: 1,
+  },
+  {
+    id: "fala",
+    name: "Złota Fala",
+    icon: "💰",
+    hotkey: "W",
+    desc: "Zadaje mobowi obrażenia równe 8× klikowi i daje +50% złota z tego moba.",
+    cdMs: 35_000,
+    durationMs: 0,
+    unlockLevel: 5,
+  },
+  {
+    id: "wir",
+    name: "Piórowy Wir",
+    icon: "🌪️",
+    hotkey: "T",
+    desc: "Przez 8 s: automatyczny DPS ×3.",
+    cdMs: 60_000,
+    durationMs: 8_000,
+    unlockLevel: 12,
+  },
+];
+
+export const SKILL_BY_ID: Record<SkillId, SkillDef> =
+  SKILL_DEFS.reduce((a, d) => ({ ...a, [d.id]: d }), {} as Record<SkillId, SkillDef>);
+
+export interface SkillRuntime {
+  cdUntil: number;
+  activeUntil: number;
+}
+
+export type SkillsState = Record<SkillId, SkillRuntime>;
+
+export function emptySkills(): SkillsState {
+  return {
+    furia: { cdUntil: 0, activeUntil: 0 },
+    fala:  { cdUntil: 0, activeUntil: 0 },
+    wir:   { cdUntil: 0, activeUntil: 0 },
+  };
+}
+
+export function isReady(rt: SkillRuntime, now: number): boolean {
+  return now >= rt.cdUntil;
+}
+
+export function isActive(rt: SkillRuntime, now: number): boolean {
+  return now < rt.activeUntil;
+}
+
+/** Mnożniki wynikające z aktywnych buffów. Pure. */
+export function activeMultipliers(skills: SkillsState, now: number) {
+  return {
+    clickDmgMul: isActive(skills.furia, now) ? 2.5 : 1,
+    critChanceBonus: isActive(skills.furia, now) ? 0.5 : 0,
+    dpsMul: isActive(skills.wir, now) ? 3 : 1,
+  };
+}

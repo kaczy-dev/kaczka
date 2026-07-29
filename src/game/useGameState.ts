@@ -1,6 +1,7 @@
 import { useEffect, useReducer, useRef } from "react";
 import { ZONES, MOBS_PER_BOSS, generateItem, itemStat, upgradeCost, xpForLevel, type Item, type Slot, type Tier } from "./data";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
+import { SKILL_BY_ID, emptySkills, activeMultipliers, isReady, type SkillId, type SkillsState } from "./skills";
 
 export interface PlayerStats {
   strength: number;
@@ -22,6 +23,7 @@ export interface LifetimeTotals {
   critHits: number;
   dmgDealt: number;
   playSeconds: number;
+  skillCasts: number;
 }
 
 export interface OfflineSummary {
@@ -63,6 +65,7 @@ export interface GameState {
   autoEquipBetter: boolean;
   lastSavedTs: number | null;
   offlineSummary: OfflineSummary | null;
+  skills: SkillsState;
 }
 
 type Action =
@@ -86,6 +89,7 @@ type Action =
   | { type: "equipBestPerSlot" }
   | { type: "buyAll" }
   | { type: "clearLog" }
+  | { type: "castSkill"; id: SkillId }
   | { type: "reset" }
   | { type: "load"; state: GameState };
 
@@ -141,7 +145,7 @@ function pushLog(log: string[], msg: string) {
 }
 
 function emptyTotals(): LifetimeTotals {
-  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0 };
+  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0 };
 }
 
 function initialState(): GameState {
@@ -162,6 +166,7 @@ function initialState(): GameState {
     autoEquipBetter: false,
     lastSavedTs: Date.now(),
     offlineSummary: null,
+    skills: emptySkills(),
   };
 }
 
@@ -180,6 +185,7 @@ function hydrate(loaded: any): GameState {
     autoEquipBetter: !!loaded?.autoEquipBetter,
     lastSavedTs: typeof loaded?.lastSavedTs === "number" ? loaded.lastSavedTs : null,
     offlineSummary: null,
+    skills: { ...emptySkills(), ...(loaded?.skills ?? {}) },
   };
   return merged;
 }
@@ -193,13 +199,18 @@ interface KillResult {
 }
 
 /** Damage helper that also returns deltas — used by offline simulation. */
-function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean } = {}): KillResult {
+function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldMul?: number } = {}): KillResult {
   if (dmg <= 0) return { state: s, killed: false, goldGain: 0, xpGain: 0, wasBoss: false };
   const totals: LifetimeTotals = { ...s.totals, dmgDealt: s.totals.dmgDealt + dmg };
   let mobHp = s.mobHp - dmg;
   if (mobHp > 0) return { state: { ...s, mobHp, totals }, killed: false, goldGain: 0, xpGain: 0, wasBoss: false };
 
-  const { gold, xp, isBoss, mob } = mobAt(s.zoneId, s.mobIndex);
+  const base = mobAt(s.zoneId, s.mobIndex);
+  const isBoss = base.isBoss;
+  const mob = base.mob;
+  const goldMul = opts.goldMul ?? 1;
+  const gold = Math.round(base.gold * goldMul);
+  const xp = base.xp;
   let newState: GameState = {
     ...s,
     mobHp: 0,
@@ -357,7 +368,9 @@ function baseReducer(state: GameState, action: Action): GameState {
       };
     }
     case "tick": {
-      const dps = autoDps(state);
+      const now = Date.now();
+      const mults = activeMultipliers(state.skills, now);
+      const dps = autoDps(state) * mults.dpsMul;
       const totals = { ...state.totals, playSeconds: state.totals.playSeconds + action.dt };
       if (dps <= 0) return { ...state, totals };
       const dmg = Math.max(1, Math.round(dps * action.dt));
@@ -513,6 +526,32 @@ function baseReducer(state: GameState, action: Action): GameState {
       if (bought === 0) return state;
       return { ...state, gold, shop, inventory: inv, log: pushLog(state.log, `🛒 Kupiono ${bought} przedmiot${bought === 1 ? "" : "y"} ze sklepu`) };
     }
+    case "castSkill": {
+      const def = SKILL_BY_ID[action.id];
+      if (!def) return state;
+      if (state.level < def.unlockLevel) return state;
+      const now = Date.now();
+      const rt = state.skills[action.id];
+      if (!isReady(rt, now)) {
+        return { ...state, log: pushLog(state.log, `⏳ ${def.name} niegotowe`) };
+      }
+      const newRt = { cdUntil: now + def.cdMs, activeUntil: def.durationMs > 0 ? now + def.durationMs : rt.activeUntil };
+      let next: GameState = {
+        ...state,
+        skills: { ...state.skills, [action.id]: newRt },
+        totals: { ...state.totals, skillCasts: state.totals.skillCasts + 1 },
+        log: pushLog(state.log, `${def.icon} ${def.name}!`),
+      };
+      if (action.id === "fala") {
+        const dmg = clickDamage(state) * 8;
+        const res = dealDamageEx(next, dmg, { goldMul: 1.5 });
+        next = {
+          ...res.state,
+          log: pushLog(res.state.log, `💰 Złota Fala — ${dmg} dmg`),
+        };
+      }
+      return next;
+    }
   }
 }
 
@@ -592,8 +631,11 @@ export function useGameState() {
 
   /** Wykonaj klik z rzutem krytycznym — zwraca info dla UI. */
   function performClick(): { dmg: number; crit: boolean } {
-    const base = clickDamage(state);
-    const crit = Math.random() < critChance(state);
+    const now = Date.now();
+    const mults = activeMultipliers(state.skills, now);
+    const base = Math.round(clickDamage(state) * mults.clickDmgMul);
+    const cc = Math.min(0.95, critChance(state) + mults.critChanceBonus);
+    const crit = Math.random() < cc;
     const dmg = crit ? Math.round(base * critMult(state)) : base;
     dispatch({ type: "click", dmg, crit });
     return { dmg, crit };

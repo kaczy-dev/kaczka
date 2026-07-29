@@ -12,6 +12,7 @@ import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
 import { useHotkeys } from "@/hooks/useHotkeys";
+import { SkillBar } from "@/components/SkillBar";
 
 export const Route = createFileRoute("/battle")({
   head: () => ({
@@ -143,6 +144,9 @@ function BattlePage() {
     enter: () => attack(),
     escape: () => navigate({ to: "/" }),
     h: () => navigate({ to: "/" }),
+    q: () => dispatch({ type: "castSkill", id: "furia" }),
+    w: () => dispatch({ type: "castSkill", id: "fala" }),
+    t: () => dispatch({ type: "castSkill", id: "wir" }),
     "/": () => attackBtnRef.current?.focus(),
   }, [combo, clickDmg]);
 
@@ -331,6 +335,7 @@ function BattlePage() {
       </Card>
 
       {/* Attack button */}
+      <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
       <Button
         ref={attackBtnRef}
         onClick={attack}
@@ -340,7 +345,7 @@ function BattlePage() {
         ⚔️ ATAKUJ
       </Button>
       <p className="text-center text-xs text-muted-foreground mt-2">
-        15% CRIT (×2) · Combo co 5 trafień daje bonusowe uderzenie · ⌨️ <kbd className="px-1 border border-border rounded">Spacja</kbd>/<kbd className="px-1 border border-border rounded">Enter</kbd> atak, <kbd className="px-1 border border-border rounded">Esc</kbd> powrót
+        15% CRIT (×2) · Combo co 5 trafień daje bonusowe uderzenie · ⌨️ <kbd className="px-1 border border-border rounded">Q/W/T</kbd> skille, <kbd className="px-1 border border-border rounded">Esc</kbd> powrót
       </p>
 
       <DropReveal

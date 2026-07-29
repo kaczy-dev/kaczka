@@ -17,6 +17,7 @@ import { MobileQuickActions } from "@/components/MobileQuickActions";
 import { useHotkeys } from "@/hooks/useHotkeys";
 import { useNarrator } from "@/hooks/useNarrator";
 import { NarratorCaptions } from "@/components/NarratorCaptions";
+import { SkillBar } from "@/components/SkillBar";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -188,6 +189,9 @@ function KaczygangPage() {
     s: () => dispatch({ type: "sellAllCommon" }),
     r: () => dispatch({ type: "refreshShop" }),
     u: () => dispatch({ type: "equipBestPerSlot" }),
+    q: () => dispatch({ type: "castSkill", id: "furia" }),
+    w: () => dispatch({ type: "castSkill", id: "fala" }),
+    t: () => dispatch({ type: "castSkill", id: "wir" }),
     "/": () => attackBtnRef.current?.focus(),
   }, [clickDmg, state.lastDrop]);
 
@@ -296,6 +300,7 @@ function KaczygangPage() {
           </div>
         </div>
 
+        <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
         <div className="grid grid-cols-2 sm:grid-cols-[1fr_auto] gap-2 lefty-swap">
           <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="btn-attack w-full font-display text-lg tracking-wider">
             ⚔️ ATAKUJ ({clickDmg} dmg)
@@ -838,6 +843,9 @@ function StatsPanel({ state, dispatch }: any) {
           { keys: ["U"], desc: "Załóż najlepsze w każdy slot" },
           { keys: ["S"], desc: "Sprzedaj wszystkie pospolite" },
           { keys: ["R"], desc: "Odśwież sklep (25🪙)" },
+          { keys: ["Q"], desc: "⚡ Furia Dzioba" },
+          { keys: ["W"], desc: "💰 Złota Fala" },
+          { keys: ["T"], desc: "🌪️ Piórowy Wir" },
           { keys: ["/"], desc: "Skup focus na przycisku Atakuj" },
         ]}
       />
