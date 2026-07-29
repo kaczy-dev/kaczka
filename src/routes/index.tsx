@@ -843,6 +843,9 @@ function StatsPanel({ state, dispatch }: any) {
           { keys: ["U"], desc: "Załóż najlepsze w każdy slot" },
           { keys: ["S"], desc: "Sprzedaj wszystkie pospolite" },
           { keys: ["R"], desc: "Odśwież sklep (25🪙)" },
+          { keys: ["Q"], desc: "⚡ Furia Dzioba" },
+          { keys: ["W"], desc: "💰 Złota Fala" },
+          { keys: ["T"], desc: "🌪️ Piórowy Wir" },
           { keys: ["/"], desc: "Skup focus na przycisku Atakuj" },
         ]}
       />
