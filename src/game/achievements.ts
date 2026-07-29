@@ -29,6 +29,13 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "full_set",     icon: "🛡️", title: "Pełen Komplet",        desc: "Załóż przedmiot w każdy slot.",           check: s =>
       ["weapon","helmet","armor","amulet"].every(sl => (s.equipped as any)[sl]) },
   { id: "explorer",     icon: "🗺️", title: "Odkrywca Bagien",     desc: "Odblokuj wszystkie strefy.",              check: s => s.unlockedZone >= 4 },
+  { id: "first_cast",   icon: "✨", title: "Pierwszy Czar",       desc: "Użyj dowolnej umiejętności.",              check: s => (s.totals?.skillCasts ?? 0) >= 1 },
+  { id: "combo_master", icon: "🎯", title: "Kombinator",          desc: "Użyj 2 różnych skilli w ciągu 10 s.",      check: s => {
+      const now = Date.now();
+      const recent = Object.values(s.skills ?? {}).filter((r: any) => r && (now - (r.cdUntil - 20_000)) < 10_000 && r.cdUntil > 0).length;
+      return recent >= 2;
+    } },
+  { id: "skill_veteran",icon: "🌀", title: "Mistrz Skilli",       desc: "Rzuć 100 umiejętności łącznie.",           check: s => (s.totals?.skillCasts ?? 0) >= 100 },
 ];
 
 export function findNewlyUnlocked(prevIds: string[], next: GameState): string[] {
