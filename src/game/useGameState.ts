@@ -65,6 +65,7 @@ export interface GameState {
   autoEquipBetter: boolean;
   lastSavedTs: number | null;
   offlineSummary: OfflineSummary | null;
+  skills: SkillsState;
 }
 
 type Action =
