@@ -191,6 +191,7 @@ function KaczygangPage() {
     u: () => dispatch({ type: "equipBestPerSlot" }),
     q: () => dispatch({ type: "castSkill", id: "furia" }),
     w: () => dispatch({ type: "castSkill", id: "fala" }),
+    t: () => dispatch({ type: "castSkill", id: "wir" }),
     "/": () => attackBtnRef.current?.focus(),
   }, [clickDmg, state.lastDrop]);
 
