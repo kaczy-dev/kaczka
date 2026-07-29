@@ -143,7 +143,7 @@ function pushLog(log: string[], msg: string) {
 }
 
 function emptyTotals(): LifetimeTotals {
-  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0 };
+  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0 };
 }
 
 function initialState(): GameState {
