@@ -165,6 +165,7 @@ function initialState(): GameState {
     autoEquipBetter: false,
     lastSavedTs: Date.now(),
     offlineSummary: null,
+    skills: emptySkills(),
   };
 }
 
