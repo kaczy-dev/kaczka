@@ -199,13 +199,18 @@ interface KillResult {
 }
 
 /** Damage helper that also returns deltas — used by offline simulation. */
-function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean } = {}): KillResult {
+function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldMul?: number } = {}): KillResult {
   if (dmg <= 0) return { state: s, killed: false, goldGain: 0, xpGain: 0, wasBoss: false };
   const totals: LifetimeTotals = { ...s.totals, dmgDealt: s.totals.dmgDealt + dmg };
   let mobHp = s.mobHp - dmg;
   if (mobHp > 0) return { state: { ...s, mobHp, totals }, killed: false, goldGain: 0, xpGain: 0, wasBoss: false };
 
-  const { gold, xp, isBoss, mob } = mobAt(s.zoneId, s.mobIndex);
+  const base = mobAt(s.zoneId, s.mobIndex);
+  const isBoss = base.isBoss;
+  const mob = base.mob;
+  const goldMul = opts.goldMul ?? 1;
+  const gold = Math.round(base.gold * goldMul);
+  const xp = base.xp;
   let newState: GameState = {
     ...s,
     mobHp: 0,
