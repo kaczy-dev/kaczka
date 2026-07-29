@@ -12,6 +12,7 @@ import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
 import { useHotkeys } from "@/hooks/useHotkeys";
+import { SkillBar } from "@/components/SkillBar";
 
 export const Route = createFileRoute("/battle")({
   head: () => ({
