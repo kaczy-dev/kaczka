@@ -23,6 +23,7 @@ export interface LifetimeTotals {
   critHits: number;
   dmgDealt: number;
   playSeconds: number;
+  skillCasts: number;
 }
 
 export interface OfflineSummary {
