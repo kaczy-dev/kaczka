@@ -184,6 +184,7 @@ function hydrate(loaded: any): GameState {
     autoEquipBetter: !!loaded?.autoEquipBetter,
     lastSavedTs: typeof loaded?.lastSavedTs === "number" ? loaded.lastSavedTs : null,
     offlineSummary: null,
+    skills: { ...emptySkills(), ...(loaded?.skills ?? {}) },
   };
   return merged;
 }
