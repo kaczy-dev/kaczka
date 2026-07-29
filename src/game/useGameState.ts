@@ -368,7 +368,9 @@ function baseReducer(state: GameState, action: Action): GameState {
       };
     }
     case "tick": {
-      const dps = autoDps(state);
+      const now = Date.now();
+      const mults = activeMultipliers(state.skills, now);
+      const dps = autoDps(state) * mults.dpsMul;
       const totals = { ...state.totals, playSeconds: state.totals.playSeconds + action.dt };
       if (dps <= 0) return { ...state, totals };
       const dmg = Math.max(1, Math.round(dps * action.dt));
