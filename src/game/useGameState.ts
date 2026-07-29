@@ -631,8 +631,11 @@ export function useGameState() {
 
   /** Wykonaj klik z rzutem krytycznym — zwraca info dla UI. */
   function performClick(): { dmg: number; crit: boolean } {
-    const base = clickDamage(state);
-    const crit = Math.random() < critChance(state);
+    const now = Date.now();
+    const mults = activeMultipliers(state.skills, now);
+    const base = Math.round(clickDamage(state) * mults.clickDmgMul);
+    const cc = Math.min(0.95, critChance(state) + mults.critChanceBonus);
+    const crit = Math.random() < cc;
     const dmg = crit ? Math.round(base * critMult(state)) : base;
     dispatch({ type: "click", dmg, crit });
     return { dmg, crit };
