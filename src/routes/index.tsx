@@ -17,6 +17,7 @@ import { MobileQuickActions } from "@/components/MobileQuickActions";
 import { useHotkeys } from "@/hooks/useHotkeys";
 import { useNarrator } from "@/hooks/useNarrator";
 import { NarratorCaptions } from "@/components/NarratorCaptions";
+import { SkillBar } from "@/components/SkillBar";
 
 export const Route = createFileRoute("/")({
   head: () => ({
