@@ -526,6 +526,32 @@ function baseReducer(state: GameState, action: Action): GameState {
       if (bought === 0) return state;
       return { ...state, gold, shop, inventory: inv, log: pushLog(state.log, `🛒 Kupiono ${bought} przedmiot${bought === 1 ? "" : "y"} ze sklepu`) };
     }
+    case "castSkill": {
+      const def = SKILL_BY_ID[action.id];
+      if (!def) return state;
+      if (state.level < def.unlockLevel) return state;
+      const now = Date.now();
+      const rt = state.skills[action.id];
+      if (!isReady(rt, now)) {
+        return { ...state, log: pushLog(state.log, `⏳ ${def.name} niegotowe`) };
+      }
+      const newRt = { cdUntil: now + def.cdMs, activeUntil: def.durationMs > 0 ? now + def.durationMs : rt.activeUntil };
+      let next: GameState = {
+        ...state,
+        skills: { ...state.skills, [action.id]: newRt },
+        totals: { ...state.totals, skillCasts: state.totals.skillCasts + 1 },
+        log: pushLog(state.log, `${def.icon} ${def.name}!`),
+      };
+      if (action.id === "fala") {
+        const dmg = clickDamage(state) * 8;
+        const res = dealDamageEx(next, dmg, { goldMul: 1.5 });
+        next = {
+          ...res.state,
+          log: pushLog(res.state.log, `💰 Złota Fala — ${dmg} dmg`),
+        };
+      }
+      return next;
+    }
   }
 }
 
