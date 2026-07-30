@@ -836,7 +836,10 @@ function StatsPanel({ state, dispatch }: any) {
         </div>
       </Card>
 
+      <PrestigePanel state={state} dispatch={dispatch} />
+
       <AccessibilityPanel />
+
       <KeyboardHints
         hints={[
           { keys: ["Space", "Enter"], desc: "Atakuj moba" },
