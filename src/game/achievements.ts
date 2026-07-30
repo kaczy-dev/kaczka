@@ -35,6 +35,8 @@ export const ACHIEVEMENTS: Achievement[] = [
       const recent = Object.values(s.skills ?? {}).filter((r: any) => r && (now - (r.cdUntil - 20_000)) < 10_000 && r.cdUntil > 0).length;
       return recent >= 2;
     } },
+  { id: "reborn",       icon: "🥚", title: "Odrodzony",           desc: "Wykonaj pierwsze Odrodzenie (prestiż).",   check: s => (s.prestige?.resets ?? 0) >= 1 },
+  { id: "ascended",     icon: "🌠", title: "Wniebowzięty",        desc: "Zbierz 10 punktów prestiżu.",              check: s => (s.prestige?.points ?? 0) >= 10 },
   { id: "skill_veteran",icon: "🌀", title: "Mistrz Skilli",       desc: "Rzuć 100 umiejętności łącznie.",           check: s => (s.totals?.skillCasts ?? 0) >= 100 },
 ];
 

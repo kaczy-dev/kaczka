@@ -13,6 +13,7 @@ import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
 import { useHotkeys } from "@/hooks/useHotkeys";
 import { SkillBar } from "@/components/SkillBar";
+import { MobAffixChip } from "@/components/MobAffixChip";
 
 export const Route = createFileRoute("/battle")({
   head: () => ({
