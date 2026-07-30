@@ -643,8 +643,15 @@ function applyAutoUpgrade(state: GameState): GameState {
   return { ...cur, log: pushLog(cur.log, `🔨 Auto-ulepszono ${upgrades}× założony sprzęt`) };
 }
 
-function reducer(state: GameState, action: Action): GameState {
+/** Eksport dla testów jednostkowych. */
+export function gameReducer(state: GameState, action: Action): GameState {
   return withAchievements(state, applyAutoUpgrade(baseReducer(state, action)));
+}
+const reducer = gameReducer;
+
+/** Eksport dla testów jednostkowych. */
+export function createInitialState(): GameState {
+  return initialState();
 }
 
 export function useGameState() {

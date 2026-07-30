@@ -1,0 +1,100 @@
+import { describe, it, expect } from "vitest";
+import { createInitialState, gameReducer, hydrate, migrateSave, SAVE_VERSION, clickDamage, autoDps } from "../useGameState";
+import { prestigePointsFor, prestigeMultiplier, canPrestige, PRESTIGE_MIN_LEVEL } from "../prestige";
+import { rollAffix, affixMods, AFFIX_BY_ID } from "../data";
+
+describe("migracje zapisu", () => {
+  it("nadaje bieżącą wersję staremu save'owi bez pola version", () => {
+    const out = migrateSave({ level: 7, gold: 100 });
+    expect(out.version).toBe(SAVE_VERSION);
+    expect(out.prestige).toEqual({ points: 0, resets: 0 });
+    expect(out.mobAffix).toBeNull();
+  });
+
+  it("hydrate uzupełnia brakujące pola i nie gubi postępu", () => {
+    const s = hydrate({ level: 12, gold: 999, stats: { strength: 5 } });
+    expect(s.level).toBe(12);
+    expect(s.gold).toBe(999);
+    expect(s.stats.strength).toBe(5);
+    expect(s.stats.dexterity).toBe(0);
+    expect(s.skills.furia).toEqual({ cdUntil: 0, activeUntil: 0 });
+    expect(s.totals.skillCasts).toBe(0);
+    expect(s.version).toBe(SAVE_VERSION);
+  });
+
+  it("hydrate na pustym wejściu daje stan startowy", () => {
+    const s = hydrate(undefined);
+    expect(s.level).toBe(1);
+    expect(s.prestige.points).toBe(0);
+  });
+});
+
+describe("prestiż", () => {
+  it("blokuje odrodzenie poniżej progu", () => {
+    expect(canPrestige(PRESTIGE_MIN_LEVEL - 1)).toBe(false);
+    expect(prestigePointsFor(10)).toBe(0);
+    const s = createInitialState();
+    expect(gameReducer(s, { type: "prestige" })).toBe(s);
+  });
+
+  it("resetuje postęp, zachowuje meta i dodaje punkty", () => {
+    const s = { ...createInitialState(), level: 30, gold: 5000, unspentPoints: 4 };
+    s.totals = { ...s.totals, kills: 123 };
+    s.achievements = ["first_blood"];
+    const gained = prestigePointsFor(30);
+    expect(gained).toBeGreaterThan(0);
+    const next = gameReducer(s, { type: "prestige" });
+    expect(next.level).toBe(1);
+    expect(next.gold).toBe(0);
+    expect(next.inventory).toHaveLength(0);
+    expect(next.totals.kills).toBe(123);
+    expect(next.achievements).toContain("first_blood");
+    expect(next.prestige).toEqual({ points: gained, resets: 1 });
+  });
+
+  it("mnożnik rośnie o 10% za punkt i wpływa na dmg oraz dps", () => {
+    expect(prestigeMultiplier({ points: 5, resets: 1 })).toBeCloseTo(1.5);
+    const base = { ...createInitialState(), stats: { strength: 10, dexterity: 10, vitality: 1 } };
+    const boosted = { ...base, prestige: { points: 10, resets: 1 } };
+    expect(clickDamage(boosted)).toBe(clickDamage(base) * 2);
+    expect(autoDps(boosted)).toBe(autoDps(base) * 2);
+  });
+});
+
+describe("warianty mobów", () => {
+  it("brak afiksu = neutralne mnożniki", () => {
+    expect(affixMods(null)).toMatchObject({ hpMul: 1, goldMul: 1, xpMul: 1, dropBonus: 0 });
+  });
+
+  it("rollAffix zwraca null gdy rzut przekracza szansę", () => {
+    expect(rollAffix(0, () => 0.99)).toBeNull();
+  });
+
+  it("rollAffix zwraca istniejący afiks przy niskim rzucie", () => {
+    const id = rollAffix(4, () => 0);
+    expect(id).not.toBeNull();
+    expect(AFFIX_BY_ID[id!]).toBeDefined();
+  });
+
+  it("elita jest znacząco groźniejsza i bardziej opłacalna", () => {
+    const e = AFFIX_BY_ID.elite;
+    expect(e.hpMul).toBeGreaterThan(1);
+    expect(e.goldMul).toBeGreaterThan(1);
+    expect(e.dropBonus).toBeGreaterThan(0);
+  });
+});
+
+describe("skille", () => {
+  it("cast na cooldownie nie zużywa kolejnego ładunku", () => {
+    const s = createInitialState();
+    const first = gameReducer(s, { type: "castSkill", id: "furia" });
+    expect(first.totals.skillCasts).toBe(1);
+    const second = gameReducer(first, { type: "castSkill", id: "furia" });
+    expect(second.totals.skillCasts).toBe(1);
+  });
+
+  it("skill zablokowany poziomem jest no-op", () => {
+    const s = createInitialState();
+    expect(gameReducer(s, { type: "castSkill", id: "wir" })).toBe(s);
+  });
+});
