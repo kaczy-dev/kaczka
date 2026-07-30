@@ -1919,3 +1919,35 @@ html.high-contrast [data-slot="card"] {
 .high-contrast .skill-active { background: #ffd400; color: #000; border-color: #000; }
 .high-contrast .skill-active .skill-hotkey { background: #000; color: #ffd400; border-color: #000; }
 .high-contrast .skill-hotkey { background: #fff; color: #000; }
+
+/* ---------- Warianty mobów (afiksy) ---------- */
+.affix-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25rem;
+  padding: 0.1rem 0.55rem;
+  border-radius: 9999px;
+  font-size: 0.7rem;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  border: 1px solid currentColor;
+  background: color-mix(in oklch, currentColor 14%, transparent);
+}
+.affix-swift   { color: oklch(0.82 0.14 200); }
+.affix-armored { color: oklch(0.78 0.05 90); }
+.affix-golden  { color: var(--gold, oklch(0.83 0.16 85)); }
+.affix-elite {
+  color: oklch(0.72 0.22 15);
+  animation: affix-elite-pulse 1.6s ease-in-out infinite;
+}
+@keyframes affix-elite-pulse {
+  0%, 100% { box-shadow: 0 0 0 0 color-mix(in oklch, currentColor 45%, transparent); }
+  50%      { box-shadow: 0 0 12px 2px color-mix(in oklch, currentColor 35%, transparent); }
+}
+.reduce-motion .affix-elite { animation: none; }
+.high-contrast .affix-chip {
+  background: #000;
+  color: #ffe600;
+  border-width: 2px;
+}
