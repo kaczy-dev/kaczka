@@ -262,7 +262,9 @@ function BattlePage() {
           <div className={`mt-2 font-display text-xl ${isBoss ? "text-destructive drop-shadow-[0_0_10px_oklch(0.58_0.22_25)]" : ""}`}>
             {isBoss && "👑 "}{currentMob.name}
           </div>
+          {state.mobAffix && <MobAffixChip affix={state.mobAffix} className="mt-1" />}
         </div>
+
 
         {/* Mob HP bar */}
         <div className="relative px-4 pb-4">
