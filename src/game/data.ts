@@ -140,3 +140,51 @@ export function generateItem(zoneId: number, forcedSlot?: Slot, forcedTier?: Tie
     slot, name, tier, level: 0, baseStat, itemLevel,
   };
 }
+
+// ---------- Warianty mobów (afiksy / elity) ----------
+export type AffixId = "swift" | "armored" | "golden" | "elite";
+
+export interface MobAffix {
+  id: AffixId;
+  label: string;
+  emoji: string;
+  /** Waga losowania (im większa, tym częstszy). */
+  weight: number;
+  hpMul: number;
+  goldMul: number;
+  xpMul: number;
+  /** Dodatkowa szansa na drop (0..1). */
+  dropBonus: number;
+  desc: string;
+}
+
+export const MOB_AFFIXES: MobAffix[] = [
+  { id: "swift",   label: "Chyży",     emoji: "💨", weight: 10, hpMul: 0.6, goldMul: 0.9, xpMul: 1.2, dropBonus: 0,    desc: "Mało HP, więcej XP." },
+  { id: "armored", label: "Pancerny",  emoji: "🪨", weight: 8,  hpMul: 2.2, goldMul: 1.8, xpMul: 1.6, dropBonus: 0.12, desc: "Twardy, ale sowicie płaci." },
+  { id: "golden",  label: "Złoty",     emoji: "🪙", weight: 5,  hpMul: 1.3, goldMul: 4,   xpMul: 1,   dropBonus: 0.05, desc: "Sakiewka pełna złota." },
+  { id: "elite",   label: "ELITA",     emoji: "☠️", weight: 3,  hpMul: 3.5, goldMul: 3,   xpMul: 3,   dropBonus: 0.5,  desc: "Groźny wariant — świetne łupy." },
+];
+
+export const AFFIX_BY_ID: Record<AffixId, MobAffix> =
+  MOB_AFFIXES.reduce((a, x) => ({ ...a, [x.id]: x }), {} as Record<AffixId, MobAffix>);
+
+/** Bazowa szansa, że mob dostanie afiks (rośnie ze strefą). */
+export function affixChance(zoneId: number): number {
+  return Math.min(0.45, 0.15 + zoneId * 0.05);
+}
+
+export function rollAffix(zoneId: number, rnd: () => number = Math.random): AffixId | null {
+  if (rnd() > affixChance(zoneId)) return null;
+  const total = MOB_AFFIXES.reduce((a, b) => a + b.weight, 0);
+  let r = rnd() * total;
+  for (const a of MOB_AFFIXES) {
+    if (r < a.weight) return a.id;
+    r -= a.weight;
+  }
+  return null;
+}
+
+export const NO_AFFIX = { hpMul: 1, goldMul: 1, xpMul: 1, dropBonus: 0 };
+export function affixMods(id: AffixId | null) {
+  return id ? AFFIX_BY_ID[id] : NO_AFFIX;
+}

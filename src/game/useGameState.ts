@@ -1,5 +1,6 @@
 import { useEffect, useReducer, useRef } from "react";
-import { ZONES, MOBS_PER_BOSS, generateItem, itemStat, upgradeCost, xpForLevel, type Item, type Slot, type Tier } from "./data";
+import { ZONES, MOBS_PER_BOSS, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
+import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, type PrestigeState } from "./prestige";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
 import { SKILL_BY_ID, emptySkills, activeMultipliers, isReady, type SkillId, type SkillsState } from "./skills";
 
@@ -66,6 +67,13 @@ export interface GameState {
   lastSavedTs: number | null;
   offlineSummary: OfflineSummary | null;
   skills: SkillsState;
+
+  // v3 additions
+  /** Wersja zapisu — używana przez migracje. */
+  version: number;
+  /** Afiks aktualnego moba (wariant/elita). */
+  mobAffix: AffixId | null;
+  prestige: PrestigeState;
 }
 
 type Action =
@@ -90,10 +98,13 @@ type Action =
   | { type: "buyAll" }
   | { type: "clearLog" }
   | { type: "castSkill"; id: SkillId }
+  | { type: "prestige" }
   | { type: "reset" }
   | { type: "load"; state: GameState };
 
 const SAVE_KEY = "kaczygang.save.v1";
+/** Bieżąca wersja schematu zapisu. Podnoś przy każdej niekompatybilnej zmianie. */
+export const SAVE_VERSION = 3;
 
 const COMMON_SELL_BONUS = 1.5;
 function sellPrice(item: Item): number {
@@ -121,7 +132,7 @@ function rollShop(zoneId: number): ShopOffer[] {
 export function clickDamage(s: GameState): number {
   const wep = s.equipped.weapon;
   const wepDmg = wep ? itemStat(wep) : 0;
-  return Math.max(1, s.stats.strength * 2 + wepDmg);
+  return Math.max(1, Math.round((s.stats.strength * 2 + wepDmg) * prestigeMultiplier(s.prestige)));
 }
 
 export function autoDps(s: GameState): number {
@@ -130,7 +141,7 @@ export function autoDps(s: GameState): number {
     const it = s.equipped[slot];
     if (it) dps += itemStat(it);
   }
-  return dps;
+  return Math.round(dps * prestigeMultiplier(s.prestige));
 }
 
 export function critChance(s: GameState): number {
@@ -167,11 +178,38 @@ function initialState(): GameState {
     lastSavedTs: Date.now(),
     offlineSummary: null,
     skills: emptySkills(),
+    version: SAVE_VERSION,
+    mobAffix: null,
+    prestige: emptyPrestige(),
   };
 }
 
+/**
+ * Migracje zapisu, uruchamiane po kolei od wersji zapisanej do SAVE_VERSION.
+ * Każda migracja dostaje surowy obiekt i zwraca obiekt w kolejnej wersji.
+ */
+const MIGRATIONS: Record<number, (raw: any) => any> = {
+  // v0/v1 (przed osiągnięciami i skillami) -> v2
+  1: (raw) => ({ ...raw, totals: raw.totals ?? {}, achievements: raw.achievements ?? [], skills: raw.skills ?? {} }),
+  // v2 -> v3: warianty mobów + prestiż
+  2: (raw) => ({ ...raw, mobAffix: null, prestige: raw.prestige ?? { points: 0, resets: 0 } }),
+};
+
+export function migrateSave(raw: any): any {
+  let cur = { ...(raw ?? {}) };
+  let v = typeof cur.version === "number" ? cur.version : 1;
+  while (v < SAVE_VERSION) {
+    const step = MIGRATIONS[v];
+    cur = step ? step(cur) : cur;
+    v += 1;
+  }
+  cur.version = SAVE_VERSION;
+  return cur;
+}
+
 /** Migrate older saves to current shape. */
-function hydrate(loaded: any): GameState {
+export function hydrate(raw: any): GameState {
+  const loaded = migrateSave(raw);
   const base = initialState();
   const merged: GameState = {
     ...base,
@@ -186,6 +224,9 @@ function hydrate(loaded: any): GameState {
     lastSavedTs: typeof loaded?.lastSavedTs === "number" ? loaded.lastSavedTs : null,
     offlineSummary: null,
     skills: { ...emptySkills(), ...(loaded?.skills ?? {}) },
+    version: SAVE_VERSION,
+    mobAffix: loaded?.mobAffix ?? null,
+    prestige: { ...emptyPrestige(), ...(loaded?.prestige ?? {}) },
   };
   return merged;
 }
@@ -209,8 +250,11 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   const isBoss = base.isBoss;
   const mob = base.mob;
   const goldMul = opts.goldMul ?? 1;
-  const gold = Math.round(base.gold * goldMul);
-  const xp = base.xp;
+  const af = affixMods(s.mobAffix);
+  const pMul = prestigeMultiplier(s.prestige);
+  const gold = Math.round(base.gold * goldMul * af.goldMul * pMul);
+  const xp = Math.round(base.xp * af.xpMul);
+  const affixLabel = s.mobAffix ? `${AFFIX_BY_ID[s.mobAffix].emoji} ${AFFIX_BY_ID[s.mobAffix].label} ` : "";
   let newState: GameState = {
     ...s,
     mobHp: 0,
@@ -223,11 +267,11 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
       bossKills: totals.bossKills + (isBoss ? 1 : 0),
       goldEarned: totals.goldEarned + gold,
     },
-    log: opts.silent ? s.log : pushLog(s.log, `${isBoss ? "💀 BOSS" : "✓"} ${mob.name} +${gold}🪙 +${xp}xp`),
+    log: opts.silent ? s.log : pushLog(s.log, `${isBoss ? "💀 BOSS" : "✓"} ${affixLabel}${mob.name} +${gold}🪙 +${xp}xp`),
   };
 
   // Drop
-  const dropChance = isBoss ? 1 : 0.18;
+  const dropChance = isBoss ? 1 : Math.min(1, 0.18 + af.dropBonus);
   if (Math.random() < dropChance) {
     let tier: Item["tier"] | undefined;
     if (isBoss) {
@@ -293,9 +337,12 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   // Next mob
   let nextIndex = (s.mobIndex + 1) % MOBS_PER_BOSS;
   const next = mobAt(newState.zoneId, nextIndex);
+  const nextAffix = next.isBoss ? null : rollAffix(newState.zoneId);
+  const nextHp = Math.max(1, Math.round(next.hp * affixMods(nextAffix).hpMul));
   newState.mobIndex = nextIndex;
-  newState.mobHp = next.hp;
-  newState.mobMaxHp = next.hp;
+  newState.mobAffix = nextAffix;
+  newState.mobHp = nextHp;
+  newState.mobMaxHp = nextHp;
 
   return { state: newState, killed: true, goldGain: gold, xpGain: xp, wasBoss: isBoss };
 }
@@ -379,12 +426,15 @@ function baseReducer(state: GameState, action: Action): GameState {
     case "selectZone": {
       if (action.zoneId > state.unlockedZone) return state;
       const m = mobAt(action.zoneId, 0);
+      const af = rollAffix(action.zoneId);
+      const hp = Math.max(1, Math.round(m.hp * affixMods(af).hpMul));
       return {
         ...state,
         zoneId: action.zoneId,
         mobIndex: 0,
-        mobHp: m.hp,
-        mobMaxHp: m.hp,
+        mobAffix: af,
+        mobHp: hp,
+        mobMaxHp: hp,
         shop: rollShop(action.zoneId),
         shopRefreshIn: 15,
       };
@@ -552,6 +602,22 @@ function baseReducer(state: GameState, action: Action): GameState {
       }
       return next;
     }
+    case "prestige": {
+      if (!canPrestige(state.level)) return state;
+      const gained = prestigePointsFor(state.level);
+      const fresh = initialState();
+      return {
+        ...fresh,
+        // Zachowujemy meta-postęp:
+        totals: state.totals,
+        achievements: state.achievements,
+        autoSellCommon: state.autoSellCommon,
+        autoUpgrade: state.autoUpgrade,
+        autoEquipBetter: state.autoEquipBetter,
+        prestige: { points: state.prestige.points + gained, resets: state.prestige.resets + 1 },
+        log: pushLog(state.log, `🥚 Odrodzenie #${state.prestige.resets + 1}! +${gained} pkt prestiżu (łącznie ${state.prestige.points + gained})`),
+      };
+    }
   }
 }
 
@@ -577,8 +643,15 @@ function applyAutoUpgrade(state: GameState): GameState {
   return { ...cur, log: pushLog(cur.log, `🔨 Auto-ulepszono ${upgrades}× założony sprzęt`) };
 }
 
-function reducer(state: GameState, action: Action): GameState {
+/** Eksport dla testów jednostkowych. */
+export function gameReducer(state: GameState, action: Action): GameState {
   return withAchievements(state, applyAutoUpgrade(baseReducer(state, action)));
+}
+const reducer = gameReducer;
+
+/** Eksport dla testów jednostkowych. */
+export function createInitialState(): GameState {
+  return initialState();
 }
 
 export function useGameState() {

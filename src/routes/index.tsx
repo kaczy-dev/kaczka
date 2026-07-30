@@ -18,6 +18,8 @@ import { useHotkeys } from "@/hooks/useHotkeys";
 import { useNarrator } from "@/hooks/useNarrator";
 import { NarratorCaptions } from "@/components/NarratorCaptions";
 import { SkillBar } from "@/components/SkillBar";
+import { MobAffixChip } from "@/components/MobAffixChip";
+import { PrestigePanel } from "@/components/PrestigePanel";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -266,6 +268,7 @@ function KaczygangPage() {
           <div className={`font-display text-xl ${isBoss ? "text-destructive" : "text-foreground"}`}>
             {isBoss && "👑 "}{currentMob.name}
           </div>
+          {state.mobAffix && <MobAffixChip affix={state.mobAffix} className="mt-1" />}
           <div className="w-full mt-3 relative">
             <BarTooltip
               title={`HP: ${currentMob.name}`}
@@ -833,7 +836,10 @@ function StatsPanel({ state, dispatch }: any) {
         </div>
       </Card>
 
+      <PrestigePanel state={state} dispatch={dispatch} />
+
       <AccessibilityPanel />
+
       <KeyboardHints
         hints={[
           { keys: ["Space", "Enter"], desc: "Atakuj moba" },
