@@ -20,6 +20,8 @@ import { NarratorCaptions } from "@/components/NarratorCaptions";
 import { SkillBar } from "@/components/SkillBar";
 import { MobAffixChip } from "@/components/MobAffixChip";
 import { PrestigePanel } from "@/components/PrestigePanel";
+import { DailyQuests } from "@/components/DailyQuests";
+import { questProgress } from "@/game/quests";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -46,7 +48,7 @@ function ItemBadge({ item }: { item: Item }) {
 
 interface FloatingNum { id: number; value: number; x: number; crit: boolean }
 
-const TAB_ORDER = ["inv", "shop", "stats", "ach", "log"] as const;
+const TAB_ORDER = ["inv", "shop", "quests", "stats", "ach", "log"] as const;
 
 function SwipeableTabs({
   tab,
@@ -178,15 +180,22 @@ function KaczygangPage() {
     setTimeout(() => setFloats(f => f.filter(x => x.id !== id)), 1000);
   }
 
+  const questsReady = state.daily.quests.filter((q) => {
+    const t = state.totals as unknown as Record<string, number>;
+    const b = state.daily.baseline as Record<string, number>;
+    return !q.claimed && questProgress(q, t, b) >= q.target;
+  }).length;
+
   useHotkeys({
     " ": () => handleClick(),
     enter: () => handleClick(),
     a: () => navigate({ to: "/battle" }),
     "1": () => setTab("inv"),
     "2": () => setTab("shop"),
-    "3": () => setTab("stats"),
-    "4": () => setTab("ach"),
-    "5": () => setTab("log"),
+    "3": () => setTab("quests"),
+    "4": () => setTab("stats"),
+    "5": () => setTab("ach"),
+    "6": () => setTab("log"),
     e: () => { if (state.lastDrop) dispatch({ type: "equip", itemId: state.lastDrop.item.id }); },
     s: () => dispatch({ type: "sellAllCommon" }),
     r: () => dispatch({ type: "refreshShop" }),
@@ -316,9 +325,12 @@ function KaczygangPage() {
 
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="hidden sm:grid grid-cols-5 w-full">
+        <TabsList className="hidden sm:grid grid-cols-6 w-full">
           <TabsTrigger value="inv" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Eq</TabsTrigger>
           <TabsTrigger value="shop" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Sklep</TabsTrigger>
+          <TabsTrigger value="quests" className="text-[11px] sm:text-sm px-1.5 sm:px-3">
+            📜 Misje {questsReady > 0 && <span className="ml-0.5 sm:ml-1 text-gold">●</span>}
+          </TabsTrigger>
           <TabsTrigger value="stats" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Staty {state.unspentPoints > 0 && <span className="ml-0.5 sm:ml-1 text-primary">●</span>}</TabsTrigger>
           <TabsTrigger value="ach" className="text-[11px] sm:text-sm px-1.5 sm:px-3">🏆 {state.achievements.length}/{ACHIEVEMENTS.length}</TabsTrigger>
           <TabsTrigger value="log" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Log</TabsTrigger>
@@ -327,6 +339,9 @@ function KaczygangPage() {
         <SwipeableTabs tab={tab} setTab={setTab} order={TAB_ORDER} onProgress={setSwipeProgress}>
           <TabsContent value="inv"><InventoryPanel state={state} dispatch={dispatch} /></TabsContent>
           <TabsContent value="shop"><ShopPanel state={state} dispatch={dispatch} /></TabsContent>
+          <TabsContent value="quests">
+            <DailyQuests state={state} onClaim={(questId) => dispatch({ type: "claimQuest", questId })} />
+          </TabsContent>
           <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} /></TabsContent>
           <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
           <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
@@ -342,6 +357,7 @@ function KaczygangPage() {
           const items = [
             { value: "inv", icon: "🎒", label: "Eq" },
             { value: "shop", icon: "🏪", label: "Sklep" },
+            { value: "quests", icon: "📜", label: "Misje", dot: questsReady > 0 },
             { value: "stats", icon: "📊", label: "Staty", dot: state.unspentPoints > 0 },
             { value: "ach", icon: "🏆", label: "Trofea" },
             { value: "log", icon: "📜", label: "Log" },

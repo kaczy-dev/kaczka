@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { createInitialState, gameReducer, hydrate, migrateSave, SAVE_VERSION, clickDamage, autoDps } from "../useGameState";
 import { prestigePointsFor, prestigeMultiplier, canPrestige, PRESTIGE_MIN_LEVEL } from "../prestige";
 import { rollAffix, affixMods, AFFIX_BY_ID } from "../data";
+import { rollDailyQuests, questProgress, todayKey, QUESTS_PER_DAY } from "../quests";
+import { rolloverDaily } from "../useGameState";
 
 describe("migracje zapisu", () => {
   it("nadaje bieżącą wersję staremu save'owi bez pola version", () => {
@@ -96,5 +98,58 @@ describe("skille", () => {
   it("skill zablokowany poziomem jest no-op", () => {
     const s = createInitialState();
     expect(gameReducer(s, { type: "castSkill", id: "wir" })).toBe(s);
+  });
+});
+
+describe("dzienne misje", () => {
+  it("losuje 3 różne misje deterministycznie dla dnia", () => {
+    const a = rollDailyQuests("2026-08-06", 10);
+    const b = rollDailyQuests("2026-08-06", 10);
+    expect(a).toHaveLength(QUESTS_PER_DAY);
+    expect(a).toEqual(b);
+    expect(new Set(a.map((q) => q.metric)).size).toBe(a.length);
+    expect(rollDailyQuests("2026-08-07", 10)).not.toEqual(a);
+  });
+
+  it("progres liczy się od baseline dnia", () => {
+    const s = createInitialState();
+    const q = s.daily.quests.find((x) => x.metric === "clicks");
+    if (!q) return;
+    let cur = { ...s, totals: { ...s.totals, clicks: 5 }, daily: { ...s.daily, baseline: { clicks: 2 } } };
+    expect(questProgress(q, cur.totals as any, cur.daily.baseline as any)).toBe(3);
+  });
+
+  it("nie można odebrać nagrody przed ukończeniem, a po ukończeniu tylko raz", () => {
+    const s0 = createInitialState();
+    const q = s0.daily.quests[0];
+    const notDone = gameReducer(s0, { type: "claimQuest", questId: q.id });
+    expect(notDone).toBe(s0);
+
+    const done = {
+      ...s0,
+      totals: { ...s0.totals, [q.metric]: q.target + 1 } as typeof s0.totals,
+      daily: { ...s0.daily, baseline: {} },
+    };
+    const claimed = gameReducer(done, { type: "claimQuest", questId: q.id });
+    expect(claimed.gold).toBeGreaterThanOrEqual(q.rewardGold);
+    expect(claimed.daily.quests.find((x) => x.id === q.id)?.claimed).toBe(true);
+    const again = gameReducer(claimed, { type: "claimQuest", questId: q.id });
+    expect(again.gold).toBe(claimed.gold);
+  });
+
+  it("zmiana dnia losuje nowy zestaw i ustawia baseline", () => {
+    const s = createInitialState();
+    const stale = { ...s, totals: { ...s.totals, kills: 42 }, daily: { ...s.daily, day: "2000-01-01" } };
+    const rolled = rolloverDaily(stale);
+    expect(rolled.daily.day).toBe(todayKey());
+    expect(rolled.daily.baseline.kills).toBe(42);
+  });
+
+  it("migracja starego zapisu dodaje misje i liczniki", () => {
+    const migrated = hydrate({ version: 3, level: 4, totals: { clicks: 100, kills: 20 } });
+    expect(migrated.version).toBe(SAVE_VERSION);
+    expect(migrated.totals.drops).toBe(0);
+    expect(migrated.daily.quests).toHaveLength(QUESTS_PER_DAY);
+    expect(migrated.daily.baseline.clicks).toBe(100);
   });
 });
