@@ -245,18 +245,26 @@ export function hydrate(raw: any): GameState {
     version: SAVE_VERSION,
     mobAffix: loaded?.mobAffix ?? null,
     prestige: { ...emptyPrestige(), ...(loaded?.prestige ?? {}) },
-    daily: normalizeDaily(loaded?.daily, base.level),
+    daily: normalizeDaily(
+      loaded?.daily,
+      typeof loaded?.level === "number" ? loaded.level : base.level,
+      { ...emptyTotals(), ...(loaded?.totals ?? {}) },
+    ),
   };
   return rolloverDaily(merged);
 }
 
-function normalizeDaily(raw: any, level: number): DailyState {
-  const fallback = emptyDaily(level);
+function normalizeDaily(raw: any, level: number, totals: LifetimeTotals): DailyState {
+  const fallback: DailyState = {
+    ...emptyDaily(level),
+    // Stare zapisy: liczymy progres od teraz, nie od zera.
+    baseline: { ...(totals as unknown as Record<string, number>) },
+  };
   if (!raw || typeof raw !== "object" || !Array.isArray(raw.quests)) return fallback;
   return {
     day: typeof raw.day === "string" ? raw.day : fallback.day,
     quests: raw.quests,
-    baseline: raw.baseline ?? {},
+    baseline: raw.baseline ?? fallback.baseline,
     streak: typeof raw.streak === "number" ? raw.streak : 0,
     lastCompletedDay: typeof raw.lastCompletedDay === "string" ? raw.lastCompletedDay : null,
   };
