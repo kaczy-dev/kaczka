@@ -49,7 +49,7 @@ export function SkillBar({ state, onCast }: Props) {
           : active
           ? `${def.name} aktywny, ${activeLeft.toFixed(1)} sekundy`
           : cd
-          ? `${def.name}, cooldown ${cdSec} sekund`
+          ? `${def.name}, cooldown ${cdSec} sekund, gotowość ${readyPct} procent`
           : `${def.name} gotowy`;
 
         return (
@@ -67,7 +67,13 @@ export function SkillBar({ state, onCast }: Props) {
             <span className="skill-meta">
               <span className="skill-name">{def.name}</span>
               <span className="skill-sub">
-                {locked ? `Lvl ${def.unlockLevel}` : active ? `AKTYWNY ${activeLeft.toFixed(1)}s` : cd ? `${cdSec}s` : "Gotowe"}
+                {locked
+                  ? `Lvl ${def.unlockLevel}`
+                  : active
+                  ? `AKTYWNY ${activeLeft.toFixed(1)}s`
+                  : cd
+                  ? `${cdSec}s · ${readyPct}%`
+                  : "Gotowe"}
               </span>
             </span>
             <span className="skill-hotkey" aria-hidden>{def.hotkey}</span>
@@ -77,6 +83,18 @@ export function SkillBar({ state, onCast }: Props) {
                 aria-hidden
                 style={{ ["--p" as any]: `${cdPct * 100}%` }}
               />
+            )}
+            {!locked && (active || cd) && (
+              <span
+                className={`skill-cd-track ${active ? "is-active" : ""}`}
+                aria-hidden
+                role="presentation"
+              >
+                <span
+                  className="skill-cd-fill"
+                  style={{ width: `${active ? activePct : readyPct}%` }}
+                />
+              </span>
             )}
           </button>
         );
