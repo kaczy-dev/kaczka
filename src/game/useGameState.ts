@@ -3,6 +3,7 @@ import { ZONES, MOBS_PER_BOSS, generateItem, itemStat, upgradeCost, xpForLevel, 
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, type PrestigeState } from "./prestige";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
 import { SKILL_BY_ID, emptySkills, activeMultipliers, isReady, type SkillId, type SkillsState } from "./skills";
+import { emptyDaily, rollDailyQuests, todayKey, isQuestComplete, isYesterday, templateFor, type DailyState } from "./quests";
 
 export interface PlayerStats {
   strength: number;
@@ -25,6 +26,10 @@ export interface LifetimeTotals {
   dmgDealt: number;
   playSeconds: number;
   skillCasts: number;
+  /** v4: liczba zdobytych dropów (do misji dziennych). */
+  drops: number;
+  /** v4: liczba wykonanych ulepszeń. */
+  upgrades: number;
 }
 
 export interface OfflineSummary {
@@ -74,6 +79,10 @@ export interface GameState {
   /** Afiks aktualnego moba (wariant/elita). */
   mobAffix: AffixId | null;
   prestige: PrestigeState;
+
+  // v4 additions
+  /** Dzienne misje z losowymi celami. */
+  daily: DailyState;
 }
 
 type Action =
@@ -99,12 +108,14 @@ type Action =
   | { type: "clearLog" }
   | { type: "castSkill"; id: SkillId }
   | { type: "prestige" }
+  | { type: "claimQuest"; questId: string }
+  | { type: "refreshDaily" }
   | { type: "reset" }
   | { type: "load"; state: GameState };
 
 const SAVE_KEY = "kaczygang.save.v1";
 /** Bieżąca wersja schematu zapisu. Podnoś przy każdej niekompatybilnej zmianie. */
-export const SAVE_VERSION = 3;
+export const SAVE_VERSION = 4;
 
 const COMMON_SELL_BONUS = 1.5;
 function sellPrice(item: Item): number {
@@ -156,7 +167,7 @@ function pushLog(log: string[], msg: string) {
 }
 
 function emptyTotals(): LifetimeTotals {
-  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0 };
+  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0, drops: 0, upgrades: 0 };
 }
 
 function initialState(): GameState {
@@ -181,6 +192,7 @@ function initialState(): GameState {
     version: SAVE_VERSION,
     mobAffix: null,
     prestige: emptyPrestige(),
+    daily: emptyDaily(1),
   };
 }
 
@@ -193,6 +205,12 @@ const MIGRATIONS: Record<number, (raw: any) => any> = {
   1: (raw) => ({ ...raw, totals: raw.totals ?? {}, achievements: raw.achievements ?? [], skills: raw.skills ?? {} }),
   // v2 -> v3: warianty mobów + prestiż
   2: (raw) => ({ ...raw, mobAffix: null, prestige: raw.prestige ?? { points: 0, resets: 0 } }),
+  // v3 -> v4: dzienne misje + nowe liczniki
+  3: (raw) => ({
+    ...raw,
+    totals: { ...(raw.totals ?? {}), drops: raw.totals?.drops ?? 0, upgrades: raw.totals?.upgrades ?? 0 },
+    daily: raw.daily ?? null,
+  }),
 };
 
 export function migrateSave(raw: any): any {
@@ -227,8 +245,49 @@ export function hydrate(raw: any): GameState {
     version: SAVE_VERSION,
     mobAffix: loaded?.mobAffix ?? null,
     prestige: { ...emptyPrestige(), ...(loaded?.prestige ?? {}) },
+    daily: normalizeDaily(loaded?.daily, base.level),
   };
-  return merged;
+  return rolloverDaily(merged);
+}
+
+function normalizeDaily(raw: any, level: number): DailyState {
+  const fallback = emptyDaily(level);
+  if (!raw || typeof raw !== "object" || !Array.isArray(raw.quests)) return fallback;
+  return {
+    day: typeof raw.day === "string" ? raw.day : fallback.day,
+    quests: raw.quests,
+    baseline: raw.baseline ?? {},
+    streak: typeof raw.streak === "number" ? raw.streak : 0,
+    lastCompletedDay: typeof raw.lastCompletedDay === "string" ? raw.lastCompletedDay : null,
+  };
+}
+
+/** Czy wszystkie misje dnia są ukończone (niezależnie od odebrania nagrody). */
+export function allQuestsComplete(s: GameState): boolean {
+  const t = s.totals as unknown as Record<string, number>;
+  const b = s.daily.baseline as Record<string, number>;
+  return s.daily.quests.length > 0 && s.daily.quests.every((q) => isQuestComplete(q, t, b));
+}
+
+/** Podmienia zestaw misji, gdy zmienił się dzień. Idempotentne. */
+export function rolloverDaily(s: GameState): GameState {
+  const today = todayKey();
+  if (s.daily.day === today) return s;
+  const wasComplete = allQuestsComplete(s);
+  const streak = wasComplete
+    ? (isYesterday(s.daily.day, today) ? s.daily.streak + 1 : 1)
+    : 0;
+  return {
+    ...s,
+    daily: {
+      day: today,
+      quests: rollDailyQuests(today, s.level),
+      baseline: { ...(s.totals as unknown as Record<string, number>) },
+      streak,
+      lastCompletedDay: wasComplete ? s.daily.day : s.daily.lastCompletedDay,
+    },
+    log: pushLog(s.log, "📜 Nowe dzienne misje są dostępne!"),
+  };
 }
 
 interface KillResult {
@@ -279,6 +338,7 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
       tier = r < 0.05 ? "duck" : r < 0.45 ? "epic" : "rare";
     }
     const item = generateItem(s.zoneId, undefined, tier);
+    newState = { ...newState, totals: { ...newState.totals, drops: newState.totals.drops + 1 } };
     if (newState.autoSellCommon && item.tier === "common") {
       const price = sellPrice(item);
       newState = {
@@ -418,10 +478,11 @@ function baseReducer(state: GameState, action: Action): GameState {
       const now = Date.now();
       const mults = activeMultipliers(state.skills, now);
       const dps = autoDps(state) * mults.dpsMul;
-      const totals = { ...state.totals, playSeconds: state.totals.playSeconds + action.dt };
-      if (dps <= 0) return { ...state, totals };
+      const rolled = rolloverDaily(state);
+      const totals = { ...rolled.totals, playSeconds: rolled.totals.playSeconds + action.dt };
+      if (dps <= 0) return { ...rolled, totals };
       const dmg = Math.max(1, Math.round(dps * action.dt));
-      return dealDamage({ ...state, totals }, dmg);
+      return dealDamage({ ...rolled, totals }, dmg);
     }
     case "selectZone": {
       if (action.zoneId > state.unlockedZone) return state;
@@ -476,6 +537,7 @@ function baseReducer(state: GameState, action: Action): GameState {
       if (newEq[upgraded.slot]?.id === upgraded.id) newEq[upgraded.slot] = upgraded;
       return {
         ...state, gold: state.gold - cost, inventory: newInv, equipped: newEq,
+        totals: { ...state.totals, upgrades: state.totals.upgrades + 1 },
         log: pushLog(state.log, `🔨 Ulepszono ${upgraded.name} do +${upgraded.level}`),
       };
     }
@@ -602,6 +664,51 @@ function baseReducer(state: GameState, action: Action): GameState {
       }
       return next;
     }
+    case "refreshDaily": return rolloverDaily(state);
+    case "claimQuest": {
+      const q = state.daily.quests.find((x) => x.id === action.questId);
+      if (!q || q.claimed) return state;
+      const t = state.totals as unknown as Record<string, number>;
+      const b = state.daily.baseline as Record<string, number>;
+      if (!isQuestComplete(q, t, b)) return state;
+
+      const tpl = templateFor(q.metric);
+      let next: GameState = {
+        ...state,
+        gold: state.gold + q.rewardGold,
+        xp: state.xp + q.rewardXp,
+        totals: { ...state.totals, goldEarned: state.totals.goldEarned + q.rewardGold },
+        daily: {
+          ...state.daily,
+          quests: state.daily.quests.map((x) => (x.id === q.id ? { ...x, claimed: true } : x)),
+        },
+        log: pushLog(state.log, `${tpl.icon} Misja ukończona! +${q.rewardGold}🪙 +${q.rewardXp}xp`),
+      };
+
+      // Bonus za komplet misji dnia
+      const allClaimed = next.daily.quests.every((x) => x.claimed);
+      if (allClaimed) {
+        const bonusGold = next.daily.quests.reduce((a, x) => a + x.rewardGold, 0);
+        next = {
+          ...next,
+          gold: next.gold + bonusGold,
+          totals: { ...next.totals, goldEarned: next.totals.goldEarned + bonusGold },
+          log: pushLog(next.log, `🎉 Komplet dziennych misji! Bonus +${bonusGold}🪙`),
+        };
+      }
+
+      // Level upy po nagrodzie XP
+      while (next.xp >= xpForLevel(next.level)) {
+        next = { ...next, xp: next.xp - xpForLevel(next.level), level: next.level + 1, unspentPoints: next.unspentPoints + 1 };
+        next.log = pushLog(next.log, `⬆️ Level up! Poziom ${next.level} (+1 punkt)`);
+        for (const z of ZONES) {
+          if (z.unlockLevel <= next.level && z.id > next.unlockedZone) {
+            next = { ...next, unlockedZone: z.id, log: pushLog(next.log, `🗺️ Odblokowano: ${z.name}!`) };
+          }
+        }
+      }
+      return next;
+    }
     case "prestige": {
       if (!canPrestige(state.level)) return state;
       const gained = prestigePointsFor(state.level);
@@ -615,6 +722,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         autoUpgrade: state.autoUpgrade,
         autoEquipBetter: state.autoEquipBetter,
         prestige: { points: state.prestige.points + gained, resets: state.prestige.resets + 1 },
+        daily: state.daily,
         log: pushLog(state.log, `🥚 Odrodzenie #${state.prestige.resets + 1}! +${gained} pkt prestiżu (łącznie ${state.prestige.points + gained})`),
       };
     }
@@ -640,7 +748,11 @@ function applyAutoUpgrade(state: GameState): GameState {
     upgrades++;
   }
   if (upgrades === 0) return state;
-  return { ...cur, log: pushLog(cur.log, `🔨 Auto-ulepszono ${upgrades}× założony sprzęt`) };
+  return {
+    ...cur,
+    totals: { ...cur.totals, upgrades: cur.totals.upgrades + upgrades },
+    log: pushLog(cur.log, `🔨 Auto-ulepszono ${upgrades}× założony sprzęt`),
+  };
 }
 
 /** Eksport dla testów jednostkowych. */
