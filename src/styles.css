@@ -1925,6 +1925,49 @@ html.high-contrast [data-slot="card"] {
 .high-contrast .skill-cd-track { background: #000; border: 2px solid #fff; }
 .high-contrast .skill-cd-fill { background: #ffd400; box-shadow: none; }
 .reduce-motion .skill-cd-fill { transition: none; }
+
+/* ==== Tooltipy skilli ==== */
+.skill-tip-content {
+  max-width: 17rem;
+  padding: 0.6rem 0.7rem;
+  background: oklch(0.16 0.03 145 / 0.98);
+  border: 1px solid oklch(0.45 0.05 145 / 0.7);
+  color: var(--foreground);
+  box-shadow: 0 10px 30px oklch(0 0 0 / 0.55);
+}
+.skill-tip-head { display: flex; align-items: center; gap: 0.4rem; margin-bottom: 0.35rem; }
+.skill-tip-icon { font-size: 1.1rem; }
+.skill-tip-name { font-family: var(--font-display, inherit); font-size: 0.95rem; letter-spacing: 0.03em; color: oklch(0.85 0.13 135); }
+.skill-tip-key {
+  margin-left: auto;
+  font-family: ui-monospace, monospace;
+  font-size: 0.65rem;
+  padding: 0.05rem 0.3rem;
+  border-radius: 0.25rem;
+  background: oklch(0.26 0.02 145);
+  border: 1px solid oklch(0.42 0.03 145 / 0.7);
+}
+.skill-tip-desc { font-size: 0.75rem; line-height: 1.35; opacity: 0.92; margin-bottom: 0.45rem; }
+.skill-tip-rows { display: grid; gap: 0.15rem; font-size: 0.72rem; }
+.skill-tip-rows > div { display: flex; justify-content: space-between; gap: 0.6rem; }
+.skill-tip-rows dt { opacity: 0.68; }
+.skill-tip-rows dd { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+.skill-tip-rows dd.is-ready { color: oklch(0.8 0.14 135); }
+.skill-tip-rows dd.is-active { color: oklch(0.88 0.15 85); }
+.skill-tip-rows dd.is-cd { color: oklch(0.8 0.1 60); }
+.skill-tip-rows dd.is-locked { color: oklch(0.7 0.02 145); }
+.skill-tip-hint { margin-top: 0.45rem; font-size: 0.66rem; opacity: 0.6; }
+.skill-tip-hint kbd {
+  font-family: ui-monospace, monospace;
+  padding: 0 0.25rem;
+  border: 1px solid oklch(0.45 0.03 145 / 0.7);
+  border-radius: 0.2rem;
+}
+.high-contrast .skill-tip-content { background: #000; border: 2px solid #fff; color: #fff; box-shadow: none; }
+.high-contrast .skill-tip-name, .high-contrast .skill-tip-rows dd { color: #ffd400; }
+.high-contrast .skill-tip-rows dt, .high-contrast .skill-tip-desc, .high-contrast .skill-tip-hint { opacity: 1; color: #fff; }
+.large-text .skill-tip-content { max-width: 20rem; }
+.large-text .skill-tip-desc, .large-text .skill-tip-rows { font-size: 0.85rem; }
 @keyframes skill-pulse {
   0%, 100% { box-shadow: 0 0 8px oklch(0.72 0.13 135 / 0.25), inset 0 0 8px oklch(0.72 0.13 135 / 0.1); }
   50% { box-shadow: 0 0 18px oklch(0.72 0.13 135 / 0.55), inset 0 0 16px oklch(0.72 0.13 135 / 0.25); }
