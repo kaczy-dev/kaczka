@@ -1898,6 +1898,33 @@ html.high-contrast [data-slot="card"] {
   background: conic-gradient(oklch(0 0 0 / 0.55) var(--p, 0%), transparent 0);
   mix-blend-mode: multiply;
 }
+.skill-cd-track {
+  position: absolute;
+  left: 0.35rem;
+  right: 0.35rem;
+  bottom: 0.25rem;
+  height: 0.3rem;
+  border-radius: 999px;
+  background: oklch(0.28 0.02 145 / 0.9);
+  border: 1px solid oklch(0.4 0.03 145 / 0.5);
+  overflow: hidden;
+  pointer-events: none;
+}
+.skill-cd-fill {
+  display: block;
+  height: 100%;
+  border-radius: 999px;
+  background: linear-gradient(90deg, oklch(0.55 0.11 150), oklch(0.78 0.15 135));
+  box-shadow: 0 0 8px oklch(0.72 0.13 135 / 0.6);
+  transition: width 0.12s linear;
+}
+.skill-cd-track.is-active .skill-cd-fill {
+  background: linear-gradient(90deg, oklch(0.68 0.14 60), oklch(0.88 0.16 88));
+  box-shadow: 0 0 8px oklch(0.85 0.15 85 / 0.7);
+}
+.high-contrast .skill-cd-track { background: #000; border: 2px solid #fff; }
+.high-contrast .skill-cd-fill { background: #ffd400; box-shadow: none; }
+.reduce-motion .skill-cd-fill { transition: none; }
 @keyframes skill-pulse {
   0%, 100% { box-shadow: 0 0 8px oklch(0.72 0.13 135 / 0.25), inset 0 0 8px oklch(0.72 0.13 135 / 0.1); }
   50% { box-shadow: 0 0 18px oklch(0.72 0.13 135 / 0.55), inset 0 0 16px oklch(0.72 0.13 135 / 0.25); }
