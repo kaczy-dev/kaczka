@@ -30,7 +30,11 @@ export function SkillBar({ state, onCast }: Props) {
         const cd = !locked && now < rt.cdUntil;
         const cdLeft = Math.max(0, rt.cdUntil - now);
         const cdPct = cd ? cdLeft / def.cdMs : 0;
+        const readyPct = Math.round((1 - cdPct) * 100);
         const activeLeft = active ? (rt.activeUntil - now) / 1000 : 0;
+        const activePct = active && def.durationMs > 0
+          ? Math.round(((rt.activeUntil - now) / def.durationMs) * 100)
+          : 0;
         const cdSec = (cdLeft / 1000).toFixed(cdLeft < 3000 ? 1 : 0);
 
         const cls =
