@@ -2,6 +2,8 @@ import { describe, it, expect } from "vitest";
 import { createInitialState, gameReducer, hydrate, migrateSave, SAVE_VERSION, clickDamage, autoDps } from "../useGameState";
 import { prestigePointsFor, prestigeMultiplier, canPrestige, PRESTIGE_MIN_LEVEL } from "../prestige";
 import { rollAffix, affixMods, AFFIX_BY_ID } from "../data";
+import { rollDailyQuests, questProgress, todayKey, QUESTS_PER_DAY } from "../quests";
+import { rolloverDaily } from "../useGameState";
 
 describe("migracje zapisu", () => {
   it("nadaje bieżącą wersję staremu save'owi bez pola version", () => {
