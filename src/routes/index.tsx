@@ -49,7 +49,7 @@ function ItemBadge({ item }: { item: Item }) {
 
 interface FloatingNum { id: number; value: number; x: number; crit: boolean }
 
-const TAB_ORDER = ["inv", "shop", "quests", "stats", "ach", "log"] as const;
+const TAB_ORDER = ["inv", "shop", "quests", "stats", "ach", "rank", "log"] as const;
 
 function SwipeableTabs({
   tab,
