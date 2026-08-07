@@ -865,7 +865,7 @@ function StatsPanel({ state, dispatch }: any) {
         hints={[
           { keys: ["Space", "Enter"], desc: "Atakuj moba" },
           { keys: ["A"], desc: "Przejdź do Areny" },
-          { keys: ["1", "2", "3", "4", "5"], desc: "Zmień zakładkę" },
+          { keys: ["1", "2", "3", "4", "5", "6", "7"], desc: "Zmień zakładkę (6 = 🏅 Ranking)" },
           { keys: ["E"], desc: "Załóż ostatni drop" },
           { keys: ["U"], desc: "Załóż najlepsze w każdy slot" },
           { keys: ["S"], desc: "Sprzedaj wszystkie pospolite" },
