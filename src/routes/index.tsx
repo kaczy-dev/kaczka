@@ -364,6 +364,7 @@ function KaczygangPage() {
             { value: "quests", icon: "📜", label: "Misje", dot: questsReady > 0 },
             { value: "stats", icon: "📊", label: "Staty", dot: state.unspentPoints > 0 },
             { value: "ach", icon: "🏆", label: "Trofea" },
+            { value: "rank", icon: "🏅", label: "Ranking" },
             { value: "log", icon: "📜", label: "Log" },
           ];
           const idx = items.findIndex((t) => t.value === tab);
