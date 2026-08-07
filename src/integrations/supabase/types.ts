@@ -14,7 +14,39 @@ export type Database = {
   }
   public: {
     Tables: {
-      [_ in never]: never
+      leaderboard_entries: {
+        Row: {
+          click_dmg: number
+          client_id: string
+          created_at: string
+          dps: number
+          id: string
+          level: number
+          nick: string
+          prestige: number
+        }
+        Insert: {
+          click_dmg?: number
+          client_id: string
+          created_at?: string
+          dps: number
+          id?: string
+          level: number
+          nick: string
+          prestige?: number
+        }
+        Update: {
+          click_dmg?: number
+          client_id?: string
+          created_at?: string
+          dps?: number
+          id?: string
+          level?: number
+          nick?: string
+          prestige?: number
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
