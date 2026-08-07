@@ -14,6 +14,7 @@ import { XpBar } from "@/components/XpBar";
 import { AccessibilityPanel } from "@/components/AccessibilityPanel";
 import { KeyboardHints } from "@/components/KeyboardHints";
 import { MobileQuickActions } from "@/components/MobileQuickActions";
+import { Leaderboard } from "@/components/Leaderboard";
 import { useHotkeys } from "@/hooks/useHotkeys";
 import { useNarrator } from "@/hooks/useNarrator";
 import { NarratorCaptions } from "@/components/NarratorCaptions";
@@ -48,7 +49,7 @@ function ItemBadge({ item }: { item: Item }) {
 
 interface FloatingNum { id: number; value: number; x: number; crit: boolean }
 
-const TAB_ORDER = ["inv", "shop", "quests", "stats", "ach", "log"] as const;
+const TAB_ORDER = ["inv", "shop", "quests", "stats", "ach", "rank", "log"] as const;
 
 function SwipeableTabs({
   tab,
@@ -195,7 +196,8 @@ function KaczygangPage() {
     "3": () => setTab("quests"),
     "4": () => setTab("stats"),
     "5": () => setTab("ach"),
-    "6": () => setTab("log"),
+    "6": () => setTab("rank"),
+    "7": () => setTab("log"),
     e: () => { if (state.lastDrop) dispatch({ type: "equip", itemId: state.lastDrop.item.id }); },
     s: () => dispatch({ type: "sellAllCommon" }),
     r: () => dispatch({ type: "refreshShop" }),
@@ -325,7 +327,7 @@ function KaczygangPage() {
 
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="hidden sm:grid grid-cols-6 w-full">
+        <TabsList className="hidden sm:grid grid-cols-7 w-full">
           <TabsTrigger value="inv" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Eq</TabsTrigger>
           <TabsTrigger value="shop" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Sklep</TabsTrigger>
           <TabsTrigger value="quests" className="text-[11px] sm:text-sm px-1.5 sm:px-3">
@@ -333,6 +335,7 @@ function KaczygangPage() {
           </TabsTrigger>
           <TabsTrigger value="stats" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Staty {state.unspentPoints > 0 && <span className="ml-0.5 sm:ml-1 text-primary">●</span>}</TabsTrigger>
           <TabsTrigger value="ach" className="text-[11px] sm:text-sm px-1.5 sm:px-3">🏆 {state.achievements.length}/{ACHIEVEMENTS.length}</TabsTrigger>
+          <TabsTrigger value="rank" className="text-[11px] sm:text-sm px-1.5 sm:px-3">🏅 Ranking</TabsTrigger>
           <TabsTrigger value="log" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Log</TabsTrigger>
         </TabsList>
 
@@ -344,6 +347,7 @@ function KaczygangPage() {
           </TabsContent>
           <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} /></TabsContent>
           <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
+          <TabsContent value="rank"><Leaderboard state={state} clickDmg={clickDmg} dps={dps} /></TabsContent>
           <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
         </SwipeableTabs>
       </Tabs>
@@ -360,6 +364,7 @@ function KaczygangPage() {
             { value: "quests", icon: "📜", label: "Misje", dot: questsReady > 0 },
             { value: "stats", icon: "📊", label: "Staty", dot: state.unspentPoints > 0 },
             { value: "ach", icon: "🏆", label: "Trofea" },
+            { value: "rank", icon: "🏅", label: "Ranking" },
             { value: "log", icon: "📜", label: "Log" },
           ];
           const idx = items.findIndex((t) => t.value === tab);
@@ -860,7 +865,7 @@ function StatsPanel({ state, dispatch }: any) {
         hints={[
           { keys: ["Space", "Enter"], desc: "Atakuj moba" },
           { keys: ["A"], desc: "Przejdź do Areny" },
-          { keys: ["1", "2", "3", "4", "5"], desc: "Zmień zakładkę" },
+          { keys: ["1", "2", "3", "4", "5", "6", "7"], desc: "Zmień zakładkę (6 = 🏅 Ranking)" },
           { keys: ["E"], desc: "Załóż ostatni drop" },
           { keys: ["U"], desc: "Załóż najlepsze w każdy slot" },
           { keys: ["S"], desc: "Sprzedaj wszystkie pospolite" },
