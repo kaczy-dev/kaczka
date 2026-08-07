@@ -327,7 +327,7 @@ function KaczygangPage() {
 
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="hidden sm:grid grid-cols-6 w-full">
+        <TabsList className="hidden sm:grid grid-cols-7 w-full">
           <TabsTrigger value="inv" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Eq</TabsTrigger>
           <TabsTrigger value="shop" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Sklep</TabsTrigger>
           <TabsTrigger value="quests" className="text-[11px] sm:text-sm px-1.5 sm:px-3">
@@ -335,6 +335,7 @@ function KaczygangPage() {
           </TabsTrigger>
           <TabsTrigger value="stats" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Staty {state.unspentPoints > 0 && <span className="ml-0.5 sm:ml-1 text-primary">●</span>}</TabsTrigger>
           <TabsTrigger value="ach" className="text-[11px] sm:text-sm px-1.5 sm:px-3">🏆 {state.achievements.length}/{ACHIEVEMENTS.length}</TabsTrigger>
+          <TabsTrigger value="rank" className="text-[11px] sm:text-sm px-1.5 sm:px-3">🏅 Ranking</TabsTrigger>
           <TabsTrigger value="log" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Log</TabsTrigger>
         </TabsList>
 
@@ -346,6 +347,7 @@ function KaczygangPage() {
           </TabsContent>
           <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} /></TabsContent>
           <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
+          <TabsContent value="rank"><Leaderboard state={state} clickDmg={clickDmg} dps={dps} /></TabsContent>
           <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
         </SwipeableTabs>
       </Tabs>
