@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { PRESTIGE_MIN_LEVEL, prestigePointsFor, prestigeMultiplier, canPrestige } from "@/game/prestige";
+import { PRESTIGE_MIN_LEVEL, prestigePointsFor, prestigeMultiplier, canPrestige, type PrestigeEntry } from "@/game/prestige";
 import type { GameState } from "@/game/useGameState";
 
 interface Props {
