@@ -721,6 +721,25 @@ function baseReducer(state: GameState, action: Action): GameState {
       if (!canPrestige(state.level)) return state;
       const gained = prestigePointsFor(state.level);
       const fresh = initialState();
+      const points = state.prestige.points + gained;
+      const nextPrestige = { points, resets: state.prestige.resets + 1, history: state.prestige.history ?? [] };
+      const afterBase: GameState = { ...fresh, prestige: nextPrestige, stats: state.stats, equipped: state.equipped, inventory: state.inventory };
+      const entry: PrestigeEntry = {
+        ts: Date.now(),
+        index: state.prestige.resets + 1,
+        levelBefore: state.level,
+        levelAfter: fresh.level,
+        goldBefore: state.gold,
+        gained,
+        pointsAfter: points,
+        multBefore: prestigeMultiplier(state.prestige),
+        multAfter: prestigeMultiplier(nextPrestige),
+        clickBefore: clickDamage(state),
+        clickAfter: clickDamage({ ...fresh, prestige: nextPrestige }),
+        dpsBefore: autoDps(state),
+        dpsAfter: autoDps({ ...fresh, prestige: nextPrestige }),
+      };
+      void afterBase;
       return {
         ...fresh,
         // Zachowujemy meta-postęp:
@@ -729,11 +748,12 @@ function baseReducer(state: GameState, action: Action): GameState {
         autoSellCommon: state.autoSellCommon,
         autoUpgrade: state.autoUpgrade,
         autoEquipBetter: state.autoEquipBetter,
-        prestige: { points: state.prestige.points + gained, resets: state.prestige.resets + 1 },
+        prestige: { ...nextPrestige, history: [entry, ...(state.prestige.history ?? [])].slice(0, PRESTIGE_HISTORY_MAX) },
         daily: state.daily,
-        log: pushLog(state.log, `🥚 Odrodzenie #${state.prestige.resets + 1}! +${gained} pkt prestiżu (łącznie ${state.prestige.points + gained})`),
+        log: pushLog(state.log, `🥚 Odrodzenie #${state.prestige.resets + 1}! +${gained} pkt prestiżu (łącznie ${points})`),
       };
     }
+
   }
 }
 
