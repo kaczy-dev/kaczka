@@ -21,6 +21,9 @@ import { NarratorCaptions } from "@/components/NarratorCaptions";
 import { SkillBar } from "@/components/SkillBar";
 import { MobAffixChip } from "@/components/MobAffixChip";
 import { PrestigePanel } from "@/components/PrestigePanel";
+import { EventsSummary } from "@/components/EventsSummary";
+import { useSessionTracker } from "@/hooks/useSessionTracker";
+import { trackEvent } from "@/game/events";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
 
@@ -171,6 +174,27 @@ function KaczygangPage() {
   const xpNeed = xpForLevel(state.level);
 
   useEffect(() => { setPopKey(k => k + 1); }, [state.mobIndex, state.zoneId]);
+
+  // Zbieranie zdarzeń: czas sesji, legendarne dropy i odrodzenia.
+  useSessionTracker();
+
+  const lastDropIdRef = useRef<string | null>(null);
+  useEffect(() => {
+    const d = state.lastDrop;
+    if (!d || d.item.id === lastDropIdRef.current) return;
+    lastDropIdRef.current = d.item.id;
+    if (d.item.tier === "duck") trackEvent("drop_legendary", d.item.itemLevel, d.item.name);
+  }, [state.lastDrop]);
+
+  const resetsRef = useRef<number | null>(null);
+  useEffect(() => {
+    const entry = state.prestige.history?.[0];
+    if (resetsRef.current === null) { resetsRef.current = state.prestige.resets; return; }
+    if (state.prestige.resets > resetsRef.current) {
+      resetsRef.current = state.prestige.resets;
+      trackEvent("prestige", entry?.levelBefore ?? 0, `+${entry?.gained ?? 0} pkt`);
+    }
+  }, [state.prestige.resets, state.prestige.history]);
 
   function handleClick() {
     const { dmg, crit } = performClick();
@@ -858,6 +882,8 @@ function StatsPanel({ state, dispatch }: any) {
       </Card>
 
       <PrestigePanel state={state} dispatch={dispatch} />
+
+      <EventsSummary />
 
       <AccessibilityPanel />
 
