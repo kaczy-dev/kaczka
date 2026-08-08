@@ -9,7 +9,7 @@ describe("migracje zapisu", () => {
   it("nadaje bieżącą wersję staremu save'owi bez pola version", () => {
     const out = migrateSave({ level: 7, gold: 100 });
     expect(out.version).toBe(SAVE_VERSION);
-    expect(out.prestige).toEqual({ points: 0, resets: 0 });
+    expect(out.prestige).toEqual({ points: 0, resets: 0, history: [] });
     expect(out.mobAffix).toBeNull();
   });
 
@@ -51,13 +51,16 @@ describe("prestiż", () => {
     expect(next.inventory).toHaveLength(0);
     expect(next.totals.kills).toBe(123);
     expect(next.achievements).toContain("first_blood");
-    expect(next.prestige).toEqual({ points: gained, resets: 1 });
+    expect(next.prestige.points).toBe(gained);
+    expect(next.prestige.resets).toBe(1);
+    expect(next.prestige.history).toHaveLength(1);
+    expect(next.prestige.history[0]).toMatchObject({ levelBefore: 30, levelAfter: 1, gained });
   });
 
   it("mnożnik rośnie o 10% za punkt i wpływa na dmg oraz dps", () => {
-    expect(prestigeMultiplier({ points: 5, resets: 1 })).toBeCloseTo(1.5);
+    expect(prestigeMultiplier({ points: 5, resets: 1, history: [] })).toBeCloseTo(1.5);
     const base = { ...createInitialState(), stats: { strength: 10, dexterity: 10, vitality: 1 } };
-    const boosted = { ...base, prestige: { points: 10, resets: 1 } };
+    const boosted = { ...base, prestige: { points: 10, resets: 1, history: [] } };
     expect(clickDamage(boosted)).toBe(clickDamage(base) * 2);
     expect(autoDps(boosted)).toBe(autoDps(base) * 2);
   });

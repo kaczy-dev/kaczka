@@ -1,6 +1,6 @@
 import { useEffect, useReducer, useRef } from "react";
 import { ZONES, MOBS_PER_BOSS, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
-import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, type PrestigeState } from "./prestige";
+import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
 import { SKILL_BY_ID, emptySkills, activeMultipliers, isReady, type SkillId, type SkillsState } from "./skills";
 import { emptyDaily, rollDailyQuests, todayKey, isQuestComplete, isYesterday, templateFor, type DailyState } from "./quests";
@@ -115,7 +115,7 @@ type Action =
 
 const SAVE_KEY = "kaczygang.save.v1";
 /** Bieżąca wersja schematu zapisu. Podnoś przy każdej niekompatybilnej zmianie. */
-export const SAVE_VERSION = 4;
+export const SAVE_VERSION = 5;
 
 const COMMON_SELL_BONUS = 1.5;
 function sellPrice(item: Item): number {
@@ -211,6 +211,11 @@ const MIGRATIONS: Record<number, (raw: any) => any> = {
     totals: { ...(raw.totals ?? {}), drops: raw.totals?.drops ?? 0, upgrades: raw.totals?.upgrades ?? 0 },
     daily: raw.daily ?? null,
   }),
+  // v4 -> v5: historia odrodzeń
+  4: (raw) => ({
+    ...raw,
+    prestige: { points: 0, resets: 0, ...(raw.prestige ?? {}), history: raw.prestige?.history ?? [] },
+  }),
 };
 
 export function migrateSave(raw: any): any {
@@ -244,7 +249,7 @@ export function hydrate(raw: any): GameState {
     skills: { ...emptySkills(), ...(loaded?.skills ?? {}) },
     version: SAVE_VERSION,
     mobAffix: loaded?.mobAffix ?? null,
-    prestige: { ...emptyPrestige(), ...(loaded?.prestige ?? {}) },
+    prestige: { ...emptyPrestige(), ...(loaded?.prestige ?? {}), history: Array.isArray(loaded?.prestige?.history) ? loaded.prestige.history : [] },
     daily: normalizeDaily(
       loaded?.daily,
       typeof loaded?.level === "number" ? loaded.level : base.level,
@@ -723,7 +728,6 @@ function baseReducer(state: GameState, action: Action): GameState {
       const fresh = initialState();
       const points = state.prestige.points + gained;
       const nextPrestige = { points, resets: state.prestige.resets + 1, history: state.prestige.history ?? [] };
-      const afterBase: GameState = { ...fresh, prestige: nextPrestige, stats: state.stats, equipped: state.equipped, inventory: state.inventory };
       const entry: PrestigeEntry = {
         ts: Date.now(),
         index: state.prestige.resets + 1,
@@ -739,7 +743,6 @@ function baseReducer(state: GameState, action: Action): GameState {
         dpsBefore: autoDps(state),
         dpsAfter: autoDps({ ...fresh, prestige: nextPrestige }),
       };
-      void afterBase;
       return {
         ...fresh,
         // Zachowujemy meta-postęp:
