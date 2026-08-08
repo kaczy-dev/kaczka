@@ -78,6 +78,95 @@ export function PrestigePanel({ state, dispatch }: Props) {
           </div>
         </div>
       )}
+
+      <PrestigeHistory history={state.prestige.history ?? []} />
     </Card>
   );
 }
+
+function fmt(n: number) {
+  return Math.round(n).toLocaleString("pl-PL");
+}
+
+function Delta({ before, after }: { before: number; after: number }) {
+  const up = after > before;
+  const down = after < before;
+  const pct = before > 0 ? Math.round(((after - before) / before) * 100) : 0;
+  return (
+    <span className="tabular-nums">
+      {fmt(before)} <span aria-hidden>→</span> {fmt(after)}{" "}
+      <span className={up ? "text-moss" : down ? "text-destructive" : "text-muted-foreground"}>
+        ({up ? "▲" : down ? "▼" : "="}{Math.abs(pct)}%)
+      </span>
+    </span>
+  );
+}
+
+/** Historia odrodzeń: data, poziomy przed/po i wpływ na klik, auto-DPS oraz złoto. */
+function PrestigeHistory({ history }: { history: PrestigeEntry[] }) {
+  const [open, setOpen] = useState(false);
+  if (history.length === 0) {
+    return (
+      <p className="text-[11px] text-muted-foreground border-t border-border/50 pt-2">
+        Historia odrodzeń jest pusta — pierwszy wpis pojawi się po odrodzeniu.
+      </p>
+    );
+  }
+  return (
+    <div className="border-t border-border/50 pt-2 space-y-2">
+      <Button
+        size="sm"
+        variant="outline"
+        className="w-full text-xs"
+        onClick={() => setOpen((o) => !o)}
+        aria-expanded={open}
+        aria-controls="prestige-history"
+      >
+        📜 Historia odrodzeń ({history.length}) {open ? "▲" : "▼"}
+      </Button>
+
+      {open && (
+        <ul id="prestige-history" className="space-y-2 max-h-72 overflow-y-auto pr-1">
+          {history.map((h) => (
+            <li key={h.ts + "-" + h.index} className="rounded-md border border-border/60 p-2 space-y-1">
+              <div className="flex items-center justify-between gap-2 text-xs">
+                <span className="font-display tracking-wide">#{h.index}</span>
+                <time dateTime={new Date(h.ts).toISOString()} className="text-muted-foreground tabular-nums">
+                  {new Date(h.ts).toLocaleString("pl-PL", { dateStyle: "short", timeStyle: "short" })}
+                </time>
+              </div>
+              <div className="grid gap-1 text-[11px]">
+                <div className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">Poziom</span>
+                  <span className="tabular-nums">{h.levelBefore} <span aria-hidden>→</span> {h.levelAfter}</span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">Punkty / mnożnik</span>
+                  <span className="tabular-nums text-gold">
+                    +{h.gained} pkt · ×{h.multBefore.toFixed(1)} <span aria-hidden>→</span> ×{h.multAfter.toFixed(1)}
+                  </span>
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">Klik (dmg)</span>
+                  <Delta before={h.clickBefore} after={h.clickAfter} />
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">Auto-DPS</span>
+                  <Delta before={h.dpsBefore} after={h.dpsAfter} />
+                </div>
+                <div className="flex justify-between gap-2">
+                  <span className="text-muted-foreground">Złoto (utracone)</span>
+                  <span className="tabular-nums">{fmt(h.goldBefore)}🪙 <span aria-hidden>→</span> 0🪙</span>
+                </div>
+                <div className="text-muted-foreground">
+                  Bonus do złota po odrodzeniu: <strong className="text-gold">+{Math.round((h.multAfter - 1) * 100)}%</strong>
+                </div>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
