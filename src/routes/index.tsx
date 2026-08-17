@@ -885,6 +885,8 @@ function StatsPanel({ state, dispatch }: any) {
 
       <EventsSummary />
 
+      <EventsJournal />
+
       <AccessibilityPanel />
 
       <KeyboardHints
