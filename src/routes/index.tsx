@@ -23,6 +23,7 @@ import { MobAffixChip } from "@/components/MobAffixChip";
 import { PrestigePanel } from "@/components/PrestigePanel";
 import { EventsSummary } from "@/components/EventsSummary";
 import { EventsJournal } from "@/components/EventsJournal";
+import { EventsCharts } from "@/components/EventsCharts";
 import { useSessionTracker } from "@/hooks/useSessionTracker";
 import { trackEvent } from "@/game/events";
 import { DailyQuests } from "@/components/DailyQuests";
@@ -885,6 +886,8 @@ function StatsPanel({ state, dispatch }: any) {
       <PrestigePanel state={state} dispatch={dispatch} />
 
       <EventsSummary />
+
+      <EventsCharts />
 
       <EventsJournal />
 
