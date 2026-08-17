@@ -722,6 +722,27 @@ function baseReducer(state: GameState, action: Action): GameState {
       }
       return next;
     }
+    case "grantReward": {
+      const gold = Math.max(0, Math.round(action.gold));
+      const xp = Math.max(0, Math.round(action.xp));
+      let next: GameState = {
+        ...state,
+        gold: state.gold + gold,
+        xp: state.xp + xp,
+        totals: { ...state.totals, goldEarned: state.totals.goldEarned + gold },
+        log: pushLog(state.log, `${action.label} +${gold}🪙 +${xp}xp`),
+      };
+      while (next.xp >= xpForLevel(next.level)) {
+        next = { ...next, xp: next.xp - xpForLevel(next.level), level: next.level + 1, unspentPoints: next.unspentPoints + 1 };
+        next.log = pushLog(next.log, `⬆️ Level up! Poziom ${next.level} (+1 punkt)`);
+        for (const z of ZONES) {
+          if (z.unlockLevel <= next.level && z.id > next.unlockedZone) {
+            next = { ...next, unlockedZone: z.id, log: pushLog(next.log, `🗺️ Odblokowano: ${z.name}!`) };
+          }
+        }
+      }
+      return next;
+    }
     case "prestige": {
       if (!canPrestige(state.level)) return state;
       const gained = prestigePointsFor(state.level);
