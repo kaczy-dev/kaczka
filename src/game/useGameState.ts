@@ -110,6 +110,7 @@ type Action =
   | { type: "prestige" }
   | { type: "claimQuest"; questId: string }
   | { type: "refreshDaily" }
+  | { type: "grantReward"; gold: number; xp: number; label: string }
   | { type: "reset" }
   | { type: "load"; state: GameState };
 
