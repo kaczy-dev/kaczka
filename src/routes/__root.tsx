@@ -81,6 +81,7 @@ function RootComponent() {
       <a href="#main-content" className="skip-link">Przejdź do treści</a>
       <A11ySvgFilters />
       <SwampAtmosphere />
+      <StatsAchievementsToasts />
       <Outlet />
       <Toaster position="top-center" richColors />
     </>
