@@ -5,6 +5,7 @@ import { useA11ySettings } from "@/hooks/useA11ySettings";
 import { Toaster } from "@/components/ui/sonner";
 import { A11ySvgFilters } from "@/components/A11ySvgFilters";
 import { SwampAtmosphere } from "@/components/SwampAtmosphere";
+import { StatsAchievementsToasts } from "@/components/StatsAchievementsToasts";
 
 function NotFoundComponent() {
   return (
@@ -80,6 +81,7 @@ function RootComponent() {
       <a href="#main-content" className="skip-link">Przejdź do treści</a>
       <A11ySvgFilters />
       <SwampAtmosphere />
+      <StatsAchievementsToasts />
       <Outlet />
       <Toaster position="top-center" richColors />
     </>
