@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { loadEvents, formatDuration, type GameEvent } from "@/game/events";
@@ -7,9 +7,11 @@ import {
   computeMetrics,
   isComplete,
   loadClaimed,
+  persistPeakMetrics,
   progressOf,
   saveClaimed,
   type StatsAchievement,
+  type StatsMetrics,
 } from "@/game/statsAchievements";
 
 function progressLabel(a: StatsAchievement, value: number): string {
@@ -24,31 +26,49 @@ interface Props {
 
 /** Osiągnięcia oparte na statystykach zdarzeń, z odbieraniem nagród (złoto + XP). */
 export function StatsAchievements({ onReward }: Props) {
-  const [events, setEvents] = useState<GameEvent[]>([]);
+  const [metrics, setMetrics] = useState<StatsMetrics | null>(null);
   const [claimed, setClaimed] = useState<string[]>([]);
 
-  useEffect(() => {
-    const refresh = () => setEvents(loadEvents());
-    refresh();
-    setClaimed(loadClaimed());
-    window.addEventListener("kaczygang:events", refresh);
-    return () => window.removeEventListener("kaczygang:events", refresh);
+  // Metryki liczymy ze zdarzeń, ale utrwalamy najwyższe wartości — postęp
+  // i odebrane nagrody przetrwają odświeżenie oraz retencję zdarzeń.
+  const refresh = useCallback((events?: GameEvent[]) => {
+    setMetrics(persistPeakMetrics(computeMetrics(events ?? loadEvents())));
   }, []);
 
-  const metrics = useMemo(() => computeMetrics(events), [events]);
+  useEffect(() => {
+    refresh();
+    setClaimed(loadClaimed());
+    const onEvents = () => refresh();
+    const onClaims = () => setClaimed(loadClaimed());
+    const onStorage = (e: StorageEvent) => {
+      if (!e.key || e.key.startsWith("kaczygang.")) {
+        refresh();
+        setClaimed(loadClaimed());
+      }
+    };
+    window.addEventListener("kaczygang:events", onEvents);
+    window.addEventListener("kaczygang:statsAch", onClaims);
+    window.addEventListener("storage", onStorage);
+    return () => {
+      window.removeEventListener("kaczygang:events", onEvents);
+      window.removeEventListener("kaczygang:statsAch", onClaims);
+      window.removeEventListener("storage", onStorage);
+    };
+  }, [refresh]);
+
   const claimedSet = useMemo(() => new Set(claimed), [claimed]);
 
-  const rows = useMemo(
-    () =>
-      STATS_ACHIEVEMENTS.map((a) => {
-        const value = progressOf(a, metrics);
-        return { a, value, done: isComplete(a, metrics), claimed: claimedSet.has(a.id) };
-      }).sort((x, y) => {
-        const rank = (r: typeof x) => (r.done && !r.claimed ? 0 : r.claimed ? 2 : 1);
-        return rank(x) - rank(y) || y.value / y.a.goal - x.value / x.a.goal;
-      }),
-    [metrics, claimedSet],
-  );
+  const rows = useMemo(() => {
+    if (!metrics) return [];
+    return STATS_ACHIEVEMENTS.map((a) => {
+      const value = progressOf(a, metrics);
+      return { a, value, done: isComplete(a, metrics), claimed: claimedSet.has(a.id) };
+    }).sort((x, y) => {
+      const rank = (r: typeof x) => (r.done && !r.claimed ? 0 : r.claimed ? 2 : 1);
+      return rank(x) - rank(y) || y.value / y.a.goal - x.value / x.a.goal;
+    });
+  }, [metrics, claimedSet]);
+
 
   const ready = rows.filter((r) => r.done && !r.claimed);
   const doneCount = rows.filter((r) => r.claimed).length;
