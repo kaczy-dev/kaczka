@@ -115,4 +115,58 @@ export function saveClaimed(ids: string[]) {
   } catch {
     /* brak miejsca — pomijamy */
   }
+  window.dispatchEvent(new Event("kaczygang:statsAch"));
 }
+
+// ——— Trwały postęp (peak) ———
+// Zdarzenia mają 30-dniową retencję, więc dodatkowo utrwalamy najwyższe
+// osiągnięte wartości metryk, aby postęp nie znikał między sesjami.
+const PEAK_KEY = "kaczygang.statsAchPeak.v1";
+
+const EMPTY_METRICS: StatsMetrics = {
+  prestiges: 0,
+  legendaries: 0,
+  legendaryDays: 0,
+  seconds: 0,
+  playDays: 0,
+  streak: 0,
+};
+
+export function loadPeakMetrics(): StatsMetrics {
+  if (typeof window === "undefined") return { ...EMPTY_METRICS };
+  try {
+    const raw = JSON.parse(localStorage.getItem(PEAK_KEY) ?? "{}");
+    if (!raw || typeof raw !== "object") return { ...EMPTY_METRICS };
+    const out = { ...EMPTY_METRICS };
+    for (const k of Object.keys(EMPTY_METRICS) as (keyof StatsMetrics)[]) {
+      const v = (raw as Record<string, unknown>)[k];
+      if (typeof v === "number" && Number.isFinite(v) && v > 0) out[k] = v;
+    }
+    return out;
+  } catch {
+    return { ...EMPTY_METRICS };
+  }
+}
+
+/** Łączy metryki, biorąc maksimum z każdej wartości. */
+export function mergeMetrics(a: StatsMetrics, b: StatsMetrics): StatsMetrics {
+  const out = { ...EMPTY_METRICS };
+  for (const k of Object.keys(EMPTY_METRICS) as (keyof StatsMetrics)[]) {
+    out[k] = Math.max(a[k], b[k]);
+  }
+  return out;
+}
+
+/** Zapisuje i zwraca trwały (nigdy nie malejący) stan metryk. */
+export function persistPeakMetrics(current: StatsMetrics): StatsMetrics {
+  const merged = mergeMetrics(loadPeakMetrics(), current);
+  if (typeof window !== "undefined") {
+    try {
+      localStorage.setItem(PEAK_KEY, JSON.stringify(merged));
+    } catch {
+      /* brak miejsca — pomijamy */
+    }
+  }
+  return merged;
+}
+
