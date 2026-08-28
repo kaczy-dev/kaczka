@@ -7,21 +7,70 @@ import {
   isComplete,
   loadPeakMetrics,
   mergeMetrics,
+  type StatsAchievement,
   type StatsMetrics,
 } from "@/game/statsAchievements";
+
+const BATCH_MS = 350;
 
 /** Global toast tracker for stat-based achievements.
  *
  * Computes metrics from events and shows a sonner toast whenever an achievement
  * becomes newly completed. Mounted once in the root so it works regardless of
  * which tab the player is currently viewing.
+ *
+ * Multiple simultaneous unlocks are batched into one toast with a list.
  */
 export function StatsAchievementsToasts() {
   const prevRef = useRef<StatsMetrics | null>(null);
   const toastedRef = useRef<Set<string>>(new Set());
+  const pendingRef = useRef<Set<string>>(new Set());
+  const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (typeof window === "undefined") return;
+
+    const flush = () => {
+      const pending = pendingRef.current;
+      pendingRef.current = new Set();
+      if (timerRef.current) {
+        clearTimeout(timerRef.current);
+        timerRef.current = null;
+      }
+      if (pending.size === 0) return;
+
+      const unlocked = STATS_ACHIEVEMENTS.filter((a) => pending.has(a.id));
+      if (unlocked.length === 0) return;
+
+      for (const a of unlocked) {
+        toastedRef.current.add(a.id);
+      }
+
+      if (unlocked.length === 1) {
+        const a = unlocked[0];
+        toast.success(`Odblokowano osiągnięcie! ${a.icon} ${a.title}`, {
+          description: `${a.desc} — Nagroda: ${a.rewardGold} 🪙 / ${a.rewardXp} XP`,
+          duration: 6000,
+        });
+        return;
+      }
+
+      const totalGold = unlocked.reduce((s, a) => s + a.rewardGold, 0);
+      const totalXp = unlocked.reduce((s, a) => s + a.rewardXp, 0);
+      const list = unlocked
+        .map((a) => `• ${a.icon} ${a.title}`)
+        .join("\n");
+
+      toast.success(`Odblokowano ${unlocked.length} osiągnięcia! 🏅`, {
+        description: `${list}\n—\nŁączna nagroda: ${totalGold} 🪙 / ${totalXp} XP`,
+        duration: 8000,
+      });
+    };
+
+    const scheduleFlush = () => {
+      if (timerRef.current) clearTimeout(timerRef.current);
+      timerRef.current = setTimeout(flush, BATCH_MS);
+    };
 
     const check = (events?: GameEvent[]) => {
       const currentEvents = events ?? loadEvents();
@@ -33,25 +82,21 @@ export function StatsAchievementsToasts() {
         return;
       }
 
-      if (prev === metrics) {
-        // mergeMetrics returns a new object, so strict equality won't happen;
-        // this branch is just defensive.
-        return;
-      }
-
+      let newPending = false;
       for (const a of STATS_ACHIEVEMENTS) {
         const wasComplete = isComplete(a, prev);
         const nowComplete = isComplete(a, metrics);
         if (!wasComplete && nowComplete && !toastedRef.current.has(a.id)) {
-          toastedRef.current.add(a.id);
-          toast.success(`Odblokowano osiągnięcie! ${a.icon} ${a.title}`, {
-            description: `${a.desc} — Nagroda: ${a.rewardGold} 🪙 / ${a.rewardXp} XP`,
-            duration: 6000,
-          });
+          pendingRef.current.add(a.id);
+          newPending = true;
         }
       }
 
       prevRef.current = metrics;
+
+      if (newPending) {
+        scheduleFlush();
+      }
     };
 
     // Initial check after mount (does not toast already-completed achievements).
@@ -70,8 +115,10 @@ export function StatsAchievementsToasts() {
     return () => {
       window.removeEventListener("kaczygang:events", onEvents);
       window.removeEventListener("storage", onStorage);
+      if (timerRef.current) clearTimeout(timerRef.current);
     };
   }, []);
 
   return null;
 }
+
