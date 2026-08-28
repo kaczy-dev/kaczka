@@ -25,6 +25,8 @@ import { EventsSummary } from "@/components/EventsSummary";
 import { EventsJournal } from "@/components/EventsJournal";
 import { EventsCharts } from "@/components/EventsCharts";
 import { StatsAchievements } from "@/components/StatsAchievements";
+import { ChallengesPanel } from "@/components/ChallengesPanel";
+
 import { useSessionTracker } from "@/hooks/useSessionTracker";
 import { trackEvent } from "@/game/events";
 import { DailyQuests } from "@/components/DailyQuests";
@@ -890,9 +892,14 @@ function StatsPanel({ state, dispatch }: any) {
 
       <EventsCharts />
 
+      <ChallengesPanel
+        onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })}
+      />
+
       <StatsAchievements
         onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })}
       />
+
 
       <EventsJournal />
 
