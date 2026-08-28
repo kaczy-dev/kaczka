@@ -890,9 +890,14 @@ function StatsPanel({ state, dispatch }: any) {
 
       <EventsCharts />
 
+      <ChallengesPanel
+        onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })}
+      />
+
       <StatsAchievements
         onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })}
       />
+
 
       <EventsJournal />
 
