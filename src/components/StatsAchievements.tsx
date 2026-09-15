@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { loadEvents, formatDuration, type GameEvent } from "@/game/events";
+import { recordRewards } from "@/game/rewardHistory";
 import {
   STATS_ACHIEVEMENTS,
   computeMetrics,
@@ -78,6 +79,9 @@ export function StatsAchievements({ onReward }: Props) {
     const next = [...claimed, a.id];
     setClaimed(next);
     saveClaimed(next);
+    recordRewards([
+      { id: a.id, kind: "achievement", icon: a.icon, title: a.title, gold: a.rewardGold, xp: a.rewardXp },
+    ]);
     onReward(a.rewardGold, a.rewardXp, `${a.icon} ${a.title}!`);
   };
 
@@ -86,6 +90,16 @@ export function StatsAchievements({ onReward }: Props) {
     const next = [...claimed, ...ready.map((r) => r.a.id)];
     setClaimed(next);
     saveClaimed(next);
+    recordRewards(
+      ready.map((r) => ({
+        id: r.a.id,
+        kind: "achievement" as const,
+        icon: r.a.icon,
+        title: r.a.title,
+        gold: r.a.rewardGold,
+        xp: r.a.rewardXp,
+      })),
+    );
     const gold = ready.reduce((s, r) => s + r.a.rewardGold, 0);
     const xp = ready.reduce((s, r) => s + r.a.rewardXp, 0);
     onReward(gold, xp, `🏅 Osiągnięcia statystyk (${ready.length})`);
