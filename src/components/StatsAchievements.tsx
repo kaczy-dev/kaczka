@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { loadEvents, formatDuration, type GameEvent } from "@/game/events";
+import { recordRewards } from "@/game/rewardHistory";
 import {
   STATS_ACHIEVEMENTS,
   computeMetrics,
@@ -78,6 +79,9 @@ export function StatsAchievements({ onReward }: Props) {
     const next = [...claimed, a.id];
     setClaimed(next);
     saveClaimed(next);
+    recordRewards([
+      { id: a.id, kind: "achievement", icon: a.icon, title: a.title, gold: a.rewardGold, xp: a.rewardXp },
+    ]);
     onReward(a.rewardGold, a.rewardXp, `${a.icon} ${a.title}!`);
   };
 
