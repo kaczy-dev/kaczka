@@ -35,54 +35,59 @@
   --color-rare: var(--rare);
   --color-epic: var(--epic);
   --color-duck: var(--duck);
-  --font-display: "Bebas Neue", "Impact", system-ui, sans-serif;
+  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
-  --radius: 0.5rem;
+  --radius: 0.75rem;
 
-  /* Bagienna Kaczka palette */
-  --background: oklch(0.18 0.035 62);
-  --foreground: oklch(0.97 0.025 62);
+  /* Złota Kaczka palette — #120d08 / #2b1d10 / #f5c542 / #8fbf5a */
+  --background: oklch(0.16 0.022 60);
+  --foreground: oklch(0.96 0.015 85);
 
-  --card: oklch(0.26 0.05 62);
-  --card-foreground: oklch(0.97 0.025 62);
-  --popover: oklch(0.26 0.05 62);
-  --popover-foreground: oklch(0.97 0.025 62);
+  --card: oklch(0.26 0.035 62);
+  --card-foreground: oklch(0.96 0.015 85);
+  --popover: oklch(0.24 0.032 62);
+  --popover-foreground: oklch(0.96 0.015 85);
 
-  --primary: oklch(0.78 0.16 88);
-  --primary-foreground: oklch(0.14 0.04 62);
+  --primary: oklch(0.83 0.155 88);
+  --primary-foreground: oklch(0.16 0.03 60);
 
-  --secondary: oklch(0.32 0.05 62);
-  --secondary-foreground: oklch(0.97 0.025 62);
+  --secondary: oklch(0.31 0.04 62);
+  --secondary-foreground: oklch(0.96 0.015 85);
 
-  --muted: oklch(0.30 0.04 62);
-  --muted-foreground: oklch(0.82 0.045 62);
+  --muted: oklch(0.29 0.03 62);
+  --muted-foreground: oklch(0.80 0.04 85);
 
-  --accent: oklch(0.68 0.14 88);
-  --accent-foreground: oklch(0.14 0.04 62);
+  --accent: oklch(0.76 0.125 122);
+  --accent-foreground: oklch(0.16 0.03 60);
 
   --destructive: oklch(0.62 0.24 25);
-  --destructive-foreground: oklch(0.99 0.02 62);
+  --destructive-foreground: oklch(0.99 0.02 85);
 
-  --border: oklch(0.40 0.06 62);
-  --input: oklch(0.32 0.05 62);
-  --ring: oklch(0.78 0.16 88);
+  --border: oklch(0.38 0.045 62);
+  --input: oklch(0.31 0.04 62);
+  --ring: oklch(0.83 0.155 88);
 
-  --moss: oklch(0.62 0.10 88);
-  --swamp: oklch(0.27 0.05 62);
-  --gold: oklch(0.86 0.17 85);
+  --moss: oklch(0.76 0.125 122);
+  --swamp: oklch(0.26 0.035 62);
+  --gold: oklch(0.86 0.16 88);
   --rare: oklch(0.78 0.17 230);
   --epic: oklch(0.74 0.22 305);
-  --duck: oklch(0.86 0.19 70);
+  --duck: oklch(0.86 0.19 75);
 
-  --gradient-swamp: radial-gradient(circle at 30% 20%, oklch(0.32 0.06 62) 0%, oklch(0.14 0.035 62) 70%);
-  --shadow-glow: 0 0 30px oklch(0.78 0.16 88 / 0.45);
+  --gradient-swamp:
+    radial-gradient(120% 80% at 20% 0%, oklch(0.30 0.05 62 / 0.9) 0%, transparent 60%),
+    radial-gradient(100% 70% at 85% 15%, oklch(0.34 0.07 122 / 0.28) 0%, transparent 65%),
+    linear-gradient(180deg, oklch(0.17 0.024 60) 0%, oklch(0.13 0.018 60) 100%);
+  --shadow-glow: 0 0 30px oklch(0.83 0.155 88 / 0.4);
+  --shadow-panel: 0 24px 60px -20px oklch(0.05 0.01 60 / 0.85);
 }
 
 .dark {
-  --background: oklch(0.18 0.035 62);
-  --foreground: oklch(0.97 0.025 62);
+  --background: oklch(0.16 0.022 60);
+  --foreground: oklch(0.96 0.015 85);
 }
 
 @layer base {
@@ -91,14 +96,15 @@
     background: var(--gradient-swamp);
     background-attachment: fixed;
     color: var(--color-foreground);
-    font-family: ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    letter-spacing: 0.04em;
+    letter-spacing: -0.01em;
+    font-weight: 700;
   }
   /* Improve readability on mobile */
   html { font-size: 16px; }
@@ -106,6 +112,28 @@
     html { font-size: 15.5px; }
   }
 }
+
+/* --- Mob HP stays swamp-green, boss stays red --- */
+.hp-bar-normal {
+  background: linear-gradient(90deg,
+    oklch(0.55 0.13 122) 0%,
+    oklch(0.76 0.145 122) 50%,
+    oklch(0.86 0.15 122) 100%) !important;
+  background-size: 200% 100% !important;
+  box-shadow:
+    inset 0 1px 0 oklch(1 0 0 / 0.28),
+    0 0 14px oklch(0.76 0.145 122 / 0.45) !important;
+}
+
+/* --- Framed panel chrome (chosen direction) --- */
+[data-slot="card"] {
+  border-radius: 1.25rem;
+}
+.panel-frame {
+  border: 1px solid oklch(0.86 0.16 88 / 0.14);
+  box-shadow: var(--shadow-panel), inset 0 1px 0 oklch(1 0 0 / 0.05);
+}
+
 
 @keyframes shake {
   0%, 100% { transform: translateX(0); }
