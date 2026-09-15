@@ -2,6 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { loadEvents, formatDuration, type GameEvent } from "@/game/events";
+import { recordRewards } from "@/game/rewardHistory";
 import {
   CHALLENGES_EVENT,
   challengesFor,
@@ -79,6 +80,9 @@ export function ChallengesPanel({ onReward }: Props) {
     const next = [...claimed, ch.uid];
     setClaimed(next);
     saveClaimedChallenges(next);
+    recordRewards([
+      { id: ch.uid, kind: "challenge", icon: ch.def.icon, title: ch.def.title, gold: ch.rewardGold, xp: ch.rewardXp },
+    ]);
     onReward(ch.rewardGold, ch.rewardXp, `${ch.def.icon} ${ch.def.title}!`);
   };
 
@@ -87,6 +91,16 @@ export function ChallengesPanel({ onReward }: Props) {
     const next = [...claimed, ...ready.map((r) => r.ch.uid)];
     setClaimed(next);
     saveClaimedChallenges(next);
+    recordRewards(
+      ready.map((r) => ({
+        id: r.ch.uid,
+        kind: "challenge" as const,
+        icon: r.ch.def.icon,
+        title: r.ch.def.title,
+        gold: r.ch.rewardGold,
+        xp: r.ch.rewardXp,
+      })),
+    );
     const gold = ready.reduce((s, r) => s + r.ch.rewardGold, 0);
     const xp = ready.reduce((s, r) => s + r.ch.rewardXp, 0);
     onReward(gold, xp, `${ready.length} wyzwań ukończonych!`);

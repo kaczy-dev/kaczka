@@ -90,6 +90,16 @@ export function StatsAchievements({ onReward }: Props) {
     const next = [...claimed, ...ready.map((r) => r.a.id)];
     setClaimed(next);
     saveClaimed(next);
+    recordRewards(
+      ready.map((r) => ({
+        id: r.a.id,
+        kind: "achievement" as const,
+        icon: r.a.icon,
+        title: r.a.title,
+        gold: r.a.rewardGold,
+        xp: r.a.rewardXp,
+      })),
+    );
     const gold = ready.reduce((s, r) => s + r.a.rewardGold, 0);
     const xp = ready.reduce((s, r) => s + r.a.rewardXp, 0);
     onReward(gold, xp, `🏅 Osiągnięcia statystyk (${ready.length})`);
