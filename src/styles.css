@@ -35,8 +35,8 @@
   --color-rare: var(--rare);
   --color-epic: var(--epic);
   --color-duck: var(--duck);
-  --font-display: "Space Grotesk", ui-sans-serif, system-ui, sans-serif;
-  --font-sans: "DM Sans", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Lilita One", ui-sans-serif, system-ui, sans-serif;
+  --font-sans: "Outfit", ui-sans-serif, system-ui, sans-serif;
 }
 
 :root {
@@ -96,14 +96,14 @@
     background: var(--gradient-swamp);
     background-attachment: fixed;
     color: var(--color-foreground);
-    font-family: "DM Sans", ui-sans-serif, system-ui, -apple-system, sans-serif;
+    font-family: "Outfit", ui-sans-serif, system-ui, -apple-system, sans-serif;
     -webkit-font-smoothing: antialiased;
     -moz-osx-font-smoothing: grayscale;
     text-rendering: optimizeLegibility;
   }
   h1, h2, h3, .font-display {
     font-family: var(--font-display);
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
     font-weight: 700;
   }
   /* Improve readability on mobile */

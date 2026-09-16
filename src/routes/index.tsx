@@ -240,13 +240,17 @@ function KaczygangPage() {
   }, [clickDmg, state.lastDrop]);
 
   return (
-    <main id="main-content" className="min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto pb-36 sm:pb-0">
+    <main id="main-content" className="game-shell min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto pb-36 sm:pb-0">
       {/* Header */}
       <header className="glass-header mb-3">
         <div className="flex items-center justify-between gap-3">
-          <h1 className="text-xl sm:text-2xl lg:text-3xl font-display brand-mark">
-            🦆 KACZYGANG
-          </h1>
+          <div className="gang-identity">
+            <span className="gang-avatar" aria-hidden>🦆</span>
+            <div>
+              <h1 className="text-xl sm:text-2xl lg:text-3xl font-display brand-mark">KACZYGANG</h1>
+              <span className="gang-subtitle">{zone.name}</span>
+            </div>
+          </div>
           <div className="flex items-center gap-2">
             <span className="level-chip text-xs sm:text-sm" aria-label={`Poziom ${state.level}`}>
               <span className="opacity-70">LVL</span>
@@ -273,13 +277,20 @@ function KaczygangPage() {
       </header>
 
       {/* Arena */}
-      <Card className="relative overflow-hidden p-4 mb-3 bg-card/80 backdrop-blur panel-frame">
+      <Card className="arena-diorama relative overflow-hidden p-4 mb-3 bg-card/80 backdrop-blur panel-frame">
         <div
-          className="absolute inset-0 pointer-events-none opacity-35 bg-cover bg-center"
+          className="arena-diorama-bg absolute inset-0 pointer-events-none bg-cover bg-center"
           style={{ backgroundImage: `url(${arenaBg})` }}
           aria-hidden
         />
-        <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-background/40 via-background/10 to-background/80" aria-hidden />
+        <div className="arena-diorama-depth" aria-hidden>
+          <span className="arena-reed arena-reed-left" />
+          <span className="arena-reed arena-reed-right" />
+          <span className="arena-water" />
+          <span className="arena-light arena-light-a" />
+          <span className="arena-light arena-light-b" />
+        </div>
+        <div className="arena-diorama-shade absolute inset-0 pointer-events-none" aria-hidden />
         <div className="relative">
 
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 gap-2">
@@ -293,7 +304,7 @@ function KaczygangPage() {
           </div>
         </div>
 
-        <div className="relative flex flex-col items-center py-6 select-none">
+        <div className="arena-stage relative flex flex-col items-center py-6 select-none">
           {floats.map(f => (
             <div
               key={f.id}
@@ -309,7 +320,7 @@ function KaczygangPage() {
               key={popKey}
               onClick={handleClick}
               aria-label={`Atakuj ${currentMob.name}`}
-              className={`relative text-6xl sm:text-8xl mb-3 transition-transform active:scale-95 cursor-pointer animate-pop ${isBoss ? "boss-aura" : ""} ${shake ? "animate-shake" : ""}`}
+              className={`mob-target relative text-6xl sm:text-8xl mb-3 transition-transform active:scale-95 cursor-pointer animate-pop ${isBoss ? "boss-aura" : ""} ${shake ? "animate-shake" : ""}`}
             >
               {currentMob.emoji}
             </button>
@@ -354,7 +365,7 @@ function KaczygangPage() {
         </div>
 
         <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
-        <div className="grid grid-cols-2 sm:grid-cols-[1fr_auto] gap-2 lefty-swap">
+        <div className="combat-actions grid grid-cols-2 sm:grid-cols-[1fr_auto] gap-2 lefty-swap">
           <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="btn-attack w-full font-display text-lg tracking-wider">
             ⚔️ ATAKUJ ({clickDmg} dmg)
           </Button>
