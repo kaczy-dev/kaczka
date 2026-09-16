@@ -32,6 +32,7 @@ import { useSessionTracker } from "@/hooks/useSessionTracker";
 import { trackEvent } from "@/game/events";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
+import arenaBg from "@/assets/arena-gold.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -272,7 +273,15 @@ function KaczygangPage() {
       </header>
 
       {/* Arena */}
-      <Card className="relative overflow-hidden p-4 mb-3 bg-card/80 backdrop-blur border-moss/40">
+      <Card className="relative overflow-hidden p-4 mb-3 bg-card/80 backdrop-blur panel-frame">
+        <div
+          className="absolute inset-0 pointer-events-none opacity-35 bg-cover bg-center"
+          style={{ backgroundImage: `url(${arenaBg})` }}
+          aria-hidden
+        />
+        <div className="absolute inset-0 pointer-events-none bg-gradient-to-b from-background/40 via-background/10 to-background/80" aria-hidden />
+        <div className="relative">
+
         <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 gap-2">
           <ZonePicker state={state} dispatch={dispatch} />
           <div className="text-right text-xs text-muted-foreground">
@@ -353,7 +362,9 @@ function KaczygangPage() {
             <Link to="/battle">🏟️ ARENA</Link>
           </Button>
         </div>
+        </div>
       </Card>
+
 
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="w-full">
