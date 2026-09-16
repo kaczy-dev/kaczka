@@ -32,6 +32,7 @@ import { useSessionTracker } from "@/hooks/useSessionTracker";
 import { trackEvent } from "@/game/events";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
+import arenaBg from "@/assets/arena-gold.jpg";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -361,7 +362,9 @@ function KaczygangPage() {
             <Link to="/battle">🏟️ ARENA</Link>
           </Button>
         </div>
+        </div>
       </Card>
+
 
       {/* Tabs */}
       <Tabs value={tab} onValueChange={setTab} className="w-full">
