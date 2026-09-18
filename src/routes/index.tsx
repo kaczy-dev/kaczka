@@ -301,15 +301,22 @@ function KaczygangPage() {
         <div className="arena-diorama-shade absolute inset-0 pointer-events-none" aria-hidden />
         <div className="relative">
 
-        <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between mb-2 gap-2">
-          <ZonePicker state={state} dispatch={dispatch} />
-          <div className="text-right text-xs text-muted-foreground">
-            <div>Mob {state.mobIndex + 1}/{MOBS_PER_BOSS}</div>
-            <div>Auto DPS: <span className="text-primary font-bold">{dps}</span></div>
-            <div title={`${(critChance * 100).toFixed(1)}% szans · ×${critMult.toFixed(2)} mnożnik`}>
-              Kryt: <span className="text-gold font-bold">{Math.round(critChance * 100)}%</span> ×{critMult.toFixed(1)}
-            </div>
+        <div className="arena-command-bar">
+          <div className="arena-location">
+            <span className="arena-kicker">Terytorium gangu</span>
+            <ZonePicker state={state} dispatch={dispatch} />
           </div>
+          <div className="combat-readout" aria-label="Parametry walki">
+            <span><small>CEL</small><b>{state.mobIndex + 1}/{MOBS_PER_BOSS}</b></span>
+            <span><small>DPS</small><b>{dps}</b></span>
+            <span title={`${(critChance * 100).toFixed(1)}% szans · ×${critMult.toFixed(2)} mnożnik`}><small>KRYT</small><b>{Math.round(critChance * 100)}%</b></span>
+          </div>
+        </div>
+
+        <div className="encounter-track" aria-label={`Postęp w strefie: przeciwnik ${state.mobIndex + 1} z ${MOBS_PER_BOSS}`}>
+          {Array.from({ length: MOBS_PER_BOSS }, (_, i) => (
+            <span key={i} className={`${i < state.mobIndex ? "is-cleared" : ""} ${i === state.mobIndex ? "is-current" : ""} ${i === MOBS_PER_BOSS - 1 ? "is-boss" : ""}`} />
+          ))}
         </div>
 
         <div className="arena-stage relative flex flex-col items-center py-6 select-none">
@@ -322,8 +329,10 @@ function KaczygangPage() {
               {f.crit && "💥 "}-{f.value}{f.crit && "!"}
             </div>
           ))}
-          <div className="mob-stage relative">
+          <div className={`mob-stage relative ${shake ? "is-hit" : ""}`}>
             <div className={`mob-aura ${isBoss ? "mob-aura-boss" : ""}`} aria-hidden />
+            <span className="impact-ring impact-ring-a" aria-hidden />
+            <span className="impact-ring impact-ring-b" aria-hidden />
             <button
               key={popKey}
               onClick={handleClick}
@@ -334,7 +343,8 @@ function KaczygangPage() {
             </button>
             <div className="mob-floor" aria-hidden />
           </div>
-          <div className={`font-display text-xl ${isBoss ? "text-destructive" : "text-foreground"}`}>
+          <div className="mob-eyebrow">{isBoss ? "BOSS STREFY" : "CEL BIEŻĄCY"}</div>
+          <div className={`mob-name font-display text-xl ${isBoss ? "text-destructive" : "text-foreground"}`}>
             {isBoss && "👑 "}{currentMob.name}
           </div>
           {state.mobAffix && <MobAffixChip affix={state.mobAffix} className="mt-1" />}
