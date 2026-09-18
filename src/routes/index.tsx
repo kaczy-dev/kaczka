@@ -33,6 +33,7 @@ import { trackEvent } from "@/game/events";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
 import arenaBg from "@/assets/arena-gold.jpg";
+import gangLeader from "@/assets/duck-gang-leader.png";
 
 export const Route = createFileRoute("/")({
   head: () => ({
@@ -290,6 +291,7 @@ function KaczygangPage() {
           aria-hidden
         />
         <div className="arena-diorama-depth" aria-hidden>
+          <img className="gang-leader-art" src={gangLeader} width={1024} height={1024} alt="" />
           <span className="arena-reed arena-reed-left" />
           <span className="arena-reed arena-reed-right" />
           <span className="arena-water" />

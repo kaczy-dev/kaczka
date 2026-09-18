@@ -1542,6 +1542,19 @@ html.high-contrast [data-slot="card"] {
 .arena-reed::after { right: 20px; height: 82%; transform: rotate(22deg); }
 .arena-reed-left { left: -20px; }
 .arena-reed-right { right: -18px; transform: scaleX(-1); }
+.gang-leader-art {
+  position: absolute;
+  left: -50px;
+  bottom: -20px;
+  width: 220px;
+  height: 220px;
+  object-fit: contain;
+  object-position: bottom left;
+  opacity: 0.92;
+  filter: drop-shadow(12px 12px 12px color-mix(in oklab, var(--background) 72%, transparent));
+  transform: translateZ(12px) rotate(2deg);
+  animation: gang-leader-idle 4.8s ease-in-out infinite;
+}
 .arena-light { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 8px var(--primary), 0 0 20px color-mix(in oklab, var(--primary) 58%, transparent); animation: arena-light-drift 4s ease-in-out infinite; }
 .arena-light-a { left: 18%; top: 42%; }
 .arena-light-b { right: 16%; top: 56%; animation-delay: -2.1s; }
@@ -1578,10 +1591,11 @@ html.high-contrast [data-slot="card"] {
 @keyframes water-ring { 0%, 100% { opacity: 0.28; transform: rotateX(67deg) scale(0.86); } 50% { opacity: 0.68; transform: rotateX(67deg) scale(1.08); } }
 @keyframes arena-light-drift { 0%, 100% { transform: translate(0, 4px) scale(0.7); opacity: 0.28; } 50% { transform: translate(10px, -12px) scale(1.15); opacity: 1; } }
 @keyframes attack-sheen { 0%, 55% { left: -35%; opacity: 0; } 65% { opacity: 0.8; } 86%, 100% { left: 125%; opacity: 0; } }
+@keyframes gang-leader-idle { 0%, 100% { transform: translateY(2px) rotate(2deg); } 50% { transform: translateY(-3px) rotate(1deg); } }
 
 html.high-contrast .gang-avatar, html.high-contrast .arena-diorama { background: var(--card) !important; box-shadow: none !important; }
 html.high-contrast .arena-diorama-depth, html.high-contrast .arena-diorama::before { display: none; }
-html.reduce-motion .arena-diorama-bg, html.reduce-motion .arena-water, html.reduce-motion .arena-light, html.reduce-motion .btn-attack::after { animation: none; }
+html.reduce-motion .arena-diorama-bg, html.reduce-motion .arena-water, html.reduce-motion .arena-light, html.reduce-motion .btn-attack::after, html.reduce-motion .gang-leader-art { animation: none; }
 
 /* --- Achievement card polish --- */
 .ach-row {
@@ -1622,6 +1636,7 @@ html.reduce-motion .arena-diorama-bg, html.reduce-motion .arena-water, html.redu
   .arena-diorama { min-height: 450px; padding: 10px !important; }
   .arena-stage { min-height: 225px; padding-block: 14px !important; }
   .mob-target { min-width: 96px; min-height: 96px; }
+  .gang-leader-art { left: -62px; bottom: -12px; width: 190px; height: 190px; opacity: 0.78; }
 
   /* Tabs: smaller text but still 44px tappable */
   [role="tablist"] {
@@ -1703,7 +1718,7 @@ html.reduce-motion .arena-diorama-bg, html.reduce-motion .arena-water, html.redu
   justify-content: center;
   gap: 2px;
   padding: 4px 2px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: transparent;
   border: none;
   color: oklch(0.75 0.04 62);
@@ -1741,7 +1756,7 @@ html.reduce-motion .arena-diorama-bg, html.reduce-motion .arena-water, html.redu
 }
 
 .mobile-nav-label {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.2;
@@ -1820,7 +1835,7 @@ html.reduce-motion .arena-diorama-bg, html.reduce-motion .arena-water, html.redu
   justify-content: center;
   gap: 2px;
   padding: 6px 4px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: oklch(0.30 0.04 62 / 0.55);
   border: 1px solid oklch(0.45 0.06 62 / 0.4);
   color: oklch(0.92 0.04 62);
@@ -1854,7 +1869,7 @@ html.reduce-motion .arena-diorama-bg, html.reduce-motion .arena-water, html.redu
   line-height: 1;
 }
 .mobile-quick-label {
-  font-size: 10px;
+  font-size: 9px;
   line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
