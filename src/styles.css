@@ -1559,6 +1559,59 @@ html.high-contrast [data-slot="card"] {
 .arena-light-a { left: 18%; top: 42%; }
 .arena-light-b { right: 16%; top: 56%; animation-delay: -2.1s; }
 
+.arena-command-bar {
+  position: relative;
+  z-index: 6;
+  display: flex;
+  align-items: end;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 4px;
+  padding: 9px 10px;
+  border: 1px solid color-mix(in oklab, var(--primary) 18%, var(--border));
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--background) 72%, transparent);
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 7%, transparent);
+  backdrop-filter: blur(10px);
+}
+.arena-location { display: grid; gap: 4px; min-width: 0; }
+.arena-kicker, .mob-eyebrow {
+  color: color-mix(in oklab, var(--primary) 76%, var(--muted-foreground));
+  font-size: 9px;
+  font-weight: 800;
+  line-height: 1;
+  text-transform: uppercase;
+  letter-spacing: 0.12em;
+}
+.combat-readout { display: flex; align-items: stretch; gap: 4px; }
+.combat-readout > span {
+  display: grid;
+  min-width: 48px;
+  padding: 4px 7px;
+  border-left: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
+  text-align: right;
+}
+.combat-readout small { color: var(--muted-foreground); font-size: 8px; font-weight: 800; line-height: 1; }
+.combat-readout b { color: var(--foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
+.encounter-track {
+  position: relative;
+  z-index: 6;
+  display: grid;
+  grid-template-columns: repeat(10, 1fr);
+  gap: 4px;
+  margin: 8px 10px 0;
+}
+.encounter-track span {
+  height: 3px;
+  border-radius: 999px;
+  background: color-mix(in oklab, var(--muted) 86%, transparent);
+  box-shadow: inset 0 1px 1px color-mix(in oklab, var(--background) 70%, transparent);
+}
+.encounter-track .is-cleared { background: var(--accent); }
+.encounter-track .is-current { background: var(--primary); box-shadow: 0 0 9px color-mix(in oklab, var(--primary) 68%, transparent); }
+.encounter-track .is-boss { background: color-mix(in oklab, var(--destructive) 58%, var(--muted)); }
+.encounter-track .is-boss.is-current { background: var(--destructive); }
+
 .arena-stage { min-height: 245px; justify-content: center; }
 .mob-stage { transform-style: preserve-3d; }
 .mob-target {
@@ -1573,6 +1626,22 @@ html.high-contrast [data-slot="card"] {
 .mob-target:hover { transform: translateZ(36px) translateY(-3px) rotate(-2deg) scale(1.04); }
 .mob-target:active { transform: translateZ(12px) translateY(6px) scale(0.91); filter: drop-shadow(0 2px 2px color-mix(in oklab, var(--background) 80%, transparent)); }
 .mob-floor { transform: translateX(-50%) rotateX(58deg) !important; height: 36px; width: 178px; border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent); }
+.mob-eyebrow { margin-top: 8px; }
+.mob-name { margin-top: 3px; text-shadow: 0 2px 14px color-mix(in oklab, var(--background) 85%, transparent); }
+.impact-ring {
+  position: absolute;
+  left: 50%;
+  top: 48%;
+  width: 80px;
+  height: 80px;
+  border: 2px solid var(--primary);
+  border-radius: 50%;
+  opacity: 0;
+  pointer-events: none;
+  transform: translate(-50%, -50%) scale(0.4) rotateX(62deg);
+}
+.mob-stage.is-hit .impact-ring-a { animation: impact-ring 380ms ease-out forwards; }
+.mob-stage.is-hit .impact-ring-b { animation: impact-ring 430ms 55ms ease-out forwards; }
 
 .combat-actions { position: relative; margin-top: 2px; }
 .combat-actions::before {
@@ -1592,10 +1661,12 @@ html.high-contrast [data-slot="card"] {
 @keyframes arena-light-drift { 0%, 100% { transform: translate(0, 4px) scale(0.7); opacity: 0.28; } 50% { transform: translate(10px, -12px) scale(1.15); opacity: 1; } }
 @keyframes attack-sheen { 0%, 55% { left: -35%; opacity: 0; } 65% { opacity: 0.8; } 86%, 100% { left: 125%; opacity: 0; } }
 @keyframes gang-leader-idle { 0%, 100% { transform: translateY(2px) rotate(2deg); } 50% { transform: translateY(-3px) rotate(1deg); } }
+@keyframes impact-ring { 0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.35) rotateX(62deg); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.25) rotateX(62deg); } }
 
 html.high-contrast .gang-avatar, html.high-contrast .arena-diorama { background: var(--card) !important; box-shadow: none !important; }
 html.high-contrast .arena-diorama-depth, html.high-contrast .arena-diorama::before { display: none; }
 html.reduce-motion .arena-diorama-bg, html.reduce-motion .arena-water, html.reduce-motion .arena-light, html.reduce-motion .btn-attack::after, html.reduce-motion .gang-leader-art { animation: none; }
+html.reduce-motion .impact-ring { display: none; }
 
 /* --- Achievement card polish --- */
 .ach-row {
@@ -1633,9 +1704,15 @@ html.reduce-motion .arena-diorama-bg, html.reduce-motion .arena-water, html.redu
   .glass-header { border-bottom-color: color-mix(in oklab, var(--primary) 28%, transparent); }
   .gang-avatar { width: 36px; height: 36px; flex-basis: 36px; font-size: 20px; }
   .brand-mark { line-height: 0.95; }
-  .arena-diorama { min-height: 450px; padding: 10px !important; }
-  .arena-stage { min-height: 225px; padding-block: 14px !important; }
-  .mob-target { min-width: 96px; min-height: 96px; }
+  .arena-diorama { min-height: 470px; padding: 8px !important; }
+  .arena-command-bar { align-items: center; padding: 7px 8px; gap: 6px; }
+  .arena-kicker { display: none; }
+  .combat-readout > span { min-width: 40px; padding: 3px 5px; }
+  .combat-readout small { font-size: 7px; }
+  .combat-readout b { font-size: 11px; }
+  .encounter-track { margin-inline: 5px; }
+  .arena-stage { min-height: 238px; padding-block: 16px 12px !important; }
+  .mob-target { min-width: 112px; min-height: 112px; font-size: 5.5rem !important; }
   .gang-leader-art { left: -62px; bottom: -12px; width: 190px; height: 190px; opacity: 0.78; }
 
   /* Tabs: smaller text but still 44px tappable */
