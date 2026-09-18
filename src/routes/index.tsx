@@ -39,6 +39,12 @@ export const Route = createFileRoute("/")({
     meta: [
       { title: "Kaczygang — Idle RPG kaczek" },
       { name: "description", content: "Klikaj kacze moby, zdobywaj poziomy i ulepszaj ekwipunek w bagiennej grze idle RPG Kaczygang." },
+      { property: "og:title", content: "Kaczygang — Idle RPG kaczek" },
+      { property: "og:description", content: "Klikaj kacze moby, zdobywaj poziomy i ulepszaj ekwipunek w bagiennej grze idle RPG Kaczygang." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: "Kaczygang — Idle RPG kaczek" },
+      { name: "twitter:description", content: "Klikaj kacze moby, zdobywaj poziomy i ulepszaj ekwipunek w bagiennej grze idle RPG Kaczygang." },
     ],
   }),
   component: KaczygangPage,
