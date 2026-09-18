@@ -33,12 +33,19 @@ import { trackEvent } from "@/game/events";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
 import arenaBg from "@/assets/arena-gold.jpg";
+import gangLeader from "@/assets/duck-gang-leader.png";
 
 export const Route = createFileRoute("/")({
   head: () => ({
     meta: [
       { title: "Kaczygang — Idle RPG kaczek" },
       { name: "description", content: "Klikaj kacze moby, zdobywaj poziomy i ulepszaj ekwipunek w bagiennej grze idle RPG Kaczygang." },
+      { property: "og:title", content: "Kaczygang — Idle RPG kaczek" },
+      { property: "og:description", content: "Klikaj kacze moby, zdobywaj poziomy i ulepszaj ekwipunek w bagiennej grze idle RPG Kaczygang." },
+      { property: "og:type", content: "website" },
+      { name: "twitter:card", content: "summary" },
+      { name: "twitter:title", content: "Kaczygang — Idle RPG kaczek" },
+      { name: "twitter:description", content: "Klikaj kacze moby, zdobywaj poziomy i ulepszaj ekwipunek w bagiennej grze idle RPG Kaczygang." },
     ],
   }),
   component: KaczygangPage,
@@ -284,6 +291,7 @@ function KaczygangPage() {
           aria-hidden
         />
         <div className="arena-diorama-depth" aria-hidden>
+          <img className="gang-leader-art" src={gangLeader} width={1024} height={1024} alt="" />
           <span className="arena-reed arena-reed-left" />
           <span className="arena-reed arena-reed-right" />
           <span className="arena-water" />

@@ -6,7 +6,13 @@ import { useMemo } from "react";
  */
 export function SwampAtmosphere() {
   const fireflies = useMemo(() => {
-    const rand = (min: number, max: number) => Math.random() * (max - min) + min;
+    // Seeded values keep server and browser markup identical during hydration.
+    let seed = 0x6b61637a;
+    const random = () => {
+      seed = (seed * 1664525 + 1013904223) >>> 0;
+      return seed / 4294967296;
+    };
+    const rand = (min: number, max: number) => random() * (max - min) + min;
     return Array.from({ length: 22 }, (_, i) => ({
       id: i,
       left: rand(0, 100),
@@ -14,8 +20,8 @@ export function SwampAtmosphere() {
       size: rand(2, 4.5),
       delay: rand(0, 8),
       duration: rand(7, 14),
-      drift: rand(20, 60) * (Math.random() > 0.5 ? 1 : -1),
-      hue: Math.random() > 0.8 ? "duck" : "primary",
+      drift: rand(20, 60) * (random() > 0.5 ? 1 : -1),
+      hue: random() > 0.8 ? "duck" : "primary",
     }));
   }, []);
 

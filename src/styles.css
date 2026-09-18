@@ -1459,6 +1459,144 @@ html.high-contrast [data-slot="card"] {
 }
 .btn-attack:active { transform: translateY(1px) scale(0.99); }
 
+/* ============================================================
+   VIBRANT URBAN GANG — layered 2.5D combat direction
+   ============================================================ */
+.game-shell { perspective: 1200px; }
+
+.gang-identity {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  gap: 9px;
+}
+.gang-avatar {
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  flex: 0 0 40px;
+  border: 1px solid color-mix(in oklab, var(--primary) 64%, var(--border));
+  border-radius: 50%;
+  background: linear-gradient(145deg, color-mix(in oklab, var(--primary) 28%, var(--card)), var(--card));
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 18%, transparent), 0 5px 15px color-mix(in oklab, var(--background) 70%, transparent);
+  font-size: 22px;
+  transform: rotate(-6deg);
+}
+.gang-subtitle {
+  display: block;
+  margin-top: -2px;
+  overflow: hidden;
+  color: var(--muted-foreground);
+  font-size: 9px;
+  font-weight: 800;
+  text-overflow: ellipsis;
+  text-transform: uppercase;
+  white-space: nowrap;
+  letter-spacing: 0.12em;
+}
+
+.arena-diorama {
+  isolation: isolate;
+  min-height: 430px;
+  transform-origin: 50% 100%;
+  box-shadow: inset 0 1px 0 color-mix(in oklab, var(--foreground) 8%, transparent), 0 20px 45px color-mix(in oklab, var(--background) 78%, transparent) !important;
+}
+.arena-diorama::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  pointer-events: none;
+  background-image: linear-gradient(90deg, color-mix(in oklab, var(--primary) 8%, transparent) 1px, transparent 1px), linear-gradient(color-mix(in oklab, var(--primary) 6%, transparent) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(to bottom, transparent, black 38%, transparent 90%);
+  opacity: 0.45;
+}
+.arena-diorama-bg {
+  z-index: 0;
+  opacity: 0.66;
+  transform: scale(1.08);
+  animation: arena-camera 12s ease-in-out infinite alternate;
+  will-change: transform;
+}
+.arena-diorama-shade {
+  z-index: 2;
+  background: linear-gradient(to bottom, color-mix(in oklab, var(--background) 62%, transparent), color-mix(in oklab, var(--background) 6%, transparent) 38%, color-mix(in oklab, var(--background) 88%, transparent));
+}
+.arena-diorama > .relative { z-index: 4; }
+.arena-diorama-depth { position: absolute; inset: 0; z-index: 3; pointer-events: none; overflow: hidden; }
+.arena-water {
+  position: absolute;
+  left: 8%; right: 8%; bottom: 22%;
+  height: 42px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in oklab, var(--primary) 28%, transparent);
+  background: radial-gradient(ellipse, color-mix(in oklab, var(--primary) 18%, transparent), transparent 68%);
+  transform: rotateX(67deg);
+  animation: water-ring 3.4s ease-in-out infinite;
+}
+.arena-reed { position: absolute; bottom: -8px; width: 92px; height: 170px; opacity: 0.72; filter: blur(0.4px); }
+.arena-reed::before, .arena-reed::after { content: ""; position: absolute; bottom: 0; width: 8px; height: 100%; border-radius: 100% 0; border-left: 3px solid color-mix(in oklab, var(--accent) 65%, var(--background)); transform-origin: bottom; }
+.arena-reed::before { left: 22px; transform: rotate(-18deg); }
+.arena-reed::after { right: 20px; height: 82%; transform: rotate(22deg); }
+.arena-reed-left { left: -20px; }
+.arena-reed-right { right: -18px; transform: scaleX(-1); }
+.gang-leader-art {
+  position: absolute;
+  left: -50px;
+  bottom: -20px;
+  width: 220px;
+  height: 220px;
+  object-fit: contain;
+  object-position: bottom left;
+  opacity: 0.92;
+  filter: drop-shadow(12px 12px 12px color-mix(in oklab, var(--background) 72%, transparent));
+  transform: translateZ(12px) rotate(2deg);
+  animation: gang-leader-idle 4.8s ease-in-out infinite;
+}
+.arena-light { position: absolute; width: 5px; height: 5px; border-radius: 50%; background: var(--primary); box-shadow: 0 0 8px var(--primary), 0 0 20px color-mix(in oklab, var(--primary) 58%, transparent); animation: arena-light-drift 4s ease-in-out infinite; }
+.arena-light-a { left: 18%; top: 42%; }
+.arena-light-b { right: 16%; top: 56%; animation-delay: -2.1s; }
+
+.arena-stage { min-height: 245px; justify-content: center; }
+.mob-stage { transform-style: preserve-3d; }
+.mob-target {
+  min-width: 110px;
+  min-height: 110px;
+  border: 0;
+  background: transparent;
+  filter: drop-shadow(0 10px 8px color-mix(in oklab, var(--background) 76%, transparent));
+  transform: translateZ(28px);
+  will-change: transform, filter;
+}
+.mob-target:hover { transform: translateZ(36px) translateY(-3px) rotate(-2deg) scale(1.04); }
+.mob-target:active { transform: translateZ(12px) translateY(6px) scale(0.91); filter: drop-shadow(0 2px 2px color-mix(in oklab, var(--background) 80%, transparent)); }
+.mob-floor { transform: translateX(-50%) rotateX(58deg) !important; height: 36px; width: 178px; border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent); }
+
+.combat-actions { position: relative; margin-top: 2px; }
+.combat-actions::before {
+  content: "";
+  position: absolute;
+  inset: -6px;
+  z-index: -1;
+  border-radius: 8px;
+  background: color-mix(in oklab, var(--background) 35%, transparent);
+  backdrop-filter: blur(7px);
+}
+.btn-attack { min-height: 48px; position: relative; overflow: hidden; text-transform: uppercase; letter-spacing: 0.06em !important; }
+.btn-attack::after { content: ""; position: absolute; inset: -50% auto -50% -35%; width: 22%; transform: rotate(18deg); background: color-mix(in oklab, var(--primary-foreground) 28%, transparent); filter: blur(4px); animation: attack-sheen 3.2s ease-in-out infinite; }
+
+@keyframes arena-camera { from { transform: scale(1.08) translate3d(-0.8%, 0, 0); } to { transform: scale(1.13) translate3d(0.8%, -1%, 0); } }
+@keyframes water-ring { 0%, 100% { opacity: 0.28; transform: rotateX(67deg) scale(0.86); } 50% { opacity: 0.68; transform: rotateX(67deg) scale(1.08); } }
+@keyframes arena-light-drift { 0%, 100% { transform: translate(0, 4px) scale(0.7); opacity: 0.28; } 50% { transform: translate(10px, -12px) scale(1.15); opacity: 1; } }
+@keyframes attack-sheen { 0%, 55% { left: -35%; opacity: 0; } 65% { opacity: 0.8; } 86%, 100% { left: 125%; opacity: 0; } }
+@keyframes gang-leader-idle { 0%, 100% { transform: translateY(2px) rotate(2deg); } 50% { transform: translateY(-3px) rotate(1deg); } }
+
+html.high-contrast .gang-avatar, html.high-contrast .arena-diorama { background: var(--card) !important; box-shadow: none !important; }
+html.high-contrast .arena-diorama-depth, html.high-contrast .arena-diorama::before { display: none; }
+html.reduce-motion .arena-diorama-bg, html.reduce-motion .arena-water, html.reduce-motion .arena-light, html.reduce-motion .btn-attack::after, html.reduce-motion .gang-leader-art { animation: none; }
+
 /* --- Achievement card polish --- */
 .ach-row {
   position: relative;
@@ -1492,6 +1630,13 @@ html.high-contrast [data-slot="card"] {
     margin: -12px -8px 8px;
     padding: 10px 8px;
   }
+  .glass-header { border-bottom-color: color-mix(in oklab, var(--primary) 28%, transparent); }
+  .gang-avatar { width: 36px; height: 36px; flex-basis: 36px; font-size: 20px; }
+  .brand-mark { line-height: 0.95; }
+  .arena-diorama { min-height: 450px; padding: 10px !important; }
+  .arena-stage { min-height: 225px; padding-block: 14px !important; }
+  .mob-target { min-width: 96px; min-height: 96px; }
+  .gang-leader-art { left: -62px; bottom: -12px; width: 190px; height: 190px; opacity: 0.78; }
 
   /* Tabs: smaller text but still 44px tappable */
   [role="tablist"] {
@@ -1503,7 +1648,7 @@ html.high-contrast [data-slot="card"] {
     padding: 8px 4px !important;
     font-size: 11px !important;
     min-height: 36px;
-    letter-spacing: -0.01em;
+    letter-spacing: 0;
   }
 
   /* Tier / shop rows: ensure left stripe visible */
@@ -1524,6 +1669,12 @@ html.high-contrast [data-slot="card"] {
     padding-left: 8px !important;
     padding-right: 8px !important;
   }
+  .skill-bar { gap: 5px !important; }
+  .skill-btn { grid-template-columns: 1fr auto; gap: 3px; min-height: 54px; padding: 6px; text-align: center; }
+  .skill-icon { grid-row: 1 / 3; font-size: 18px; }
+  .skill-name { font-size: 11px; }
+  .skill-sub { font-size: 9px; }
+  .skill-hotkey { display: none; }
 
   /* Zone select full-width on phones */
   header select,
@@ -1567,7 +1718,7 @@ html.high-contrast [data-slot="card"] {
   justify-content: center;
   gap: 2px;
   padding: 4px 2px;
-  border-radius: 12px;
+  border-radius: 6px;
   background: transparent;
   border: none;
   color: oklch(0.75 0.04 62);
@@ -1605,7 +1756,7 @@ html.high-contrast [data-slot="card"] {
 }
 
 .mobile-nav-label {
-  font-size: 10px;
+  font-size: 9px;
   font-weight: 600;
   letter-spacing: 0.02em;
   line-height: 1.2;
@@ -1684,7 +1835,7 @@ html.high-contrast [data-slot="card"] {
   justify-content: center;
   gap: 2px;
   padding: 6px 4px;
-  border-radius: 10px;
+  border-radius: 6px;
   background: oklch(0.30 0.04 62 / 0.55);
   border: 1px solid oklch(0.45 0.06 62 / 0.4);
   color: oklch(0.92 0.04 62);
@@ -1718,7 +1869,7 @@ html.high-contrast [data-slot="card"] {
   line-height: 1;
 }
 .mobile-quick-label {
-  font-size: 10px;
+  font-size: 9px;
   line-height: 1.1;
   white-space: nowrap;
   overflow: hidden;
