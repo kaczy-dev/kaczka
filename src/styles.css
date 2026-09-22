@@ -1642,6 +1642,31 @@ html.high-contrast [data-slot="card"] {
 }
 .mob-stage.is-hit .impact-ring-a { animation: impact-ring 380ms ease-out forwards; }
 .mob-stage.is-hit .impact-ring-b { animation: impact-ring 430ms 55ms ease-out forwards; }
+.gang-leader-art.is-attacking { animation: duck-hero-attack 460ms cubic-bezier(.2,.85,.28,1) both; }
+.attack-slash {
+  position: absolute;
+  z-index: 8;
+  left: 12%;
+  top: 33%;
+  width: 118px;
+  height: 28px;
+  border-top: 4px solid var(--primary);
+  border-radius: 50%;
+  filter: drop-shadow(0 0 7px var(--primary));
+  transform: rotate(-18deg);
+  animation: arena-slash 320ms ease-out both;
+  pointer-events: none;
+}
+.enemy-death-fx { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; pointer-events: none; }
+.enemy-death-emoji { font-size: 5.5rem; filter: drop-shadow(0 0 14px var(--primary)); animation: enemy-defeat 600ms cubic-bezier(.2,.8,.25,1) both; }
+.enemy-death-fx.is-boss .enemy-death-emoji { font-size: 6.5rem; filter: drop-shadow(0 0 18px var(--destructive)); }
+.enemy-death-sparks, .enemy-death-sparks::before, .enemy-death-sparks::after {
+  position: absolute; content: ""; width: 5px; height: 5px; border-radius: 50%; background: var(--primary);
+  box-shadow: -38px -22px 0 var(--primary), 42px -30px 0 var(--gold), -48px 24px 0 var(--accent), 46px 28px 0 var(--primary);
+  animation: defeat-sparks 580ms ease-out both;
+}
+.enemy-death-sparks::before { transform: rotate(45deg) scale(.75); }
+.enemy-death-sparks::after { transform: rotate(90deg) scale(.55); }
 
 .combat-actions { position: relative; margin-top: 2px; }
 .combat-actions::before {
@@ -1662,11 +1687,31 @@ html.high-contrast [data-slot="card"] {
 @keyframes attack-sheen { 0%, 55% { left: -35%; opacity: 0; } 65% { opacity: 0.8; } 86%, 100% { left: 125%; opacity: 0; } }
 @keyframes gang-leader-idle { 0%, 100% { transform: translateY(2px) rotate(2deg); } 50% { transform: translateY(-3px) rotate(1deg); } }
 @keyframes impact-ring { 0% { opacity: 0.95; transform: translate(-50%, -50%) scale(0.35) rotateX(62deg); } 100% { opacity: 0; transform: translate(-50%, -50%) scale(2.25) rotateX(62deg); } }
+@keyframes duck-hero-attack { 0% { transform: translateY(2px) rotate(2deg) scale(1); } 28% { transform: translate(18px,-18px) rotate(-6deg) scale(1.06); } 58% { transform: translate(88px,-28px) rotate(8deg) scale(1.12); filter: drop-shadow(0 0 20px var(--primary)); } 100% { transform: translateY(2px) rotate(2deg) scale(1); } }
+@keyframes arena-slash { 0% { opacity: 0; transform: translateX(-50px) rotate(-18deg) scaleX(.25); } 35% { opacity: 1; } 100% { opacity: 0; transform: translateX(65px) rotate(-18deg) scaleX(1.45); } }
+@keyframes enemy-defeat { 0% { opacity: 1; transform: translateY(0) rotate(0) scale(1); } 30% { transform: translate(18px,-16px) rotate(10deg) scale(1.18); } 100% { opacity: 0; transform: translate(54px,50px) rotate(46deg) scale(.35); filter: blur(3px); } }
+@keyframes defeat-sparks { 0% { opacity: 1; transform: scale(.3); } 100% { opacity: 0; transform: scale(2.4) rotate(35deg); } }
 
 html.high-contrast .gang-avatar, html.high-contrast .arena-diorama { background: var(--card) !important; box-shadow: none !important; }
 html.high-contrast .arena-diorama-depth, html.high-contrast .arena-diorama::before { display: none; }
 html.reduce-motion .arena-diorama-bg, html.reduce-motion .arena-water, html.reduce-motion .arena-light, html.reduce-motion .btn-attack::after, html.reduce-motion .gang-leader-art { animation: none; }
-html.reduce-motion .impact-ring { display: none; }
+html.reduce-motion .impact-ring, html.reduce-motion .attack-slash, html.reduce-motion .enemy-death-sparks { display: none; }
+html.reduce-motion .enemy-death-emoji { animation: none; opacity: 0; }
+
+.drop-rate-card { border-color: color-mix(in oklab, var(--duck) 34%, var(--border)); }
+.drop-rate-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.drop-rate-grid > div { display: grid; gap: 2px; padding: 10px; border: 1px solid var(--border); border-radius: 7px; background: color-mix(in oklab, var(--secondary) 72%, transparent); }
+.drop-rate-grid span, .drop-rate-grid small { color: var(--muted-foreground); font-size: 10px; }
+.drop-rate-grid strong { color: var(--duck); font-family: var(--font-display); font-size: 24px; line-height: 1; font-variant-numeric: tabular-nums; }
+.stats-charts-panel { overflow: hidden; }
+.stats-achievement-row { transition: border-color 220ms ease, background 220ms ease, transform 220ms ease; }
+.stats-achievement-row.is-ready { animation: achievement-ready 1.8s ease-in-out infinite; }
+.achievement-progress-fill { position: relative; overflow: hidden; transition: width 900ms cubic-bezier(.2,.8,.2,1); }
+.achievement-progress-fill::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, transparent, color-mix(in oklab, var(--foreground) 38%, transparent), transparent); transform: translateX(-100%); animation: achievement-sheen 2.4s ease-in-out infinite; }
+@keyframes achievement-ready { 50% { transform: translateY(-1px); box-shadow: 0 0 18px color-mix(in oklab, var(--gold) 24%, transparent); } }
+@keyframes achievement-sheen { 0%, 45% { transform: translateX(-100%); } 75%, 100% { transform: translateX(100%); } }
+html.reduce-motion .stats-achievement-row, html.reduce-motion .achievement-progress-fill::after { animation: none; }
+html.reduce-motion .achievement-progress-fill { transition: none; }
 
 /* --- Achievement card polish --- */
 .ach-row {

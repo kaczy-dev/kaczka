@@ -1,5 +1,5 @@
 import { useEffect, useReducer, useRef } from "react";
-import { ZONES, MOBS_PER_BOSS, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
+import { ZONES, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
 import { SKILL_BY_ID, emptySkills, activeMultipliers, isReady, type SkillId, type SkillsState } from "./skills";
@@ -28,6 +28,8 @@ export interface LifetimeTotals {
   skillCasts: number;
   /** v4: liczba zdobytych dropów (do misji dziennych). */
   drops: number;
+  /** Wszystkie faktycznie wylosowane legendarne przedmioty, także offline. */
+  legendaryDrops: number;
   /** v4: liczba wykonanych ulepszeń. */
   upgrades: number;
 }
@@ -116,7 +118,7 @@ type Action =
 
 const SAVE_KEY = "kaczygang.save.v1";
 /** Bieżąca wersja schematu zapisu. Podnoś przy każdej niekompatybilnej zmianie. */
-export const SAVE_VERSION = 5;
+export const SAVE_VERSION = 6;
 
 const COMMON_SELL_BONUS = 1.5;
 function sellPrice(item: Item): number {
@@ -168,7 +170,7 @@ function pushLog(log: string[], msg: string) {
 }
 
 function emptyTotals(): LifetimeTotals {
-  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0, drops: 0, upgrades: 0 };
+  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0, drops: 0, legendaryDrops: 0, upgrades: 0 };
 }
 
 function initialState(): GameState {
@@ -216,6 +218,11 @@ const MIGRATIONS: Record<number, (raw: any) => any> = {
   4: (raw) => ({
     ...raw,
     prestige: { points: 0, resets: 0, ...(raw.prestige ?? {}), history: raw.prestige?.history ?? [] },
+  }),
+  // v5 -> v6: trwały licznik legendarnych dropów
+  5: (raw) => ({
+    ...raw,
+    totals: { ...(raw.totals ?? {}), legendaryDrops: raw.totals?.legendaryDrops ?? 0 },
   }),
 };
 
@@ -344,15 +351,22 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   };
 
   // Drop
-  const dropChance = isBoss ? 1 : Math.min(1, 0.18 + af.dropBonus);
+  const dropChance = isBoss ? 1 : Math.min(1, NORMAL_DROP_CHANCE + af.dropBonus);
   if (Math.random() < dropChance) {
     let tier: Item["tier"] | undefined;
     if (isBoss) {
       const r = Math.random();
-      tier = r < 0.05 ? "duck" : r < 0.45 ? "epic" : "rare";
+      tier = r < BOSS_LEGENDARY_CHANCE ? "duck" : r < 0.45 ? "epic" : "rare";
     }
     const item = generateItem(s.zoneId, undefined, tier);
-    newState = { ...newState, totals: { ...newState.totals, drops: newState.totals.drops + 1 } };
+    newState = {
+      ...newState,
+      totals: {
+        ...newState.totals,
+        drops: newState.totals.drops + 1,
+        legendaryDrops: newState.totals.legendaryDrops + (item.tier === "duck" ? 1 : 0),
+      },
+    };
     if (newState.autoSellCommon && item.tier === "common") {
       const price = sellPrice(item);
       newState = {

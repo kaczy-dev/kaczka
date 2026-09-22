@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import { createInitialState, gameReducer, hydrate, migrateSave, SAVE_VERSION, clickDamage, autoDps } from "../useGameState";
 import { prestigePointsFor, prestigeMultiplier, canPrestige, PRESTIGE_MIN_LEVEL } from "../prestige";
-import { rollAffix, affixMods, AFFIX_BY_ID } from "../data";
+import { rollAffix, affixMods, AFFIX_BY_ID, expectedLegendariesPer1000, rollTier } from "../data";
 import { rollDailyQuests, questProgress, todayKey, QUESTS_PER_DAY } from "../quests";
 import { rolloverDaily } from "../useGameState";
 
@@ -86,6 +86,23 @@ describe("warianty mobów", () => {
     expect(e.hpMul).toBeGreaterThan(1);
     expect(e.goldMul).toBeGreaterThan(1);
     expect(e.dropBonus).toBeGreaterThan(0);
+  });
+});
+
+describe("realistyczny drop", () => {
+  it("pokazuje bazową wartość 6,62 legendarnych na 1000 walk", () => {
+    expect(expectedLegendariesPer1000()).toBeCloseTo(6.62, 5);
+  });
+
+  it("granice rolla tieru odpowiadają wadze 1% dla legendarnych", () => {
+    expect(rollTier(() => 0.9899)).toBe("epic");
+    expect(rollTier(() => 0.99)).toBe("duck");
+  });
+
+  it("migracja zachowuje zapis i dodaje licznik legendarnych", () => {
+    const migrated = hydrate({ version: 5, totals: { kills: 100, drops: 12 } });
+    expect(migrated.totals.kills).toBe(100);
+    expect(migrated.totals.legendaryDrops).toBe(0);
   });
 });
 
