@@ -213,9 +213,9 @@ function KaczygangPage() {
   }, [state.prestige.resets, state.prestige.history]);
 
   function handleClick() {
-    const defeated = clickDmg >= state.mobHp;
     const defeatedMob = currentMob;
     const { dmg, crit } = performClick();
+    const defeated = dmg >= state.mobHp;
     setHeroAttack(false);
     requestAnimationFrame(() => setHeroAttack(true));
     setTimeout(() => setHeroAttack(false), 460);
