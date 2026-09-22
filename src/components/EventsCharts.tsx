@@ -57,9 +57,12 @@ export function EventsCharts() {
   } as const;
 
   return (
-    <Card className="p-3 space-y-3">
+    <Card className="stats-charts-panel p-3 space-y-3">
       <div className="flex items-center justify-between gap-2 flex-wrap">
-        <h3 className="font-display text-lg tracking-wide">📊 Trendy</h3>
+          <div>
+            <h3 className="font-display text-lg tracking-wide">📊 Centrum analityki 2D</h3>
+            <p className="text-xs text-muted-foreground">Czas gry i legendarne dropy dzień po dniu</p>
+          </div>
         <div className="flex gap-1" role="group" aria-label="Zakres wykresów">
           {RANGES.map((d) => (
             <Button

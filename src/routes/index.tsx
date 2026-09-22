@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGameState, clickDamage, autoDps } from "@/game/useGameState";
-import { ZONES, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
+import { ZONES, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, expectedLegendariesPer1000, type Item, type Slot } from "@/game/data";
 import { ACHIEVEMENTS } from "@/game/achievements";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -176,6 +176,8 @@ function KaczygangPage() {
   useNarrator(state.log);
   const [floats, setFloats] = useState<FloatingNum[]>([]);
   const [shake, setShake] = useState(false);
+  const [heroAttack, setHeroAttack] = useState(false);
+  const [deathFx, setDeathFx] = useState<{ id: number; emoji: string; boss: boolean } | null>(null);
   const [popKey, setPopKey] = useState(0);
   const [tab, setTab] = useState<string>("inv");
   const [swipeProgress, setSwipeProgress] = useState(0);
@@ -211,12 +213,21 @@ function KaczygangPage() {
   }, [state.prestige.resets, state.prestige.history]);
 
   function handleClick() {
+    const defeatedMob = currentMob;
     const { dmg, crit } = performClick();
+    const defeated = dmg >= state.mobHp;
+    setHeroAttack(false);
+    requestAnimationFrame(() => setHeroAttack(true));
+    setTimeout(() => setHeroAttack(false), 460);
     setShake(true);
     setTimeout(() => setShake(false), crit ? 380 : 250);
     const id = Date.now() + Math.random();
     setFloats(f => [...f, { id, value: dmg, x: 30 + Math.random() * 40, crit }]);
     setTimeout(() => setFloats(f => f.filter(x => x.id !== id)), 1000);
+    if (defeated) {
+      setDeathFx({ id, emoji: defeatedMob.emoji, boss: isBoss });
+      setTimeout(() => setDeathFx(current => current?.id === id ? null : current), 620);
+    }
   }
 
   const questsReady = state.daily.quests.filter((q) => {
@@ -291,7 +302,7 @@ function KaczygangPage() {
           aria-hidden
         />
         <div className="arena-diorama-depth" aria-hidden>
-          <img className="gang-leader-art" src={gangLeader} width={1024} height={1024} alt="" />
+          <img className={`gang-leader-art ${heroAttack ? "is-attacking" : ""}`} src={gangLeader} width={1024} height={1024} alt="" />
           <span className="arena-reed arena-reed-left" />
           <span className="arena-reed arena-reed-right" />
           <span className="arena-water" />
@@ -333,6 +344,13 @@ function KaczygangPage() {
             <div className={`mob-aura ${isBoss ? "mob-aura-boss" : ""}`} aria-hidden />
             <span className="impact-ring impact-ring-a" aria-hidden />
             <span className="impact-ring impact-ring-b" aria-hidden />
+            {shake && <span className="attack-slash" aria-hidden />}
+            {deathFx && (
+              <span key={deathFx.id} className={`enemy-death-fx ${deathFx.boss ? "is-boss" : ""}`} aria-hidden>
+                <span className="enemy-death-emoji">{deathFx.emoji}</span>
+                <span className="enemy-death-sparks" />
+              </span>
+            )}
             <button
               key={popKey}
               onClick={handleClick}
@@ -849,6 +867,8 @@ function StatsPanel({ state, dispatch }: any) {
     { key: "vitality",  label: "❤️ Witalność", desc: "rezerwa na przyszłość" },
   ];
   const t = state.totals;
+  const expectedPer1000 = expectedLegendariesPer1000();
+  const actualPer1000 = t.kills > 0 ? (t.legendaryDrops / t.kills) * 1000 : 0;
   return (
     <div className="mt-2 space-y-3">
       <Card className="p-2 sm:p-3 space-y-3">
@@ -877,11 +897,33 @@ function StatsPanel({ state, dispatch }: any) {
           <Stat label="Trafień krytycznych" value={t.critHits} accent="text-destructive" />
           <Stat label="Pokonanych mobów" value={t.kills} />
           <Stat label="Pokonanych bossów" value={t.bossKills} accent="text-destructive" />
+          <Stat label="Legendarnych dropów" value={t.legendaryDrops} accent="text-duck" />
           <Stat label="Złota zarobionego" value={`${t.goldEarned} 🪙`} accent="text-gold" />
           <Stat label="Zadane obrażenia" value={t.dmgDealt} />
           <Stat label="Czas gry" value={formatDuration(t.playSeconds)} />
           <Stat label="Osiągnięcia" value={`${state.achievements.length}/${ACHIEVEMENTS.length}`} accent="text-primary" />
         </div>
+      </Card>
+
+      <Card className="drop-rate-card p-3 space-y-3">
+        <div className="flex items-start justify-between gap-3">
+          <div>
+            <h3 className="font-display text-base">🦆 Drop na 1000 walk</h3>
+            <p className="text-xs text-muted-foreground">Wynik oparty na prawdziwych dropach i liczbie pokonanych przeciwników.</p>
+          </div>
+          <Badge variant="outline" className="tabular-nums shrink-0">{t.kills} prób</Badge>
+        </div>
+        <div className="drop-rate-grid">
+          <div><span>Twój wynik</span><strong>{t.kills > 0 ? actualPer1000.toFixed(1) : "—"}</strong><small>legend / 1000</small></div>
+          <div><span>Realna średnia</span><strong>{expectedPer1000.toFixed(1)}</strong><small>bez bonusów afiksów</small></div>
+        </div>
+        <p className="text-[11px] text-muted-foreground">
+          {t.kills < 100
+            ? "Mała próba — wynik może mocno się wahać. Po 1000 walk porównanie będzie znacznie bardziej miarodajne."
+            : t.kills < 1000
+              ? "Próba rośnie. Afiksy elit mogą lekko podnieść rzeczywisty wynik ponad bazową średnią."
+              : "Duża próba — ten wynik dobrze opisuje Twoje faktyczne szczęście w dropach."}
+        </p>
       </Card>
 
       <Card className="p-2 sm:p-3 space-y-2">
@@ -939,6 +981,7 @@ function StatsPanel({ state, dispatch }: any) {
 
       <StatsAchievements
         onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })}
+        lifetimeLegendaries={t.legendaryDrops}
       />
 
       <RewardHistory />

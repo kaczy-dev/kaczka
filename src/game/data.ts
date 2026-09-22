@@ -117,9 +117,9 @@ export function xpForLevel(level: number): number {
   return Math.round(20 * Math.pow(1.35, level - 1));
 }
 
-function pickTier(): Tier {
+export function rollTier(rnd: () => number = Math.random): Tier {
   const total = Object.values(TIER_INFO).reduce((a, b) => a + b.weight, 0);
-  let r = Math.random() * total;
+  let r = rnd() * total;
   for (const [tier, info] of Object.entries(TIER_INFO)) {
     if (r < info.weight) return tier as Tier;
     r -= info.weight;
@@ -127,10 +127,25 @@ function pickTier(): Tier {
   return "common";
 }
 
+export const NORMAL_DROP_CHANCE = 0.18;
+export const BOSS_LEGENDARY_CHANCE = 0.05;
+
+/** Bazowa, uczciwa wartość oczekiwana bez bonusów afiksów. */
+export function expectedLegendariesPer1000(): number {
+  const normalShare = (MOBS_PER_BOSS - 1) / MOBS_PER_BOSS;
+  const bossShare = 1 / MOBS_PER_BOSS;
+  const legendaryTierChance = TIER_INFO.duck.weight /
+    Object.values(TIER_INFO).reduce((sum, info) => sum + info.weight, 0);
+  return 1000 * (
+    normalShare * NORMAL_DROP_CHANCE * legendaryTierChance +
+    bossShare * BOSS_LEGENDARY_CHANCE
+  );
+}
+
 export function generateItem(zoneId: number, forcedSlot?: Slot, forcedTier?: Tier): Item {
   const slots: Slot[] = ["weapon", "helmet", "armor", "amulet"];
   const slot = forcedSlot ?? slots[Math.floor(Math.random() * slots.length)];
-  const tier = forcedTier ?? pickTier();
+  const tier = forcedTier ?? rollTier();
   const names = ITEM_NAMES[slot];
   const name = names[Math.floor(Math.random() * names.length)];
   const itemLevel = zoneId + 1;

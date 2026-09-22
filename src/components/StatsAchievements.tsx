@@ -23,18 +23,23 @@ function progressLabel(a: StatsAchievement, value: number): string {
 interface Props {
   /** Wypłata nagrody do stanu gry. */
   onReward: (gold: number, xp: number, label: string) => void;
+  lifetimeLegendaries?: number;
 }
 
 /** Osiągnięcia oparte na statystykach zdarzeń, z odbieraniem nagród (złoto + XP). */
-export function StatsAchievements({ onReward }: Props) {
+export function StatsAchievements({ onReward, lifetimeLegendaries = 0 }: Props) {
   const [metrics, setMetrics] = useState<StatsMetrics | null>(null);
   const [claimed, setClaimed] = useState<string[]>([]);
 
   // Metryki liczymy ze zdarzeń, ale utrwalamy najwyższe wartości — postęp
   // i odebrane nagrody przetrwają odświeżenie oraz retencję zdarzeń.
   const refresh = useCallback((events?: GameEvent[]) => {
-    setMetrics(persistPeakMetrics(computeMetrics(events ?? loadEvents())));
-  }, []);
+    const computed = computeMetrics(events ?? loadEvents());
+    setMetrics(persistPeakMetrics({
+      ...computed,
+      legendaries: Math.max(computed.legendaries, lifetimeLegendaries),
+    }));
+  }, [lifetimeLegendaries]);
 
   useEffect(() => {
     refresh();
@@ -125,9 +130,9 @@ export function StatsAchievements({ onReward }: Props) {
           return (
             <li
               key={a.id}
-              className={`rounded-md border p-2 space-y-1.5 ${
+              className={`stats-achievement-row rounded-md border p-2 space-y-1.5 ${
                 done && !isClaimed ? "border-gold/70 bg-gold/10" : "border-border/60"
-              } ${isClaimed ? "opacity-70" : ""}`}
+              } ${done && !isClaimed ? "is-ready" : ""} ${isClaimed ? "opacity-70" : ""}`}
             >
               <div className="flex items-start gap-2">
                 <span className="text-lg leading-none" aria-hidden>
@@ -156,7 +161,7 @@ export function StatsAchievements({ onReward }: Props) {
                 aria-label={`${a.title}: ${progressLabel(a, value)}`}
               >
                 <div
-                  className="h-full rounded-full bg-gradient-to-r from-moss to-gold transition-[width] duration-500"
+                  className="achievement-progress-fill h-full rounded-full bg-gradient-to-r from-moss to-gold"
                   style={{ width: `${pct}%` }}
                 />
               </div>
