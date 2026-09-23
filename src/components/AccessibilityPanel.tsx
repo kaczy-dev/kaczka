@@ -256,6 +256,19 @@ export function AccessibilityPanel() {
             />
           </label>
 
+          {/* Achievement toasts */}
+          <label className="flex items-center justify-between gap-3 cursor-pointer">
+            <div className="flex-1">
+              <div className="font-semibold text-sm">🏅 Powiadomienia o osiągnięciach</div>
+              <div className="text-xs text-muted-foreground">Wyłącz, jeśli nie chcesz wyskakujących komunikatów o odblokowaniach.</div>
+            </div>
+            <Switch
+              checked={settings.achievementToasts}
+              onCheckedChange={(v) => { update("achievementToasts", v); notifySaved(v ? "powiadomienia wł." : "powiadomienia wył."); }}
+              aria-label="Powiadomienia o odblokowanych osiągnięciach"
+            />
+          </label>
+
           {/* Colorblind */}
           <div className="space-y-1.5">
             <div className="font-semibold text-sm">🎨 Tryb daltonizmu</div>
