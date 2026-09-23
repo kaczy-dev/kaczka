@@ -49,6 +49,7 @@ function closestIncomplete(
  */
 export function StatsAchievementsToasts() {
   const prevRef = useRef<StatsMetrics | null>(null);
+  const metricsRef = useRef<StatsMetrics | null>(null);
   const toastedRef = useRef<Set<string>>(new Set());
   const pendingRef = useRef<Set<string>>(new Set());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
