@@ -111,6 +111,7 @@ export function StatsAchievementsToasts() {
     const check = (events?: GameEvent[]) => {
       const currentEvents = events ?? loadEvents();
       const metrics = mergeMetrics(loadPeakMetrics(), computeMetrics(currentEvents));
+      metricsRef.current = metrics;
       const prev = prevRef.current;
 
       if (!prev) {
