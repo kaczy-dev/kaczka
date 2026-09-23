@@ -7,11 +7,37 @@ import {
   isComplete,
   loadPeakMetrics,
   mergeMetrics,
+  progressOf,
   type StatsAchievement,
   type StatsMetrics,
 } from "@/game/statsAchievements";
 
 const BATCH_MS = 350;
+
+/** "3/10" albo "1,5 h/5 h" — czytelny postęp osiągnięcia. */
+export function formatProgress(a: StatsAchievement, m: StatsMetrics): string {
+  const value = progressOf(a, m);
+  if (a.metric === "hours") {
+    const fmt = (n: number) => n.toFixed(1).replace(".", ",");
+    return `${fmt(Math.min(value, a.goal))} h/${a.goal} h`;
+  }
+  return `${Math.min(Math.floor(value), a.goal)}/${a.goal}`;
+}
+
+/** Osiągnięcie najbliżej odblokowania (jeszcze nieukończone). */
+function closestIncomplete(
+  unlockedIds: Set<string>,
+  m: StatsMetrics,
+): { a: StatsAchievement; ratio: number } | null {
+  let best: { a: StatsAchievement; ratio: number } | null = null;
+  for (const a of STATS_ACHIEVEMENTS) {
+    if (unlockedIds.has(a.id) || isComplete(a, m)) continue;
+    const ratio = progressOf(a, m) / a.goal;
+    if (!best || ratio > best.ratio) best = { a, ratio };
+  }
+  return best;
+}
+
 
 /** Global toast tracker for stat-based achievements.
  *
