@@ -15,6 +15,7 @@ export interface A11yState {
   colorblind: Colorblind;
   narrator: NarratorMode;
   narratorRate: number; // 0.7 - 1.4
+  achievementToasts: boolean;
 }
 
 export const A11Y_DEFAULTS: A11yState = {
@@ -26,6 +27,7 @@ export const A11Y_DEFAULTS: A11yState = {
   colorblind: "off",
   narrator: "off",
   narratorRate: 1,
+  achievementToasts: true,
 };
 
 export const A11Y_PRESETS: Record<string, { label: string; emoji: string; state: A11yState }> = {
