@@ -48,6 +48,9 @@ function closestIncomplete(
  * Multiple simultaneous unlocks are batched into one toast with a list.
  */
 export function StatsAchievementsToasts() {
+  const { settings } = useA11ySettings();
+  const enabledRef = useRef(settings.achievementToasts);
+  enabledRef.current = settings.achievementToasts;
   const prevRef = useRef<StatsMetrics | null>(null);
   const metricsRef = useRef<StatsMetrics | null>(null);
   const toastedRef = useRef<Set<string>>(new Set());
