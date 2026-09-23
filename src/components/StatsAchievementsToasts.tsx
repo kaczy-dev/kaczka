@@ -7,11 +7,37 @@ import {
   isComplete,
   loadPeakMetrics,
   mergeMetrics,
+  progressOf,
   type StatsAchievement,
   type StatsMetrics,
 } from "@/game/statsAchievements";
 
 const BATCH_MS = 350;
+
+/** "3/10" albo "1,5 h/5 h" — czytelny postęp osiągnięcia. */
+export function formatProgress(a: StatsAchievement, m: StatsMetrics): string {
+  const value = progressOf(a, m);
+  if (a.metric === "hours") {
+    const fmt = (n: number) => n.toFixed(1).replace(".", ",");
+    return `${fmt(Math.min(value, a.goal))} h/${a.goal} h`;
+  }
+  return `${Math.min(Math.floor(value), a.goal)}/${a.goal}`;
+}
+
+/** Osiągnięcie najbliżej odblokowania (jeszcze nieukończone). */
+function closestIncomplete(
+  unlockedIds: Set<string>,
+  m: StatsMetrics,
+): { a: StatsAchievement; ratio: number } | null {
+  let best: { a: StatsAchievement; ratio: number } | null = null;
+  for (const a of STATS_ACHIEVEMENTS) {
+    if (unlockedIds.has(a.id) || isComplete(a, m)) continue;
+    const ratio = progressOf(a, m) / a.goal;
+    if (!best || ratio > best.ratio) best = { a, ratio };
+  }
+  return best;
+}
+
 
 /** Global toast tracker for stat-based achievements.
  *
@@ -23,6 +49,7 @@ const BATCH_MS = 350;
  */
 export function StatsAchievementsToasts() {
   const prevRef = useRef<StatsMetrics | null>(null);
+  const metricsRef = useRef<StatsMetrics | null>(null);
   const toastedRef = useRef<Set<string>>(new Set());
   const pendingRef = useRef<Set<string>>(new Set());
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
@@ -46,10 +73,19 @@ export function StatsAchievementsToasts() {
         toastedRef.current.add(a.id);
       }
 
+      const metrics = metricsRef.current;
+      const unlockedIds = new Set(unlocked.map((a) => a.id));
+      // Najbliższe jeszcze nieukończone osiągnięcie — pokazujemy, ile brakuje.
+      const next = metrics ? closestIncomplete(unlockedIds, metrics) : null;
+      const nextLine = next
+        ? `\nDo „${next.a.title}” brakuje: ${formatProgress(next.a, metrics!)}`
+        : "";
+
       if (unlocked.length === 1) {
         const a = unlocked[0];
+        const prog = metrics ? formatProgress(a, metrics) : null;
         toast.success(`Odblokowano osiągnięcie! ${a.icon} ${a.title}`, {
-          description: `${a.desc} — Nagroda: ${a.rewardGold} 🪙 / ${a.rewardXp} XP`,
+          description: `${a.desc}${prog ? ` • ${prog} ✓` : ""} — Nagroda: ${a.rewardGold} 🪙 / ${a.rewardXp} XP${nextLine}`,
           duration: 6000,
         });
         return;
@@ -57,12 +93,12 @@ export function StatsAchievementsToasts() {
 
       const totalGold = unlocked.reduce((s, a) => s + a.rewardGold, 0);
       const totalXp = unlocked.reduce((s, a) => s + a.rewardXp, 0);
-      const list = unlocked
-        .map((a) => `• ${a.icon} ${a.title}`)
-        .join("\n");
+      const list = metrics
+        ? unlocked.map((a) => `• ${a.icon} ${a.title} — ${formatProgress(a, metrics)}`).join("\n")
+        : unlocked.map((a) => `• ${a.icon} ${a.title}`).join("\n");
 
       toast.success(`Odblokowano ${unlocked.length} osiągnięcia! 🏅`, {
-        description: `${list}\n—\nŁączna nagroda: ${totalGold} 🪙 / ${totalXp} XP`,
+        description: `${list}\n—\nŁączna nagroda: ${totalGold} 🪙 / ${totalXp} XP${nextLine}`,
         duration: 8000,
       });
     };
@@ -75,6 +111,7 @@ export function StatsAchievementsToasts() {
     const check = (events?: GameEvent[]) => {
       const currentEvents = events ?? loadEvents();
       const metrics = mergeMetrics(loadPeakMetrics(), computeMetrics(currentEvents));
+      metricsRef.current = metrics;
       const prev = prevRef.current;
 
       if (!prev) {
