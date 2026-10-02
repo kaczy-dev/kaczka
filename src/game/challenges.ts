@@ -172,8 +172,6 @@ export function challengesFor(period: ChallengePeriod, rerolls: RerollMap = load
     const to = CHALLENGE_POOL.find((d) => d.id === swap.to);
     if (to) defs = defs.map((d) => (d.id === swap.from ? to : d));
   }
-  const goalMult = period.scope === "season" && swap?.from === "__goal" ? 1 : 1;
-  void goalMult;
 
   return defs.map((def) => ({
     uid: `${period.key}:${def.id}`,
