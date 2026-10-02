@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
+import { useA11ySettings } from "@/hooks/useA11ySettings";
 import { loadEvents, type GameEvent } from "@/game/events";
 import {
   STATS_ACHIEVEMENTS,
@@ -67,7 +68,7 @@ export function StatsAchievementsToasts() {
         clearTimeout(timerRef.current);
         timerRef.current = null;
       }
-      if (pending.size === 0) return;
+      if (pending.size === 0 || !enabledRef.current) return;
 
       const unlocked = STATS_ACHIEVEMENTS.filter((a) => pending.has(a.id));
       if (unlocked.length === 0) return;

@@ -161,12 +161,19 @@ export interface ActiveChallenge {
 }
 
 /** Wybiera wyzwania dla okresu: 3 tygodniowe, wszystkie sezonowe skalowane. */
-export function challengesFor(period: ChallengePeriod): ActiveChallenge[] {
+export function challengesFor(period: ChallengePeriod, rerolls: RerollMap = loadRerolls()): ActiveChallenge[] {
   const mult = period.scope === "season" ? 2 : 1;
-  const defs =
+  let defs =
     period.scope === "season"
       ? CHALLENGE_POOL
       : rotate(CHALLENGE_POOL, hash(period.key) % CHALLENGE_POOL.length).slice(0, 3);
+  const swap = rerolls[period.key];
+  if (swap) {
+    const to = CHALLENGE_POOL.find((d) => d.id === swap.to);
+    if (to) defs = defs.map((d) => (d.id === swap.from ? to : d));
+  }
+  const goalMult = period.scope === "season" && swap?.from === "__goal" ? 1 : 1;
+  void goalMult;
 
   return defs.map((def) => ({
     uid: `${period.key}:${def.id}`,
@@ -254,4 +261,40 @@ export function timeLeft(period: ChallengePeriod, now = Date.now()): string {
   if (d > 0) return `${d}d ${h}h`;
   if (h > 0) return `${h}h ${m}m`;
   return `${m}m`;
+}
+
+// ——— Zmiana (przetasowanie) jednego wyzwania tygodniowego ———
+export interface RerollSwap { from: string; to: string }
+export type RerollMap = Record<string, RerollSwap>;
+const REROLL_KEY = "kaczygang.challengeRerolls.v1";
+export const REROLL_COST = 500;
+
+export function loadRerolls(): RerollMap {
+  if (typeof window === "undefined") return {};
+  try {
+    const raw = JSON.parse(localStorage.getItem(REROLL_KEY) ?? "{}");
+    return raw && typeof raw === "object" ? (raw as RerollMap) : {};
+  } catch {
+    return {};
+  }
+}
+
+/** Zamienia wyzwanie na pierwsze nieaktywne z puli. Jedna zmiana na okres. */
+export function rerollChallenge(period: ChallengePeriod, fromId: string, toId: string) {
+  const map = loadRerolls();
+  map[period.key] = { from: fromId, to: toId };
+  const keys = Object.keys(map).slice(-20);
+  const trimmed: RerollMap = {};
+  for (const k of keys) trimmed[k] = map[k];
+  try {
+    localStorage.setItem(REROLL_KEY, JSON.stringify(trimmed));
+  } catch {
+    /* pomijamy */
+  }
+  window.dispatchEvent(new Event(CHALLENGES_EVENT));
+}
+
+export function rerollOptions(period: ChallengePeriod, active: ActiveChallenge[]): ChallengeDef[] {
+  const ids = new Set(active.map((a) => a.def.id));
+  return CHALLENGE_POOL.filter((d) => !ids.has(d.id));
 }
