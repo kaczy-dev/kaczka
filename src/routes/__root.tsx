@@ -7,6 +7,7 @@ import { A11ySvgFilters } from "@/components/A11ySvgFilters";
 import { SwampAtmosphere } from "@/components/SwampAtmosphere";
 import { StatsAchievementsToasts } from "@/components/StatsAchievementsToasts";
 import { ChallengeReminders } from "@/components/ChallengeReminders";
+import { ChallengeProgressToasts } from "@/components/ChallengeProgressToasts";
 
 function NotFoundComponent() {
   return (
@@ -85,6 +86,7 @@ function RootComponent() {
       <SwampAtmosphere />
       <StatsAchievementsToasts />
       <ChallengeReminders />
+      <ChallengeProgressToasts />
       <Outlet />
       <Toaster position="top-center" richColors />
     </>
