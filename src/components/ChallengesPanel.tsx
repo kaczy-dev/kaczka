@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { loadEvents, formatDuration, type GameEvent } from "@/game/events";
-import { recordRewards } from "@/game/rewardHistory";
+import { recordRewards, loadRewardHistory, REWARD_HISTORY_EVENT, type RewardHistoryEntry } from "@/game/rewardHistory";
 import {
   CHALLENGES_EVENT,
   challengesFor,
@@ -11,6 +11,10 @@ import {
   loadClaimedChallenges,
   metricsForPeriod,
   progressOf,
+  rerollChallenge,
+  rerollOptions,
+  loadRerolls,
+  REROLL_COST,
   saveClaimedChallenges,
   timeLeft,
   type ActiveChallenge,
@@ -23,11 +27,23 @@ function label(ch: ActiveChallenge, value: number): string {
 }
 
 interface Props {
+  gold: number;
+  onSpend: (amount: number, label: string) => void;
   onReward: (gold: number, xp: number, label: string) => void;
 }
 
 /** Tygodniowe i sezonowe wyzwania statystyczne z nagrodami. */
-export function ChallengesPanel({ onReward }: Props) {
+export function ChallengesPanel({ gold, onSpend, onReward }: Props) {
+  const [history, setHistory] = useState<RewardHistoryEntry[]>([]);
+  const [rerollTick, setRerollTick] = useState(0);
+  const [perm, setPerm] = useState<string>("default");
+  useEffect(() => {
+    const h = () => setHistory(loadRewardHistory());
+    h();
+    if ("Notification" in window) setPerm(Notification.permission);
+    window.addEventListener(REWARD_HISTORY_EVENT, h);
+    return () => window.removeEventListener(REWARD_HISTORY_EVENT, h);
+  }, []);
   const [tab, setTab] = useState<ChallengeScope>("week");
   const [events, setEvents] = useState<GameEvent[] | null>(null);
   const [claimed, setClaimed] = useState<string[]>([]);
@@ -38,7 +54,10 @@ export function ChallengesPanel({ onReward }: Props) {
   useEffect(() => {
     refresh();
     setClaimed(loadClaimedChallenges());
-    const onClaims = () => setClaimed(loadClaimedChallenges());
+    const onClaims = () => {
+      setClaimed(loadClaimedChallenges());
+      setRerollTick((n) => n + 1);
+    };
     const onStorage = (e: StorageEvent) => {
       if (!e.key || e.key.startsWith("kaczygang.")) {
         refresh();
@@ -65,15 +84,41 @@ export function ChallengesPanel({ onReward }: Props) {
   const rows = useMemo(() => {
     if (!events) return [];
     const m = metricsForPeriod(events, period);
-    return challengesFor(period).map((ch) => ({
+    return challengesFor(period, loadRerolls()).map((ch) => ({
       ch,
       value: progressOf(ch, m),
       done: isComplete(ch, m),
       claimed: claimedSet.has(ch.uid),
     }));
-  }, [events, period, claimedSet]);
+  }, [events, period, claimedSet, rerollTick]);
 
   const ready = rows.filter((r) => r.done && !r.claimed);
+  const rerollUsed = !!loadRerolls()[period.key] || rerollTick < 0;
+  const options = rerollOptions(period, rows.map((r) => r.ch));
+  const canReroll = tab === "week" && !rerollUsed && options.length > 0;
+
+  const reroll = (ch: ActiveChallenge) => {
+    if (!canReroll || gold < REROLL_COST) return;
+    const to = options[Math.floor(Math.random() * options.length)];
+    onSpend(REROLL_COST, `🔀 Zmiana wyzwania: ${ch.def.title} → ${to.title}`);
+    rerollChallenge(period, ch.def.id, to.id);
+  };
+
+  const summary = periods.map((p) => {
+    const items = history.filter((e) => e.kind === "challenge" && e.id.startsWith(`${p.key}:`));
+    return {
+      p,
+      items,
+      gold: items.reduce((s2, e) => s2 + e.gold, 0),
+      xp: items.reduce((s2, e) => s2 + e.xp, 0),
+      total: challengesFor(p).length,
+    };
+  });
+
+  const askPerm = async () => {
+    if (!("Notification" in window)) return;
+    setPerm(await Notification.requestPermission());
+  };
 
   const claim = (ch: ActiveChallenge) => {
     if (claimedSet.has(ch.uid)) return;
@@ -176,6 +221,17 @@ export function ChallengesPanel({ onReward }: Props) {
 
               <div className="flex items-center justify-between gap-2">
                 <span className="text-xs tabular-nums text-muted-foreground">{label(ch, value)}</span>
+                {!isClaimed && !done && canReroll && (
+                  <Button
+                    size="sm"
+                    variant="outline"
+                    disabled={gold < REROLL_COST}
+                    onClick={() => reroll(ch)}
+                    title="Zamień na inne losowe wyzwanie (raz w tygodniu)"
+                  >
+                    🔀 {REROLL_COST} 🪙
+                  </Button>
+                )}
                 {isClaimed ? (
                   <span className="text-xs font-semibold text-primary">✔ Odebrane</span>
                 ) : (
@@ -189,7 +245,44 @@ export function ChallengesPanel({ onReward }: Props) {
         })}
       </ul>
 
+      <section className="rounded-lg border border-border/60 p-3 space-y-2" aria-label="Podsumowanie nagród z wyzwań">
+        <h4 className="font-display text-lg">🏆 Podsumowanie nagród</h4>
+        <div className="grid gap-2 sm:grid-cols-2">
+          {summary.map(({ p, items, gold: g, xp, total }) => (
+            <div key={p.key} className="rounded-md bg-muted/40 p-2 space-y-1">
+              <p className="text-xs font-semibold">
+                {p.scope === "week" ? "Tydzień" : "Sezon"}: {items.length}/{total} odebranych
+              </p>
+              <p className="text-sm">
+                <span className="text-amber-400">+{g} 🪙</span> · <span className="text-primary">+{xp} XP</span>
+              </p>
+              {items.length ? (
+                <ul className="text-xs text-muted-foreground space-y-0.5">
+                  {items.map((e) => (
+                    <li key={e.id + e.ts}>
+                      {e.icon} {e.title} — {new Date(e.ts).toLocaleDateString("pl-PL")}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <p className="text-xs text-muted-foreground">Jeszcze nic nie odebrano.</p>
+              )}
+            </div>
+          ))}
+        </div>
+      </section>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+        <span className="text-muted-foreground">🔔 Przypomnienia 1 dzień i 1 h przed końcem są włączone.</span>
+        {perm !== "granted" && perm !== "denied" && (
+          <Button size="sm" variant="outline" onClick={askPerm}>
+            Włącz też powiadomienia systemowe
+          </Button>
+        )}
+      </div>
+
       <p className="text-[11px] text-muted-foreground">
+        Jedno tygodniowe wyzwanie możesz raz zamienić za {REROLL_COST} 🪙.
         Wyzwania tygodniowe rotują co poniedziałek, sezonowe co 4 tygodnie. Postęp liczony jest z Twoich
         lokalnych statystyk.
       </p>
