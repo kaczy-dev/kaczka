@@ -976,6 +976,8 @@ function StatsPanel({ state, dispatch }: any) {
       <EventsCharts />
 
       <ChallengesPanel
+        gold={state.gold}
+        onSpend={(amount, label) => dispatch({ type: "spendGold", amount, label })}
         onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })}
       />
 

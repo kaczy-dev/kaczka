@@ -113,6 +113,7 @@ type Action =
   | { type: "claimQuest"; questId: string }
   | { type: "refreshDaily" }
   | { type: "grantReward"; gold: number; xp: number; label: string }
+  | { type: "spendGold"; amount: number; label: string }
   | { type: "reset" }
   | { type: "load"; state: GameState };
 
@@ -736,6 +737,11 @@ function baseReducer(state: GameState, action: Action): GameState {
         }
       }
       return next;
+    }
+    case "spendGold": {
+      const amount = Math.max(0, Math.round(action.amount));
+      if (state.gold < amount) return state;
+      return { ...state, gold: state.gold - amount, log: pushLog(state.log, `${action.label} -${amount}🪙`) };
     }
     case "grantReward": {
       const gold = Math.max(0, Math.round(action.gold));

@@ -5,3 +5,6 @@
 - [x] Rozbudować Staty o wykresy 2D i animowany postęp osiągnięć.
 - [x] Dodać testy mechaniki dropu i pełnego cyklu nagród.
 - [x] Zweryfikować cały cykl gry w podglądzie na mobile i desktopie.
+- [x] Ekran podsumowania nagród z wyzwań tygodniowych/sezonowych.
+- [x] Przypomnienia 1 dzień i 1 godzinę przed końcem wyzwań.
+- [x] Płatna zmiana jednego aktywnego wyzwania.

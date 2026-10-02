@@ -6,6 +6,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { A11ySvgFilters } from "@/components/A11ySvgFilters";
 import { SwampAtmosphere } from "@/components/SwampAtmosphere";
 import { StatsAchievementsToasts } from "@/components/StatsAchievementsToasts";
+import { ChallengeReminders } from "@/components/ChallengeReminders";
 
 function NotFoundComponent() {
   return (
@@ -83,6 +84,7 @@ function RootComponent() {
       <A11ySvgFilters />
       <SwampAtmosphere />
       <StatsAchievementsToasts />
+      <ChallengeReminders />
       <Outlet />
       <Toaster position="top-center" richColors />
     </>
