@@ -5,6 +5,7 @@ import { loadEvents, formatDuration, type GameEvent } from "@/game/events";
 import { recordRewards, loadRewardHistory, REWARD_HISTORY_EVENT, type RewardHistoryEntry } from "@/game/rewardHistory";
 import {
   CHALLENGES_EVENT,
+  CHALLENGE_POOL,
   challengesFor,
   currentPeriods,
   isComplete,
@@ -24,6 +25,61 @@ import {
 function label(ch: ActiveChallenge, value: number): string {
   if (ch.def.metric === "hours") return `${formatDuration(value * 3600)} / ${ch.goal}h`;
   return `${Math.floor(value)} / ${ch.goal}`;
+}
+
+/** Historia wszystkich okresów wyzwań z odebranymi nagrodami. */
+function ChallengeHistory({ history, currentKeys }: { history: RewardHistoryEntry[]; currentKeys: string[] }) {
+  const groups = new Map<string, RewardHistoryEntry[]>();
+  for (const e of history) {
+    if (e.kind !== "challenge") continue;
+    const key = e.id.split(":")[0];
+    groups.set(key, [...(groups.get(key) ?? []), e]);
+  }
+  const list = [...groups.entries()].sort((a, b) => b[0].localeCompare(a[0]));
+  const name = (k: string) => {
+    const [y, p] = k.split("-");
+    return p.startsWith("W") ? `Tydzień ${Number(p.slice(1))}, ${y}` : `Sezon ${p.slice(1)}, ${y}`;
+  };
+  return (
+    <section className="rounded-lg border border-border/60 p-3 space-y-2" aria-label="Historia wyzwań">
+      <h4 className="font-display text-lg">📚 Historia wyzwań</h4>
+      {!list.length ? (
+        <p className="text-xs text-muted-foreground">Brak odebranych wyzwań — ukończ pierwsze, by zacząć historię.</p>
+      ) : (
+        <ul className="space-y-2 max-h-72 overflow-y-auto pr-1">
+          {list.map(([key, items]) => {
+            const season = key.includes("-S");
+            const total = season ? CHALLENGE_POOL.length : 3;
+            const full = items.length >= total;
+            return (
+              <li key={key} className="rounded-md bg-muted/40 p-2 space-y-1">
+                <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
+                  <span className="font-semibold">
+                    {season ? "🌿" : "📅"} {name(key)}
+                    {currentKeys.includes(key) && <span className="text-muted-foreground"> · trwa</span>}
+                  </span>
+                  <span className={full ? "text-primary font-semibold" : "text-muted-foreground"}>
+                    {full ? "✔ Ukończony w całości" : `${items.length}/${total} wyzwań`}
+                  </span>
+                </div>
+                <p className="text-sm">
+                  <span className="text-amber-400">+{items.reduce((s, e) => s + e.gold, 0)} 🪙</span> ·{" "}
+                  <span className="text-primary">+{items.reduce((s, e) => s + e.xp, 0)} XP</span>
+                </p>
+                <ul className="text-xs text-muted-foreground">
+                  {items.map((e) => (
+                    <li key={e.id + e.ts}>
+                      {e.icon} {e.title} — +{e.gold} 🪙, +{e.xp} XP ({new Date(e.ts).toLocaleDateString("pl-PL")})
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            );
+          })}
+        </ul>
+      )}
+    </section>
+  );
 }
 
 interface Props {
@@ -271,6 +327,8 @@ export function ChallengesPanel({ gold, onSpend, onReward }: Props) {
           ))}
         </div>
       </section>
+
+      <ChallengeHistory history={history} currentKeys={periods.map((p) => p.key)} />
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
         <span className="text-muted-foreground">🔔 Przypomnienia 1 dzień i 1 h przed końcem są włączone.</span>

@@ -53,12 +53,14 @@ export function ChallengeProgressToasts() {
           const value = progressOf(ch, metrics);
           const pct = (value / ch.goal) * 100;
 
-          for (const mark of MILESTONES) {
-            if (pct < mark) continue;
+          // Tylko najwyższy osiągnięty próg; niższe oznaczamy jako wysłane bez toastu.
+          const reached = MILESTONES.filter((m) => pct >= m);
+          for (const mark of reached) {
             const key = `${ch.uid}:${mark}`;
             if (sent.includes(key)) continue;
             sent.push(key);
             changed = true;
+            if (mark !== reached[reached.length - 1]) continue;
 
             const progress = fmtProgress(value, ch.goal, ch.def.metric);
             if (mark === 100 && isComplete(ch, metrics)) {
@@ -78,10 +80,12 @@ export function ChallengeProgressToasts() {
       if (changed) saveSent(sent);
     };
 
-    check();
+    // Opóźnienie: Toaster montuje się po tym komponencie i gubi wcześniejsze toasty.
+    const first = window.setTimeout(check, 1500);
     window.addEventListener("kaczygang:events", check);
     window.addEventListener("kaczygang:challenges", check);
     return () => {
+      window.clearTimeout(first);
       window.removeEventListener("kaczygang:events", check);
       window.removeEventListener("kaczygang:challenges", check);
     };
