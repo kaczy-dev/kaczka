@@ -8,3 +8,6 @@
 - [x] Ekran podsumowania nagród z wyzwań tygodniowych/sezonowych.
 - [x] Przypomnienia 1 dzień i 1 godzinę przed końcem wyzwań.
 - [x] Płatna zmiana jednego aktywnego wyzwania.
+
+- [ ] Toasty postępu wyzwań 50%/100% (weryfikacja)
+- [ ] Historia wyzwań: ukończone tygodnie/sezony i odebrane nagrody
