@@ -435,7 +435,7 @@ function KaczygangPage() {
           </TabsContent>
           <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} /></TabsContent>
           <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
-          <TabsContent value="rank"><Leaderboard state={state} clickDmg={clickDmg} dps={dps} /></TabsContent>
+          <TabsContent value="rank"><Leaderboard state={state} clickDmg={clickDmg} dps={dps} onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })} /></TabsContent>
           <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
         </SwipeableTabs>
       </Tabs>

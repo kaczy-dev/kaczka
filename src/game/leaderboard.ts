@@ -10,7 +10,38 @@ export type LeaderRow = {
   created_at: string;
 };
 
-export type RangeFilter = "week" | "all";
+export type RangeFilter = "week" | "lastWeek" | "all";
+export type RankCategory = "level" | "dps" | "prestige";
+
+export const CATEGORY_LABEL: Record<RankCategory, string> = { level: "Poziom", dps: "DPS", prestige: "Prestiż" };
+
+/** Nagrody za miejsce w tygodniowym rankingu (każda kategoria osobno). */
+export const PLACE_PRIZES: { maxPlace: number; gold: number; xp: number; label: string }[] = [
+  { maxPlace: 1, gold: 5000, xp: 1000, label: "🥇 1. miejsce" },
+  { maxPlace: 2, gold: 3000, xp: 600, label: "🥈 2. miejsce" },
+  { maxPlace: 3, gold: 2000, xp: 400, label: "🥉 3. miejsce" },
+  { maxPlace: 10, gold: 800, xp: 150, label: "🏅 Top 10" },
+  { maxPlace: 25, gold: 300, xp: 60, label: "🎖 Top 25" },
+];
+
+export function prizeFor(place: number) {
+  return place > 0 ? PLACE_PRIZES.find((p) => place <= p.maxPlace) ?? null : null;
+}
+
+const PRIZE_KEY = "kaczygang.rankPrizes.v1";
+export function loadClaimedPrizes(): string[] {
+  if (typeof localStorage === "undefined") return [];
+  try { const r = JSON.parse(localStorage.getItem(PRIZE_KEY) ?? "[]"); return Array.isArray(r) ? r : []; } catch { return []; }
+}
+export function saveClaimedPrize(key: string) {
+  localStorage.setItem(PRIZE_KEY, JSON.stringify([...loadClaimedPrizes(), key].slice(-60)));
+}
+
+function better(c: RankCategory, a: LeaderRow, b: LeaderRow): number {
+  if (c === "dps") return b.dps - a.dps || b.level - a.level;
+  if (c === "prestige") return b.prestige - a.prestige || b.level - a.level;
+  return b.level - a.level || b.dps - a.dps;
+}
 
 const NICK_KEY = "kaczygang.nick";
 const CID_KEY = "kaczygang.clientId";
@@ -50,15 +81,19 @@ export function isValidNick(nick: string): boolean {
 }
 
 /** Pobiera ranking: najlepszy wynik na gracza, sortowany po poziomie, potem DPS. */
-export async function fetchLeaderboard(range: RangeFilter, limit = 50): Promise<LeaderRow[]> {
+export async function fetchLeaderboard(range: RangeFilter, limit = 50, category: RankCategory = "level"): Promise<LeaderRow[]> {
   let q = supabase
     .from("leaderboard_entries")
     .select("client_id, nick, level, dps, click_dmg, prestige, created_at")
-    .order("level", { ascending: false })
-    .order("dps", { ascending: false })
+    .order(category === "level" ? "level" : category, { ascending: false })
     .limit(500);
 
-  if (range === "week") q = q.gte("created_at", weekStart().toISOString());
+  const ws = weekStart();
+  if (range === "week") q = q.gte("created_at", ws.toISOString());
+  if (range === "lastWeek") {
+    const prev = new Date(ws.getTime() - 7 * 86_400_000);
+    q = q.gte("created_at", prev.toISOString()).lt("created_at", ws.toISOString());
+  }
 
   const { data, error } = await q;
   if (error) throw error;
@@ -66,12 +101,12 @@ export async function fetchLeaderboard(range: RangeFilter, limit = 50): Promise<
   const best = new Map<string, LeaderRow>();
   for (const row of (data ?? []) as LeaderRow[]) {
     const prev = best.get(row.client_id);
-    if (!prev || row.level > prev.level || (row.level === prev.level && row.dps > prev.dps)) {
+    if (!prev || better(category, row, prev) < 0) {
       best.set(row.client_id, row);
     }
   }
   return [...best.values()]
-    .sort((a, b) => b.level - a.level || b.dps - a.dps)
+    .sort((a, b) => better(category, a, b))
     .slice(0, limit);
 }
 
