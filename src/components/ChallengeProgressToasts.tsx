@@ -78,10 +78,12 @@ export function ChallengeProgressToasts() {
       if (changed) saveSent(sent);
     };
 
-    check();
+    // Opóźnienie: Toaster montuje się po tym komponencie i gubi wcześniejsze toasty.
+    const first = window.setTimeout(check, 1500);
     window.addEventListener("kaczygang:events", check);
     window.addEventListener("kaczygang:challenges", check);
     return () => {
+      window.clearTimeout(first);
       window.removeEventListener("kaczygang:events", check);
       window.removeEventListener("kaczygang:challenges", check);
     };
