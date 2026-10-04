@@ -53,12 +53,14 @@ export function ChallengeProgressToasts() {
           const value = progressOf(ch, metrics);
           const pct = (value / ch.goal) * 100;
 
-          for (const mark of MILESTONES) {
-            if (pct < mark) continue;
+          // Tylko najwyższy osiągnięty próg; niższe oznaczamy jako wysłane bez toastu.
+          const reached = MILESTONES.filter((m) => pct >= m);
+          for (const mark of reached) {
             const key = `${ch.uid}:${mark}`;
             if (sent.includes(key)) continue;
             sent.push(key);
             changed = true;
+            if (mark !== reached[reached.length - 1]) continue;
 
             const progress = fmtProgress(value, ch.goal, ch.def.metric);
             if (mark === 100 && isComplete(ch, metrics)) {
