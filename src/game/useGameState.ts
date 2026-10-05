@@ -4,6 +4,7 @@ import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRES
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
 import { SKILL_BY_ID, emptySkills, activeMultipliers, isReady, type SkillId, type SkillsState } from "./skills";
 import { emptyDaily, rollDailyQuests, todayKey, isQuestComplete, isYesterday, templateFor, type DailyState } from "./quests";
+import { trackEvent } from "./events";
 
 export interface PlayerStats {
   strength: number;
