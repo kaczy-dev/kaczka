@@ -4,6 +4,7 @@ import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRES
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
 import { SKILL_BY_ID, emptySkills, activeMultipliers, isReady, type SkillId, type SkillsState } from "./skills";
 import { emptyDaily, rollDailyQuests, todayKey, isQuestComplete, isYesterday, templateFor, type DailyState } from "./quests";
+import { trackEvent } from "./events";
 
 export interface PlayerStats {
   strength: number;
@@ -855,6 +856,11 @@ export function useGameState() {
         const elapsed = Math.max(0, Math.min(8 * 3600, Math.floor((now - last) / 1000)));
         if (elapsed > 30 && autoDps(hydrated) > 0) {
           const { state: simulated, gain } = simulateOffline(hydrated, elapsed);
+          // Zdarzenia: legendarne dropy zdobyte pod nieobecność gracza.
+          const offlineLegendaries = simulated.totals.legendaryDrops - hydrated.totals.legendaryDrops;
+          for (let i = 0; i < offlineLegendaries; i++) {
+            trackEvent("drop_legendary", 0, "zdobyte offline");
+          }
           dispatch({
             type: "load",
             state: {
