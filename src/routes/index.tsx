@@ -27,6 +27,7 @@ import { EventsCharts } from "@/components/EventsCharts";
 import { StatsAchievements } from "@/components/StatsAchievements";
 import { RewardHistory } from "@/components/RewardHistory";
 import { ChallengesPanel } from "@/components/ChallengesPanel";
+import { ScreenshotGallery } from "@/components/ScreenshotGallery";
 
 import { useSessionTracker } from "@/hooks/useSessionTracker";
 import { trackEvent } from "@/game/events";
@@ -970,6 +971,8 @@ function StatsPanel({ state, dispatch }: any) {
       </Card>
 
       <PrestigePanel state={state} dispatch={dispatch} />
+
+      <ScreenshotGallery level={state.level} />
 
       <EventsSummary />
 
