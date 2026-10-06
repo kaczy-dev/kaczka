@@ -11,3 +11,5 @@
 
 - [x] Toasty postępu wyzwań 50%/100% (weryfikacja)
 - [x] Historia wyzwań: ukończone tygodnie/sezony i odebrane nagrody
+- [x] Automatyczny zapis zdarzeń (także dropy offline) — zweryfikowane w grze
+- [ ] Zapis postępu (statystyki, osiągnięcia, wyzwania) na serwerze — wymaga logowania (Google), tabela postępu, synchronizacja local↔cloud
