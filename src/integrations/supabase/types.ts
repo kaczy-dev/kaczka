@@ -47,6 +47,24 @@ export type Database = {
         }
         Relationships: []
       }
+      player_progress: {
+        Row: {
+          progress: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          progress?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          progress?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
     }
     Views: {
       [_ in never]: never
