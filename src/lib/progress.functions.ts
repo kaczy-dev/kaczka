@@ -1,5 +1,6 @@
 import { createServerFn } from "@tanstack/react-start";
 import { requireSupabaseAuth } from "@/integrations/supabase/auth-middleware";
+import type { Json } from "@/integrations/supabase/types";
 
 /** Pobiera zapisany w chmurze postęp zalogowanego gracza (RLS: tylko własny wiersz). */
 export const getCloudProgress = createServerFn({ method: "GET" })
@@ -23,7 +24,7 @@ export const saveCloudProgress = createServerFn({ method: "POST" })
       .from("player_progress")
       .upsert({
         user_id: context.userId,
-        progress: data.progress,
+        progress: data.progress as Json,
         updated_at: new Date().toISOString(),
       });
     if (error) throw new Error(error.message);
