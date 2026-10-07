@@ -33,6 +33,33 @@ export interface LifetimeTotals {
   legendaryDrops: number;
   /** v4: liczba wykonanych ulepszeń. */
   upgrades: number;
+  /** v7: wygrane rundy (pokonany boss po zebraniu progu punktów). */
+  roundsWon: number;
+}
+
+/** v7: runda = zbieranie punktów za moby aż do progu, potem walka z bossem. */
+export interface RoundState {
+  points: number;
+  /** Próg punktów do wezwania bossa (ustawiany przez gracza). */
+  target: number;
+}
+
+export const ROUND_POINTS_PER_MOB = 100;
+export const ROUND_POINTS_ELITE_BONUS = 50;
+export const ROUND_TARGET_DEFAULT = 1000;
+export const ROUND_TARGET_MIN = 100;
+export const ROUND_TARGET_MAX = 10000;
+
+export function clampRoundTarget(v: number): number {
+  if (!Number.isFinite(v)) return ROUND_TARGET_DEFAULT;
+  return Math.min(ROUND_TARGET_MAX, Math.max(ROUND_TARGET_MIN, Math.round(v / 100) * 100));
+}
+
+/** Indeks następnego moba: boss tylko gdy zebrano próg punktów. */
+export function nextMobIndex(currentIndex: number, points: number, target: number): number {
+  if (points >= target) return MOBS_PER_BOSS - 1;
+  const n = currentIndex + 1;
+  return n >= MOBS_PER_BOSS - 1 ? 0 : n;
 }
 
 export interface OfflineSummary {
@@ -86,9 +113,13 @@ export interface GameState {
   // v4 additions
   /** Dzienne misje z losowymi celami. */
   daily: DailyState;
+
+  // v7
+  round: RoundState;
 }
 
 type Action =
+  | { type: "setRoundTarget"; target: number }
   | { type: "tick"; dt: number }
   | { type: "click"; dmg?: number; crit?: boolean }
   | { type: "selectZone"; zoneId: number }
@@ -120,7 +151,7 @@ type Action =
 
 const SAVE_KEY = "kaczygang.save.v1";
 /** Bieżąca wersja schematu zapisu. Podnoś przy każdej niekompatybilnej zmianie. */
-export const SAVE_VERSION = 6;
+export const SAVE_VERSION = 7;
 
 const COMMON_SELL_BONUS = 1.5;
 function sellPrice(item: Item): number {
@@ -172,7 +203,7 @@ function pushLog(log: string[], msg: string) {
 }
 
 function emptyTotals(): LifetimeTotals {
-  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0, drops: 0, legendaryDrops: 0, upgrades: 0 };
+  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0, drops: 0, legendaryDrops: 0, upgrades: 0, roundsWon: 0 };
 }
 
 function initialState(): GameState {
@@ -198,6 +229,7 @@ function initialState(): GameState {
     mobAffix: null,
     prestige: emptyPrestige(),
     daily: emptyDaily(1),
+    round: { points: 0, target: ROUND_TARGET_DEFAULT },
   };
 }
 
@@ -225,6 +257,13 @@ const MIGRATIONS: Record<number, (raw: any) => any> = {
   5: (raw) => ({
     ...raw,
     totals: { ...(raw.totals ?? {}), legendaryDrops: raw.totals?.legendaryDrops ?? 0 },
+  }),
+  // v6 -> v7: rundy z progiem punktów; boss nie czeka bez punktów
+  6: (raw) => ({
+    ...raw,
+    totals: { ...(raw.totals ?? {}), roundsWon: raw.totals?.roundsWon ?? 0 },
+    round: { points: 0, target: ROUND_TARGET_DEFAULT, ...(raw.round ?? {}) },
+    mobIndex: raw.mobIndex === MOBS_PER_BOSS - 1 ? 0 : raw.mobIndex,
   }),
 };
 
@@ -265,6 +304,10 @@ export function hydrate(raw: any): GameState {
       typeof loaded?.level === "number" ? loaded.level : base.level,
       { ...emptyTotals(), ...(loaded?.totals ?? {}) },
     ),
+    round: {
+      points: Math.max(0, Number(loaded?.round?.points) || 0),
+      target: clampRoundTarget(Number(loaded?.round?.target ?? ROUND_TARGET_DEFAULT)),
+    },
   };
   return rolloverDaily(merged);
 }
@@ -424,8 +467,23 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
     newState.shopRefreshIn = 15;
   }
 
+  // Runda: punkty za moby, boss po progu, wygrana po bossie
+  const round = s.round ?? { points: 0, target: ROUND_TARGET_DEFAULT };
+  if (isBoss) {
+    newState.round = { ...round, points: 0 };
+    newState.totals = { ...newState.totals, roundsWon: (newState.totals.roundsWon ?? 0) + 1 };
+    if (!opts.silent) newState.log = pushLog(newState.log, `🏆 Runda wygrana! (łącznie ${newState.totals.roundsWon})`);
+  } else {
+    const pts = ROUND_POINTS_PER_MOB + (s.mobAffix ? ROUND_POINTS_ELITE_BONUS : 0);
+    const points = Math.min(round.target, round.points + pts);
+    newState.round = { ...round, points };
+    if (!opts.silent && points >= round.target && round.points < round.target) {
+      newState.log = pushLog(newState.log, `🎯 Próg ${round.target} pkt! Nadchodzi boss`);
+    }
+  }
+
   // Next mob
-  let nextIndex = (s.mobIndex + 1) % MOBS_PER_BOSS;
+  const nextIndex = isBoss ? 0 : nextMobIndex(s.mobIndex, newState.round.points, newState.round.target);
   const next = mobAt(newState.zoneId, nextIndex);
   const nextAffix = next.isBoss ? null : rollAffix(newState.zoneId);
   const nextHp = Math.max(1, Math.round(next.hp * affixMods(nextAffix).hpMul));
@@ -739,6 +797,11 @@ function baseReducer(state: GameState, action: Action): GameState {
       }
       return next;
     }
+    case "setRoundTarget": {
+      const target = clampRoundTarget(action.target);
+      const points = Math.min(state.round.points, target);
+      return { ...state, round: { points, target }, log: pushLog(state.log, `⚙️ Próg rundy: ${target} pkt`) };
+    }
     case "spendGold": {
       const amount = Math.max(0, Math.round(action.amount));
       if (state.gold < amount) return state;
@@ -796,6 +859,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         autoEquipBetter: state.autoEquipBetter,
         prestige: { ...nextPrestige, history: [entry, ...(state.prestige.history ?? [])].slice(0, PRESTIGE_HISTORY_MAX) },
         daily: state.daily,
+        round: { points: 0, target: state.round.target },
         log: pushLog(state.log, `🥚 Odrodzenie #${state.prestige.resets + 1}! +${gained} pkt prestiżu (łącznie ${points})`),
       };
     }
