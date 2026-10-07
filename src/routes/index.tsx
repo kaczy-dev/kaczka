@@ -31,6 +31,7 @@ import { ScreenshotGallery } from "@/components/ScreenshotGallery";
 
 import { useSessionTracker } from "@/hooks/useSessionTracker";
 import { trackEvent } from "@/game/events";
+import { CloudSyncPanel } from "@/components/CloudSyncPanel";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
 import arenaBg from "@/assets/arena-gold.jpg";
@@ -971,6 +972,8 @@ function StatsPanel({ state, dispatch }: any) {
       </Card>
 
       <PrestigePanel state={state} dispatch={dispatch} />
+
+      <CloudSyncPanel />
 
       <ScreenshotGallery level={state.level} />
 
