@@ -32,6 +32,8 @@ import { ScreenshotGallery } from "@/components/ScreenshotGallery";
 import { useSessionTracker } from "@/hooks/useSessionTracker";
 import { trackEvent } from "@/game/events";
 import { CloudSyncPanel } from "@/components/CloudSyncPanel";
+import { GameSettingsPanel } from "@/components/GameSettingsPanel";
+import { playHit, playDefeat } from "@/game/audio";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
 import arenaBg from "@/assets/arena-gold.jpg";
@@ -218,6 +220,8 @@ function KaczygangPage() {
     const defeatedMob = currentMob;
     const { dmg, crit } = performClick();
     const defeated = dmg >= state.mobHp;
+    playHit(crit);
+    if (defeated) playDefeat(isBoss);
     setHeroAttack(false);
     requestAnimationFrame(() => setHeroAttack(true));
     setTimeout(() => setHeroAttack(false), 460);
@@ -1003,6 +1007,8 @@ function StatsPanel({ state, dispatch }: any) {
       <RewardHistory />
 
       <EventsJournal />
+
+      <GameSettingsPanel roundTarget={state.round.target} onRoundTarget={(target) => dispatch({ type: "setRoundTarget", target })} />
 
       <AccessibilityPanel />
 

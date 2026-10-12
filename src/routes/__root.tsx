@@ -9,6 +9,7 @@ import { StatsAchievementsToasts } from "@/components/StatsAchievementsToasts";
 import { ChallengeReminders } from "@/components/ChallengeReminders";
 import { ChallengeProgressToasts } from "@/components/ChallengeProgressToasts";
 import { CloudSync } from "@/components/CloudSync";
+import { SoundManager } from "@/components/SoundManager";
 
 function NotFoundComponent() {
   return (
@@ -89,6 +90,7 @@ function RootComponent() {
       <ChallengeReminders />
       <ChallengeProgressToasts />
       <CloudSync />
+      <SoundManager />
       <Outlet />
       <Toaster position="top-center" richColors />
     </>
