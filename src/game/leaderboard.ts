@@ -8,12 +8,15 @@ export type LeaderRow = {
   click_dmg: number;
   prestige: number;
   created_at: string;
+  user_id: string | null;
+  avatar: string | null;
+  rounds_won: number;
 };
 
 export type RangeFilter = "week" | "lastWeek" | "all";
-export type RankCategory = "level" | "dps" | "prestige";
+export type RankCategory = "level" | "dps" | "prestige" | "rounds";
 
-export const CATEGORY_LABEL: Record<RankCategory, string> = { level: "Poziom", dps: "DPS", prestige: "Prestiż" };
+export const CATEGORY_LABEL: Record<RankCategory, string> = { level: "Poziom", dps: "DPS", prestige: "Prestiż", rounds: "Wygrane rundy" };
 
 /** Nagrody za miejsce w tygodniowym rankingu (każda kategoria osobno). */
 export const PLACE_PRIZES: { maxPlace: number; gold: number; xp: number; label: string }[] = [
@@ -39,6 +42,7 @@ export function saveClaimedPrize(key: string) {
 
 function better(c: RankCategory, a: LeaderRow, b: LeaderRow): number {
   if (c === "dps") return b.dps - a.dps || b.level - a.level;
+  if (c === "rounds") return b.rounds_won - a.rounds_won || b.level - a.level;
   if (c === "prestige") return b.prestige - a.prestige || b.level - a.level;
   return b.level - a.level || b.dps - a.dps;
 }
@@ -84,8 +88,8 @@ export function isValidNick(nick: string): boolean {
 export async function fetchLeaderboard(range: RangeFilter, limit = 50, category: RankCategory = "level"): Promise<LeaderRow[]> {
   let q = supabase
     .from("leaderboard_entries")
-    .select("client_id, nick, level, dps, click_dmg, prestige, created_at")
-    .order(category === "level" ? "level" : category, { ascending: false })
+    .select("client_id, nick, level, dps, click_dmg, prestige, created_at, user_id, avatar, rounds_won")
+    .order(category === "rounds" ? "rounds_won" : category, { ascending: false })
     .limit(500);
 
   const ws = weekStart();
@@ -100,9 +104,11 @@ export async function fetchLeaderboard(range: RangeFilter, limit = 50, category:
 
   const best = new Map<string, LeaderRow>();
   for (const row of (data ?? []) as LeaderRow[]) {
-    const prev = best.get(row.client_id);
+    // Gracz z kontem to jedna pozycja niezależnie od urządzenia.
+    const key = row.user_id ?? row.client_id;
+    const prev = best.get(key);
     if (!prev || better(category, row, prev) < 0) {
-      best.set(row.client_id, row);
+      best.set(key, row);
     }
   }
   return [...best.values()]
@@ -117,8 +123,14 @@ export async function submitScore(input: {
   dps: number;
   clickDmg: number;
   prestige: number;
+  roundsWon: number;
+  userId?: string | null;
+  avatar?: string | null;
 }) {
   const { error } = await supabase.from("leaderboard_entries").insert({
+    user_id: input.userId ?? null,
+    avatar: input.avatar ?? null,
+    rounds_won: Math.max(0, Math.round(input.roundsWon)),
     client_id: getClientId(),
     nick: input.nick.trim().slice(0, 20),
     level: Math.max(1, Math.round(input.level)),
