@@ -16,6 +16,7 @@ export type Database = {
     Tables: {
       leaderboard_entries: {
         Row: {
+          avatar: string | null
           click_dmg: number
           client_id: string
           created_at: string
@@ -24,8 +25,11 @@ export type Database = {
           level: number
           nick: string
           prestige: number
+          rounds_won: number
+          user_id: string | null
         }
         Insert: {
+          avatar?: string | null
           click_dmg?: number
           client_id: string
           created_at?: string
@@ -34,8 +38,11 @@ export type Database = {
           level: number
           nick: string
           prestige?: number
+          rounds_won?: number
+          user_id?: string | null
         }
         Update: {
+          avatar?: string | null
           click_dmg?: number
           client_id?: string
           created_at?: string
@@ -44,6 +51,8 @@ export type Database = {
           level?: number
           nick?: string
           prestige?: number
+          rounds_won?: number
+          user_id?: string | null
         }
         Relationships: []
       }
@@ -60,6 +69,30 @@ export type Database = {
         }
         Update: {
           progress?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
+      profiles: {
+        Row: {
+          avatar: string
+          created_at: string
+          nick: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          avatar?: string
+          created_at?: string
+          nick?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          avatar?: string
+          created_at?: string
+          nick?: string
           updated_at?: string
           user_id?: string
         }

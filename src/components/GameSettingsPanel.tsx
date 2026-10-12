@@ -1,0 +1,77 @@
+import { useEffect, useState } from "react";
+import { Card } from "@/components/ui/card";
+import { Slider } from "@/components/ui/slider";
+import { loadVolumes, saveVolume, playHit, playNotify, VOLUMES_EVENT, type VolumeChannel, type Volumes, DEFAULT_VOLUMES } from "@/game/audio";
+import { ROUND_TARGET_MIN, ROUND_TARGET_MAX, ROUND_POINTS_PER_MOB } from "@/game/useGameState";
+
+const CHANNELS: { id: VolumeChannel; label: string; test?: () => void }[] = [
+  { id: "music", label: "🎵 Muzyka" },
+  { id: "sfx", label: "⚔️ Efekty walki", test: () => playHit(true) },
+  { id: "notify", label: "🔔 Powiadomienia", test: playNotify },
+];
+
+export function GameSettingsPanel({ roundTarget, onRoundTarget }: { roundTarget: number; onRoundTarget: (v: number) => void }) {
+  const [vol, setVol] = useState<Volumes>(DEFAULT_VOLUMES);
+  const [target, setTarget] = useState(roundTarget);
+
+  useEffect(() => {
+    setVol(loadVolumes());
+    const on = () => setVol(loadVolumes());
+    window.addEventListener(VOLUMES_EVENT, on);
+    return () => window.removeEventListener(VOLUMES_EVENT, on);
+  }, []);
+  useEffect(() => setTarget(roundTarget), [roundTarget]);
+
+  return (
+    <Card className="p-3 space-y-4 border-primary/30">
+      <h3 className="font-display text-base">⚙️ Ustawienia gry</h3>
+
+      <div className="space-y-1.5">
+        <div className="flex items-center justify-between text-sm">
+          <span className="font-semibold">🎯 Punkty do wygrania rundy</span>
+          <span className="tabular-nums font-display text-primary">{target}</span>
+        </div>
+        <Slider
+          value={[target]}
+          min={ROUND_TARGET_MIN}
+          max={ROUND_TARGET_MAX}
+          step={100}
+          onValueChange={(v) => setTarget(v[0] ?? roundTarget)}
+          onValueCommit={(v) => onRoundTarget(v[0] ?? roundTarget)}
+          aria-label="Punkty potrzebne do wezwania bossa i wygrania rundy"
+        />
+        <p className="text-xs text-muted-foreground">
+          Każdy mob daje {ROUND_POINTS_PER_MOB} pkt (elitarny +50). Po zebraniu progu pojawia się boss — pokonaj go, aby wygrać rundę.
+        </p>
+      </div>
+
+      <div className="space-y-3 pt-2 border-t border-border/40">
+        {CHANNELS.map((c) => (
+          <div key={c.id} className="space-y-1">
+            <div className="flex items-center justify-between text-sm">
+              <span className="font-semibold">{c.label}</span>
+              <span className="flex items-center gap-2">
+                <span className="tabular-nums text-xs text-muted-foreground">{vol[c.id]}%</span>
+                {c.test && (
+                  <button type="button" className="a11y-preset-chip" onClick={c.test} aria-label={`Odtwórz próbkę: ${c.label}`}>▶</button>
+                )}
+              </span>
+            </div>
+            <Slider
+              value={[vol[c.id]]}
+              min={0}
+              max={100}
+              step={5}
+              onValueChange={(v) => {
+                const val = v[0] ?? 0;
+                setVol((p) => ({ ...p, [c.id]: val }));
+                saveVolume(c.id, val);
+              }}
+              aria-label={`Głośność: ${c.label}`}
+            />
+          </div>
+        ))}
+      </div>
+    </Card>
+  );
+}

@@ -2376,3 +2376,38 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
 .high-contrast .quest-fill { background: #ffd400; box-shadow: none; }
 .high-contrast .quest-pct { color: #fff; text-shadow: none; }
 .large-text .quest-pct { font-size: 0.75rem; }
+
+/* ---- Pasek punktów rundy ---- */
+.round-track {
+  position: relative;
+  height: 1.6rem;
+  margin: 0.5rem 0 0.25rem;
+  border-radius: 999px;
+  overflow: hidden;
+  background: color-mix(in oklab, var(--background) 70%, transparent);
+  border: 1px solid color-mix(in oklab, var(--primary) 45%, transparent);
+  box-shadow: inset 0 2px 6px oklch(0 0 0 / 0.45);
+}
+.round-track-fill {
+  position: absolute;
+  inset: 0 auto 0 0;
+  background: linear-gradient(90deg, color-mix(in oklab, var(--primary) 70%, transparent), var(--primary));
+  box-shadow: 0 0 14px color-mix(in oklab, var(--primary) 60%, transparent);
+  transition: width 400ms cubic-bezier(.2,.8,.2,1);
+}
+.round-track-label {
+  position: relative;
+  display: flex;
+  height: 100%;
+  align-items: center;
+  justify-content: center;
+  font-family: var(--font-display, inherit);
+  font-size: 0.8rem;
+  letter-spacing: 0.04em;
+  color: var(--foreground);
+  text-shadow: 0 1px 2px oklch(0 0 0 / 0.8);
+}
+.round-track.is-boss-round { border-color: var(--destructive); animation: round-boss-pulse 1.4s ease-in-out infinite; }
+.round-track.is-boss-round .round-track-fill { background: linear-gradient(90deg, color-mix(in oklab, var(--destructive) 60%, transparent), var(--destructive)); }
+@keyframes round-boss-pulse { 50% { box-shadow: 0 0 18px color-mix(in oklab, var(--destructive) 70%, transparent); } }
+.reduce-motion .round-track.is-boss-round { animation: none; }

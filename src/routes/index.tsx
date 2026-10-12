@@ -32,6 +32,8 @@ import { ScreenshotGallery } from "@/components/ScreenshotGallery";
 import { useSessionTracker } from "@/hooks/useSessionTracker";
 import { trackEvent } from "@/game/events";
 import { CloudSyncPanel } from "@/components/CloudSyncPanel";
+import { GameSettingsPanel } from "@/components/GameSettingsPanel";
+import { playHit, playDefeat } from "@/game/audio";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
 import arenaBg from "@/assets/arena-gold.jpg";
@@ -218,6 +220,8 @@ function KaczygangPage() {
     const defeatedMob = currentMob;
     const { dmg, crit } = performClick();
     const defeated = dmg >= state.mobHp;
+    playHit(crit);
+    if (defeated) playDefeat(isBoss);
     setHeroAttack(false);
     requestAnimationFrame(() => setHeroAttack(true));
     setTimeout(() => setHeroAttack(false), 460);
@@ -320,16 +324,24 @@ function KaczygangPage() {
             <ZonePicker state={state} dispatch={dispatch} />
           </div>
           <div className="combat-readout" aria-label="Parametry walki">
-            <span><small>CEL</small><b>{state.mobIndex + 1}/{MOBS_PER_BOSS}</b></span>
+            <span title="Wygrane rundy"><small>RUNDY</small><b>🏆 {state.totals.roundsWon}</b></span>
             <span><small>DPS</small><b>{dps}</b></span>
             <span title={`${(critChance * 100).toFixed(1)}% szans · ×${critMult.toFixed(2)} mnożnik`}><small>KRYT</small><b>{Math.round(critChance * 100)}%</b></span>
           </div>
         </div>
 
-        <div className="encounter-track" aria-label={`Postęp w strefie: przeciwnik ${state.mobIndex + 1} z ${MOBS_PER_BOSS}`}>
-          {Array.from({ length: MOBS_PER_BOSS }, (_, i) => (
-            <span key={i} className={`${i < state.mobIndex ? "is-cleared" : ""} ${i === state.mobIndex ? "is-current" : ""} ${i === MOBS_PER_BOSS - 1 ? "is-boss" : ""}`} />
-          ))}
+        <div
+          className={`round-track ${isBoss ? "is-boss-round" : ""}`}
+          role="progressbar"
+          aria-valuemin={0}
+          aria-valuemax={state.round.target}
+          aria-valuenow={state.round.points}
+          aria-label={isBoss ? "Walka z bossem — pokonaj go, aby wygrać rundę" : `Punkty rundy: ${state.round.points} z ${state.round.target}`}
+        >
+          <div className="round-track-fill" style={{ width: `${Math.min(100, (state.round.points / state.round.target) * 100)}%` }} />
+          <span className="round-track-label">
+            {isBoss ? "💀 BOSS — wygraj rundę!" : `🎯 ${state.round.points} / ${state.round.target} pkt do bossa`}
+          </span>
         </div>
 
         <div className="arena-stage relative flex flex-col items-center py-6 select-none">
@@ -995,6 +1007,8 @@ function StatsPanel({ state, dispatch }: any) {
       <RewardHistory />
 
       <EventsJournal />
+
+      <GameSettingsPanel roundTarget={state.round.target} onRoundTarget={(target) => dispatch({ type: "setRoundTarget", target })} />
 
       <AccessibilityPanel />
 
