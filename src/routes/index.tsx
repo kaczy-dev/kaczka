@@ -33,6 +33,8 @@ import { useSessionTracker } from "@/hooks/useSessionTracker";
 import { trackEvent } from "@/game/events";
 import { CloudSyncPanel } from "@/components/CloudSyncPanel";
 import { GameSettingsPanel } from "@/components/GameSettingsPanel";
+import { CsvExportPanel } from "@/components/CsvExportPanel";
+import { DuckCoach } from "@/components/DuckCoach";
 import { playHit, playDefeat } from "@/game/audio";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
@@ -1005,6 +1007,10 @@ function StatsPanel({ state, dispatch }: any) {
       />
 
       <RewardHistory />
+
+      <CsvExportPanel state={state} />
+
+      <DuckCoach state={state} dps={dps} clickDmg={clickDmg} />
 
       <EventsJournal />
 

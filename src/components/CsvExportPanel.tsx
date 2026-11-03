@@ -46,8 +46,8 @@ export function CsvExportPanel({ state }: { state: GameState }) {
     const m = computeMetrics(loadEvents());
     const claimed = loadClaimed();
     const rows: unknown[][] = [
-      ...ACHIEVEMENTS.map((a) => [a.name, "Gra", state.achievements.includes(a.id) ? "Tak" : "Nie", "", ""]),
-      ...STATS_ACHIEVEMENTS.map((a) => [a.title, "Statystyki", claimed.includes(a.id) ? "Tak" : "Nie", Math.round(progressOf(a, m) * 100) + "%", ""]),
+      ...ACHIEVEMENTS.map((a) => [a.title, "Gra", state.achievements.includes(a.id) ? "Tak" : "Nie", "", ""]),
+      ...STATS_ACHIEVEMENTS.map((a) => [a.title, "Statystyki", claimed.includes(a.id) ? "Tak" : "Nie", `${Math.min(100, Math.round((progressOf(a, m) / a.goal) * 100))}%`, ""]),
     ];
     const hist = loadRewardHistory().map((h) => [fmtDate(h.ts), h.title, h.kind === "challenge" ? "Wyzwanie" : "Osiągnięcie", h.gold, h.xp]);
     const csv = toCsv(["Osiągnięcie", "Rodzaj", "Zdobyte", "Postęp", ""], rows) +
