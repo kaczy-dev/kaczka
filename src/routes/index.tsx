@@ -449,7 +449,7 @@ function KaczygangPage() {
           <TabsContent value="quests">
             <DailyQuests state={state} onClaim={(questId) => dispatch({ type: "claimQuest", questId })} />
           </TabsContent>
-          <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} /></TabsContent>
+          <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} dps={dps} clickDmg={clickDmg} /></TabsContent>
           <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
           <TabsContent value="rank"><Leaderboard state={state} clickDmg={clickDmg} dps={dps} onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })} /></TabsContent>
           <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
@@ -876,7 +876,7 @@ function ShopPanel({ state, dispatch }: any) {
   );
 }
 
-function StatsPanel({ state, dispatch }: any) {
+function StatsPanel({ state, dispatch, dps, clickDmg }: any) {
   const rows: { key: "strength"|"dexterity"|"vitality"; label: string; desc: string }[] = [
     { key: "strength",  label: "💪 Siła",      desc: "+2 dmg / +0.03× mnożnik krytu" },
     { key: "dexterity", label: "🏹 Zręczność", desc: "+1 auto DPS / +0.5% szans krytu" },
