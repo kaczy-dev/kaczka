@@ -33,6 +33,8 @@ import { useSessionTracker } from "@/hooks/useSessionTracker";
 import { trackEvent } from "@/game/events";
 import { CloudSyncPanel } from "@/components/CloudSyncPanel";
 import { GameSettingsPanel } from "@/components/GameSettingsPanel";
+import { CsvExportPanel } from "@/components/CsvExportPanel";
+import { DuckCoach } from "@/components/DuckCoach";
 import { playHit, playDefeat } from "@/game/audio";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
@@ -314,6 +316,15 @@ function KaczygangPage() {
           <span className="arena-water" />
           <span className="arena-light arena-light-a" />
           <span className="arena-light arena-light-b" />
+          {/* Wariant „gang”: warstwy sceny od tła do przodu */}
+          <span className="gang-layer gang-skyline" />
+          <span className="gang-layer gang-neon"><b>KACZY</b><i>GANG</i></span>
+          <span className="gang-layer gang-spotlight" />
+          <span className="gang-layer gang-smoke gang-smoke-a" />
+          <span className="gang-layer gang-smoke gang-smoke-b" />
+          <span className="gang-layer gang-rain" />
+          <span className="gang-layer gang-floor" />
+          <span className="gang-layer gang-vignette" />
         </div>
         <div className="arena-diorama-shade absolute inset-0 pointer-events-none" aria-hidden />
         <div className="relative">
@@ -447,7 +458,7 @@ function KaczygangPage() {
           <TabsContent value="quests">
             <DailyQuests state={state} onClaim={(questId) => dispatch({ type: "claimQuest", questId })} />
           </TabsContent>
-          <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} /></TabsContent>
+          <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} dps={dps} clickDmg={clickDmg} /></TabsContent>
           <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
           <TabsContent value="rank"><Leaderboard state={state} clickDmg={clickDmg} dps={dps} onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })} /></TabsContent>
           <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
@@ -874,7 +885,7 @@ function ShopPanel({ state, dispatch }: any) {
   );
 }
 
-function StatsPanel({ state, dispatch }: any) {
+function StatsPanel({ state, dispatch, dps, clickDmg }: any) {
   const rows: { key: "strength"|"dexterity"|"vitality"; label: string; desc: string }[] = [
     { key: "strength",  label: "💪 Siła",      desc: "+2 dmg / +0.03× mnożnik krytu" },
     { key: "dexterity", label: "🏹 Zręczność", desc: "+1 auto DPS / +0.5% szans krytu" },
@@ -1005,6 +1016,10 @@ function StatsPanel({ state, dispatch }: any) {
       />
 
       <RewardHistory />
+
+      <CsvExportPanel state={state} />
+
+      <DuckCoach state={state} dps={dps} clickDmg={clickDmg} />
 
       <EventsJournal />
 
