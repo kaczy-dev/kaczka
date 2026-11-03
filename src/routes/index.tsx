@@ -316,6 +316,15 @@ function KaczygangPage() {
           <span className="arena-water" />
           <span className="arena-light arena-light-a" />
           <span className="arena-light arena-light-b" />
+          {/* Wariant „gang”: warstwy sceny od tła do przodu */}
+          <span className="gang-layer gang-skyline" />
+          <span className="gang-layer gang-neon"><b>KACZY</b><i>GANG</i></span>
+          <span className="gang-layer gang-spotlight" />
+          <span className="gang-layer gang-smoke gang-smoke-a" />
+          <span className="gang-layer gang-smoke gang-smoke-b" />
+          <span className="gang-layer gang-rain" />
+          <span className="gang-layer gang-floor" />
+          <span className="gang-layer gang-vignette" />
         </div>
         <div className="arena-diorama-shade absolute inset-0 pointer-events-none" aria-hidden />
         <div className="relative">
