@@ -2,13 +2,38 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
+import { filterShots, shotFilename, type DateRange, type Shot } from "@/game/gallery";
 
-interface Shot {
-  id: string;
-  src: string;
-  caption: string;
-  ts: number;
-  level: number;
+function downloadShot(s: Shot) {
+  const a = document.createElement("a");
+  a.href = s.src;
+  a.download = shotFilename(s);
+  document.body.appendChild(a);
+  a.click();
+  a.remove();
+}
+
+async function streamCaption(s: Shot, onText: (t: string) => void, signal: AbortSignal) {
+  const res = await fetch("/api/caption", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ image: s.src, level: s.level }),
+    signal,
+  });
+  if (!res.ok || !res.body) {
+    const msg = await res.json().catch(() => null);
+    throw new Error(msg?.error ?? (res.status === 402 ? "Brak kredytów AI." : res.status === 429 ? "Za dużo próśb — spróbuj za chwilę." : "Nie udało się stworzyć podpisu."));
+  }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let text = "";
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    text += dec.decode(value, { stream: true });
+    onText(text);
+  }
+  return text.trim();
 }
 
 const KEY = "kaczygang.screenshots.v1";
@@ -51,6 +76,16 @@ export function ScreenshotGallery({ level }: { level: number }) {
   const [shots, setShots] = useState<Shot[]>([]);
   const [open, setOpen] = useState<Shot | null>(null);
   const input = useRef<HTMLInputElement>(null);
+  const [range, setRange] = useState<DateRange>("all");
+  const [minLvl, setMinLvl] = useState("");
+  const [maxLvl, setMaxLvl] = useState("");
+  const [aiBusy, setAiBusy] = useState<string | null>(null);
+  const [aiDraft, setAiDraft] = useState("");
+  const shotsRef = useRef<Shot[]>([]);
+  shotsRef.current = shots;
+  const num = (v: string) => (v.trim() === "" || Number.isNaN(Number(v)) ? null : Number(v));
+  const visible = filterShots(shots, range, num(minLvl), num(maxLvl));
+  const filtered = range !== "all" || minLvl !== "" || maxLvl !== "";
 
   useEffect(() => setShots(load()), []);
 
@@ -90,6 +125,25 @@ export function ScreenshotGallery({ level }: { level: number }) {
 
   const update = (id: string, caption: string) =>
     persist(shots.map((s) => (s.id === id ? { ...s, caption: caption.slice(0, 80) } : s)));
+  const aiCaption = async (s: Shot) => {
+    if (aiBusy) return;
+    setAiBusy(s.id);
+    setAiDraft("");
+    const ctrl = new AbortController();
+    try {
+      const text = await streamCaption(s, setAiDraft, ctrl.signal);
+      if (!text) throw new Error("AI nie zwróciło podpisu.");
+      const next = shotsRef.current.map((x) => (x.id === s.id ? { ...x, caption: text.slice(0, 80) } : x));
+      persist(next);
+      setOpen((o) => (o?.id === s.id ? { ...o, caption: text.slice(0, 80) } : o));
+      toast.success("✨ Kronikarz gangu podpisał zdjęcie");
+    } catch (e) {
+      toast.error((e as Error).message);
+    } finally {
+      setAiBusy(null);
+      setAiDraft("");
+    }
+  };
   const remove = (id: string) => {
     persist(shots.filter((s) => s.id !== id));
     setOpen(null);
@@ -113,7 +167,35 @@ export function ScreenshotGallery({ level }: { level: number }) {
         />
       </div>
 
-      {shots.length === 0 ? (
+      {shots.length > 0 && (
+        <div className="flex flex-wrap items-end gap-2 text-xs" role="group" aria-label="Filtry galerii">
+          <label className="space-y-1">
+            <span className="block text-muted-foreground">Data</span>
+            <select value={range} onChange={(e) => setRange(e.target.value as DateRange)} className="rounded bg-muted/40 px-2 py-1">
+              <option value="all">Wszystkie</option>
+              <option value="today">Dziś</option>
+              <option value="7d">Ostatnie 7 dni</option>
+              <option value="30d">Ostatnie 30 dni</option>
+            </select>
+          </label>
+          <label className="space-y-1">
+            <span className="block text-muted-foreground">Lvl od</span>
+            <input type="number" min={1} value={minLvl} onChange={(e) => setMinLvl(e.target.value)} className="w-16 rounded bg-muted/40 px-2 py-1" />
+          </label>
+          <label className="space-y-1">
+            <span className="block text-muted-foreground">Lvl do</span>
+            <input type="number" min={1} value={maxLvl} onChange={(e) => setMaxLvl(e.target.value)} className="w-16 rounded bg-muted/40 px-2 py-1" />
+          </label>
+          {filtered && (
+            <Button size="sm" variant="ghost" onClick={() => { setRange("all"); setMinLvl(""); setMaxLvl(""); }}>Wyczyść</Button>
+          )}
+          <span className="ml-auto text-muted-foreground" aria-live="polite">{visible.length} z {shots.length}</span>
+        </div>
+      )}
+
+      {shots.length > 0 && visible.length === 0 ? (
+        <p className="rounded-lg border border-dashed border-border p-4 text-center text-sm text-muted-foreground">Brak zdjęć dla tych filtrów.</p>
+      ) : shots.length === 0 ? (
         <button
           type="button"
           onClick={() => input.current?.click()}
@@ -123,7 +205,7 @@ export function ScreenshotGallery({ level }: { level: number }) {
         </button>
       ) : (
         <ul className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-          {shots.map((s) => (
+          {visible.map((s) => (
             <li key={s.id} className="space-y-1">
               <button
                 type="button"
@@ -134,15 +216,20 @@ export function ScreenshotGallery({ level }: { level: number }) {
                 <img src={s.src} alt={s.caption || "Zrzut ekranu gry"} className="h-full w-full object-cover transition-transform hover:scale-105" />
               </button>
               <input
-                value={s.caption}
+                value={aiBusy === s.id ? aiDraft || "✨ Piszę…" : s.caption}
+                readOnly={aiBusy === s.id}
                 onChange={(e) => update(s.id, e.target.value)}
                 placeholder="Dodaj podpis…"
                 aria-label="Podpis zdjęcia"
                 className="w-full rounded bg-muted/40 px-2 py-1 text-xs"
               />
-              <p className="text-[11px] text-muted-foreground">
-                Lvl {s.level} · {new Date(s.ts).toLocaleDateString("pl-PL")}
-              </p>
+              <div className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground">
+                <span>Lvl {s.level} · {new Date(s.ts).toLocaleDateString("pl-PL")}</span>
+                <span className="flex gap-1">
+                  <button type="button" onClick={() => void aiCaption(s)} disabled={!!aiBusy} aria-label="Podpis AI" title="Podpis AI" className="rounded px-1 hover:bg-muted/60 disabled:opacity-40">✨</button>
+                  <button type="button" onClick={() => downloadShot(s)} aria-label="Pobierz zdjęcie" title="Pobierz" className="rounded px-1 hover:bg-muted/60">⬇️</button>
+                </span>
+              </div>
             </li>
           ))}
         </ul>
@@ -165,7 +252,9 @@ export function ScreenshotGallery({ level }: { level: number }) {
             <img src={open.src} alt={open.caption || "Zrzut ekranu gry"} className="w-full rounded-lg" />
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm">{open.caption || "Bez podpisu"} · Lvl {open.level}</p>
-              <div className="flex gap-2">
+              <div className="flex flex-wrap gap-2">
+                <Button size="sm" variant="outline" disabled={!!aiBusy} onClick={() => void aiCaption(open)}>{aiBusy === open.id ? "✨ Piszę…" : "✨ Podpis AI"}</Button>
+                <Button size="sm" variant="outline" onClick={() => downloadShot(open)}>⬇️ Pobierz</Button>
                 <Button size="sm" variant="outline" onClick={() => remove(open.id)}>Usuń</Button>
                 <Button size="sm" autoFocus onClick={() => setOpen(null)}>Zamknij</Button>
               </div>
