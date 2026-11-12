@@ -2435,7 +2435,7 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
 }
 
 .gang-neon {
-  top: 10%; right: 6%;
+  top: 25%; right: 5%;
   display: flex; flex-direction: column; align-items: flex-end;
   font-family: "Lilita One", var(--font-display, sans-serif);
   line-height: .9; letter-spacing: .08em;
@@ -2513,7 +2513,7 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
 /* Telefon: lżejsze warstwy, mniej rozmycia */
 @media (max-width: 640px) {
   .gang-smoke-b, .gang-skyline { display: none; }
-  .gang-neon { top: 6%; right: 4%; opacity: .75; }
+  .gang-neon { top: 23%; right: 3%; opacity: .7; }
   .gang-rain { opacity: .12; }
   .gang-smoke { filter: blur(10px); }
 }

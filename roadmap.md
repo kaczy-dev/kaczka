@@ -13,10 +13,10 @@
 - [x] Historia wyzwań: ukończone tygodnie/sezony i odebrane nagrody
 - [x] Automatyczny zapis zdarzeń (także dropy offline) — zweryfikowane w grze
 - [x] Zapis postępu w chmurze (logowanie Google, scalanie local↔cloud) — test z prawdziwym kontem czeka na pierwsze logowanie
-- [ ] Rundy: próg punktów (domyślnie 1000) w ustawieniach, boss po progu, licznik wygranych
-- [ ] Profil gracza (nick + awatar) z logowaniem Google, ranking zweryfikowanych graczy
-- [ ] Ranking: kategoria „Wygrane rundy”
-- [ ] Wariant „gang”: nowy wygląd sceny, warstwowe efekty, test na telefonie
-- [ ] Porada AI o rozwoju kaczki na podstawie opisu stylu walki
-- [ ] Eksport statystyk walk, dropów i osiągnięć do CSV
-- [ ] Suwaki głośności: muzyka, efekty walki, powiadomienia
+- [x] Rundy: próg punktów (domyślnie 1000) w ustawieniach, boss po progu, licznik wygranych
+- [x] Profil gracza (nick + awatar) z logowaniem Google, ranking zweryfikowanych graczy
+- [x] Ranking: kategoria „Wygrane rundy”
+- [x] Wariant „gang”: nowy wygląd sceny, warstwowe efekty, test na telefonie
+- [x] Porada AI o rozwoju kaczki na podstawie opisu stylu walki
+- [x] Eksport statystyk walk, dropów i osiągnięć do CSV
+- [x] Suwaki głośności: muzyka, efekty walki, powiadomienia
