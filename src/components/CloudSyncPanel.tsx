@@ -29,7 +29,7 @@ export function CloudSyncPanel() {
     <section className="rounded-xl border border-border bg-card/70 p-4 space-y-3" aria-labelledby="cloud-sync-title">
       <h3 id="cloud-sync-title" className="font-display text-base">☁️ Zapis w chmurze</h3>
       <p className="text-sm text-muted-foreground">
-        Osiągnięcia, wyzwania, historia nagród i dziennik zdarzeń przenoszą się między przeglądarkami i komputerami po zalogowaniu.
+        Poziom, złoto, ekwipunek, osiągnięcia, wyzwania, historia nagród i dziennik zdarzeń przenoszą się między przeglądarkami i komputerami po zalogowaniu.
       </p>
       <p className="text-sm" role="status">{statusText}{s.email ? ` (${s.email})` : ""}</p>
       <div className="flex flex-wrap gap-2">

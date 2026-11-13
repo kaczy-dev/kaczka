@@ -5,6 +5,7 @@
 import { supabase } from "@/integrations/supabase/client";
 import { getCloudProgress, saveCloudProgress } from "@/lib/progress.functions";
 import type { GameEvent } from "./events";
+import { pickSave, type SaveLike } from "./saveSync";
 import { REWARD_HISTORY_EVENT, type RewardHistoryEntry } from "./rewardHistory";
 
 export interface CloudProgress {
@@ -15,6 +16,8 @@ export interface CloudProgress {
   rewardHistory: RewardHistoryEntry[];
   rankPrizes: string[];
   events: GameEvent[];
+  /** Pełny zapis gry: poziom, złoto, ekwipunek, statystyki. */
+  save: SaveLike | null;
 }
 
 const KEYS = {
@@ -25,7 +28,10 @@ const KEYS = {
   rewardHistory: "kaczygang.rewardHistory.v1",
   rankPrizes: "kaczygang.rankPrizes.v1",
   events: "kaczygang.events.v1",
+  save: "kaczygang.save.v1",
 } as const;
+
+export const SAVE_REPLACED_EVENT = "kaczygang:save-replaced";
 
 function readJson<T>(key: string, fallback: T): T {
   if (typeof window === "undefined") return fallback;
@@ -47,7 +53,7 @@ function writeJson(key: string, value: unknown) {
 }
 
 export function emptyProgress(): CloudProgress {
-  return { statsAch: [], statsAchPeak: {}, challenges: [], challengeRerolls: {}, rewardHistory: [], rankPrizes: [], events: [] };
+  return { statsAch: [], statsAchPeak: {}, challenges: [], challengeRerolls: {}, rewardHistory: [], rankPrizes: [], events: [], save: null };
 }
 
 /** Zbiera lokalny postęp ze wszystkich kluczy localStorage. */
@@ -60,6 +66,7 @@ export function collectLocalProgress(): CloudProgress {
     rewardHistory: readJson<RewardHistoryEntry[]>(KEYS.rewardHistory, []),
     rankPrizes: readJson<string[]>(KEYS.rankPrizes, []),
     events: readJson<GameEvent[]>(KEYS.events, []),
+    save: readJson<SaveLike | null>(KEYS.save, null),
   };
 }
 
@@ -74,6 +81,7 @@ export function normalizeProgress(raw: unknown): CloudProgress {
     rewardHistory: Array.isArray(p.rewardHistory) ? p.rewardHistory : [],
     rankPrizes: Array.isArray(p.rankPrizes) ? p.rankPrizes.filter((x): x is string => typeof x === "string") : [],
     events: Array.isArray(p.events) ? p.events : [],
+    save: p.save && typeof p.save === "object" ? p.save : null,
   };
 }
 
@@ -113,11 +121,17 @@ export function mergeProgress(local: CloudProgress, cloud: CloudProgress): Cloud
     rewardHistory: history.slice(0, 500),
     rankPrizes: union(local.rankPrizes, cloud.rankPrizes).slice(-60),
     events: events.slice(-2000),
+    save: pickSave(local.save, cloud.save).save,
   };
 }
 
 /** Zapisuje scalony postęp z powrotem do localStorage i powiadamia panele. */
 export function applyLocalProgress(p: CloudProgress) {
+  const localSave = readJson<SaveLike | null>(KEYS.save, null);
+  if (p.save && p.save !== localSave && pickSave(localSave, p.save).from === "cloud") {
+    writeJson(KEYS.save, p.save);
+    if (typeof window !== "undefined") window.dispatchEvent(new Event(SAVE_REPLACED_EVENT));
+  }
   writeJson(KEYS.statsAch, p.statsAch);
   writeJson(KEYS.statsAchPeak, p.statsAchPeak);
   writeJson(KEYS.challenges, p.challenges);

@@ -13,6 +13,7 @@ import { Route as IndexRouteImport } from './routes/index'
 import { Route as BattleRouteImport } from './routes/battle'
 import { Route as ApiCaptionRouteImport } from './routes/api/caption'
 import { Route as ApiCoachRouteImport } from './routes/api/coach'
+import { Route as ApiStrategyRouteImport } from './routes/api/strategy'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -34,18 +35,25 @@ const ApiCoachRoute = ApiCoachRouteImport.update({
   path: '/api/coach',
   getParentRoute: () => rootRouteImport,
 } as any)
+const ApiStrategyRoute = ApiStrategyRouteImport.update({
+  id: '/api/strategy',
+  path: '/api/strategy',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/battle': typeof BattleRoute
   '/api/caption': typeof ApiCaptionRoute
   '/api/coach': typeof ApiCoachRoute
+  '/api/strategy': typeof ApiStrategyRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/battle': typeof BattleRoute
   '/api/caption': typeof ApiCaptionRoute
   '/api/coach': typeof ApiCoachRoute
+  '/api/strategy': typeof ApiStrategyRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
@@ -53,13 +61,20 @@ export interface FileRoutesById {
   '/battle': typeof BattleRoute
   '/api/caption': typeof ApiCaptionRoute
   '/api/coach': typeof ApiCoachRoute
+  '/api/strategy': typeof ApiStrategyRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/battle' | '/api/caption' | '/api/coach'
+  fullPaths: '/' | '/battle' | '/api/caption' | '/api/coach' | '/api/strategy'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/battle' | '/api/caption' | '/api/coach'
-  id: '__root__' | '/' | '/battle' | '/api/caption' | '/api/coach'
+  to: '/' | '/battle' | '/api/caption' | '/api/coach' | '/api/strategy'
+  id:
+    | '__root__'
+    | '/'
+    | '/battle'
+    | '/api/caption'
+    | '/api/coach'
+    | '/api/strategy'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
@@ -67,6 +82,7 @@ export interface RootRouteChildren {
   BattleRoute: typeof BattleRoute
   ApiCaptionRoute: typeof ApiCaptionRoute
   ApiCoachRoute: typeof ApiCoachRoute
+  ApiStrategyRoute: typeof ApiStrategyRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -99,6 +115,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof ApiCoachRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/api/strategy': {
+      id: '/api/strategy'
+      path: '/api/strategy'
+      fullPath: '/api/strategy'
+      preLoaderRoute: typeof ApiStrategyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -107,6 +130,7 @@ const rootRouteChildren: RootRouteChildren = {
   BattleRoute: BattleRoute,
   ApiCaptionRoute: ApiCaptionRoute,
   ApiCoachRoute: ApiCoachRoute,
+  ApiStrategyRoute: ApiStrategyRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

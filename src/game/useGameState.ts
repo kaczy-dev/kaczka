@@ -942,6 +942,18 @@ export function useGameState() {
     loaded.current = true;
   }, []);
 
+  // Zapis z chmury (inne urządzenie) okazał się bardziej zaawansowany — wczytaj go.
+  useEffect(() => {
+    const onReplaced = () => {
+      try {
+        const raw = localStorage.getItem(SAVE_KEY);
+        if (raw) dispatch({ type: "load", state: { ...hydrate(JSON.parse(raw)), lastSavedTs: Date.now(), offlineSummary: null } });
+      } catch {}
+    };
+    window.addEventListener("kaczygang:save-replaced", onReplaced);
+    return () => window.removeEventListener("kaczygang:save-replaced", onReplaced);
+  }, []);
+
   // Save (with timestamp)
   useEffect(() => {
     if (!loaded.current) return;

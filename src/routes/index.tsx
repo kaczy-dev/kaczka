@@ -35,6 +35,7 @@ import { CloudSyncPanel } from "@/components/CloudSyncPanel";
 import { GameSettingsPanel } from "@/components/GameSettingsPanel";
 import { CsvExportPanel } from "@/components/CsvExportPanel";
 import { DuckCoach } from "@/components/DuckCoach";
+import { GoalStrategist } from "@/components/GoalStrategist";
 import { playHit, playDefeat } from "@/game/audio";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
@@ -1020,6 +1021,7 @@ function StatsPanel({ state, dispatch, dps, clickDmg }: any) {
       <CsvExportPanel state={state} />
 
       <DuckCoach state={state} dps={dps} clickDmg={clickDmg} />
+      <GoalStrategist state={state} dps={dps} clickDmg={clickDmg} />
 
       <EventsJournal />
 
