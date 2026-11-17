@@ -103,7 +103,14 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
-      [_ in never]: never
+      global_rounds_rank: {
+        Args: { _user_id: string }
+        Returns: {
+          rank: number
+          rounds_won: number
+          total: number
+        }[]
+      }
     }
     Enums: {
       [_ in never]: never

@@ -15,6 +15,13 @@
       "when": 1791786705197,
       "tag": "0001_profiles_and_ranked_rounds",
       "breakpoints": true
+    },
+    {
+      "idx": 2,
+      "version": "7",
+      "when": 1794926604525,
+      "tag": "0002_global_rounds_rank",
+      "breakpoints": true
     }
   ]
 }

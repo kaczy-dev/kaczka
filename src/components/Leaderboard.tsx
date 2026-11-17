@@ -5,6 +5,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   fetchLeaderboard,
+  fetchGlobalRoundsRank,
   submitScore,
   getNick,
   setNick as persistNick,
@@ -151,6 +152,13 @@ export function Leaderboard({ state, clickDmg, dps, onReward }: Props) {
   }
 
   const myRank = rows.findIndex(isMe);
+  const [globalRank, setGlobalRank] = useState<{ rank: number; total: number; roundsWon: number } | null>(null);
+  useEffect(() => {
+    if (!profile?.user_id || category !== "rounds") { setGlobalRank(null); return; }
+    let alive = true;
+    fetchGlobalRoundsRank(profile.user_id).then((r) => alive && setGlobalRank(r)).catch(() => alive && setGlobalRank(null));
+    return () => { alive = false; };
+  }, [profile?.user_id, category, rows]);
 
   return (
     <Card className="p-3 space-y-3">
@@ -330,6 +338,18 @@ export function Leaderboard({ state, clickDmg, dps, onReward }: Props) {
               ))}
             </tbody>
           </table>
+        </div>
+      )}
+
+      {category === "rounds" && (
+        <div className="rounded-md border border-primary/40 bg-primary/10 p-2 text-sm" role="status">
+          {!profile ? (
+            <>🔐 Ranking wygranych rund jest tylko dla graczy z kontem Google. Zaloguj się i zgłoś wynik, żeby dostać globalne miejsce.</>
+          ) : globalRank ? (
+            <>🌍 Globalne miejsce: <strong className="text-gold font-display text-base">#{globalRank.rank}</strong> z {globalRank.total} graczy · {globalRank.roundsWon} 🏆 wygranych rund</>
+          ) : (
+            <>🌍 Zgłoś wynik, żeby zająć globalne miejsce w rankingu wygranych rund.</>
+          )}
         </div>
       )}
 

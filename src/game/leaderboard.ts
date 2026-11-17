@@ -92,6 +92,9 @@ export async function fetchLeaderboard(range: RangeFilter, limit = 50, category:
     .order(category === "rounds" ? "rounds_won" : category, { ascending: false })
     .limit(500);
 
+  // Wygrane rundy liczą się tylko dla graczy z kontem Google — jeden gracz = jedna pozycja.
+  if (category === "rounds") q = q.not("user_id", "is", null);
+
   const ws = weekStart();
   if (range === "week") q = q.gte("created_at", ws.toISOString());
   if (range === "lastWeek") {
@@ -139,4 +142,12 @@ export async function submitScore(input: {
     prestige: Math.max(0, Math.round(input.prestige)),
   });
   if (error) throw error;
+}
+
+/** Globalne miejsce gracza z kontem w rankingu wygranych rund (wszystkie czasy, wszyscy gracze). */
+export async function fetchGlobalRoundsRank(userId: string): Promise<{ rank: number; total: number; roundsWon: number } | null> {
+  const { data, error } = await supabase.rpc("global_rounds_rank", { _user_id: userId });
+  if (error) throw error;
+  const row = Array.isArray(data) ? data[0] : null;
+  return row ? { rank: row.rank, total: row.total, roundsWon: row.rounds_won } : null;
 }
