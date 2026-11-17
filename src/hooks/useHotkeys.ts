@@ -14,6 +14,10 @@ export function useHotkeys(map: Map, deps: unknown[] = []) {
       if (target) {
         const tag = target.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) return;
+        // Suwaki (np. głośność) obsługują strzałki/Home/End same — nie przechwytuj żadnych klawiszy.
+        if (target.closest?.('[role="slider"]')) return;
+        // Spacja/Enter na przycisku lub linku mają go aktywować, a nie atakować.
+        if ((e.key === " " || e.key === "Enter") && target.closest?.('button, a, [role="button"], [role="radio"], [role="tab"]')) return;
       }
       const key = e.key.toLowerCase();
       const handler = map[key] ?? map[e.key];
