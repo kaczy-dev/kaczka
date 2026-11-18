@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGameState, clickDamage, autoDps } from "@/game/useGameState";
+import { useAutoRankSubmit } from "@/hooks/useAutoRankSubmit";
 import { ZONES, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, expectedLegendariesPer1000, type Item, type Slot } from "@/game/data";
 import { ACHIEVEMENTS } from "@/game/achievements";
 import { Button } from "@/components/ui/button";
@@ -180,6 +181,7 @@ function SwipeableTabs({
 
 function KaczygangPage() {
   const { state, dispatch, performClick, clickDmg, dps, critChance, critMult } = useGameState();
+  useAutoRankSubmit(state);
   useNarrator(state.log);
   const [floats, setFloats] = useState<FloatingNum[]>([]);
   const [shake, setShake] = useState(false);
