@@ -28,7 +28,11 @@ export const CoachInput = z.object({
 });
 
 const INSTRUCTIONS = `Jesteś trenerem w grze „Kaczygang” — idle/clicker RPG o kaczym gangu na bagnach.
-Mechanika: siła zwiększa obrażenia kliknięcia i mnożnik krytyka, zręczność zwiększa auto-DPS i szansę na krytyka, witalność zwiększa wytrzymałość.
+Dokładna mechanika (trzymaj się jej, nie wymyślaj innych):
+- Siła: +2 obrażenia kliknięcia za punkt i +0,03 do mnożnika krytyka (bazowo ×2, max ×5).
+- Zręczność: +1 auto-DPS za punkt i +0,5% szansy na krytyka (bazowo 5%, max 50%).
+- Witalność: obecnie NIE daje żadnego bonusu (kaczka nie ma HP i nie może zginąć) — nigdy nie polecaj w nią inwestować.
+- Każdy poziom daje punkty statystyk do rozdania; nierozdane punkty to zmarnowana siła.
 Broń zwiększa obrażenia kliknięcia; hełm, zbroja i amulet zwiększają auto-DPS. Przedmioty można ulepszać do +10. Odrodzenie (prestiż) daje stały mnożnik.
 Runda: zbierasz punkty za moby, po progu pojawia się boss.
 Na podstawie stylu walki gracza i jego statystyk daj krótką, konkretną poradę po polsku (maks. ok. 150 słów):
