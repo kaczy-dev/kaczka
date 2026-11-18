@@ -2,6 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useGameState, clickDamage, autoDps } from "@/game/useGameState";
 import { useAutoRankSubmit } from "@/hooks/useAutoRankSubmit";
+import { StrategyHud } from "@/components/StrategyHud";
 import { ZONES, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, expectedLegendariesPer1000, type Item, type Slot } from "@/game/data";
 import { ACHIEVEMENTS } from "@/game/achievements";
 import { Button } from "@/components/ui/button";
@@ -343,6 +344,7 @@ function KaczygangPage() {
             <span title={`${(critChance * 100).toFixed(1)}% szans · ×${critMult.toFixed(2)} mnożnik`}><small>KRYT</small><b>{Math.round(critChance * 100)}%</b></span>
           </div>
         </div>
+        <div className="mt-2"><StrategyHud /></div>
 
         <div
           className={`round-track ${isBoss ? "is-boss-round" : ""}`}

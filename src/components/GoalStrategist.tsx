@@ -6,6 +6,7 @@ import { ACHIEVEMENTS } from "@/game/achievements";
 import { STATS_ACHIEVEMENTS } from "@/game/statsAchievements";
 import { loadEvents } from "@/game/events";
 import type { GameState } from "@/game/useGameState";
+import { saveStrategy } from "@/game/strategyStore";
 
 const GOALS = [
   { id: "boss", label: "👑 Bossowie i rundy" },
@@ -92,6 +93,7 @@ export function GoalStrategist({ state, dps, clickDmg }: { state: GameState; dps
         setPlan(text);
       }
       if (!text.trim()) setError("Strateg nie przygotował planu. Spróbuj ponownie.");
+      else saveStrategy({ goal: GOALS.find((g) => g.id === goal)?.label ?? "Strategia", plan: text.trim(), ts: Date.now(), done: [] });
     } catch (e) {
       if ((e as Error).name !== "AbortError") setError("Brak połączenia ze strategiem.");
     } finally {
@@ -121,6 +123,7 @@ export function GoalStrategist({ state, dps, clickDmg }: { state: GameState; dps
       </div>
       {error && <p className="text-sm text-destructive" role="alert">{error}</p>}
       {plan && <div className="rounded-md border border-border/60 bg-secondary/40 p-2 text-sm whitespace-pre-wrap" aria-live="polite">{plan}</div>}
+      {plan && !loading && <p className="text-xs text-muted-foreground">📌 Plan jest teraz widoczny na ekranie walki.</p>}
     </Card>
   );
 }
