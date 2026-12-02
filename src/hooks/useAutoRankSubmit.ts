@@ -6,11 +6,12 @@ import { autoDps, clickDamage, type GameState } from "@/game/useGameState";
 
 const KEY = "kaczygang.autoRank.v1";
 
-/** Zalogowany gracz: po każdej nowej wygranej rundzie wynik sam trafia do rankingu na jego konto Google. */
+/** Zalogowany gracz: po każdym nowym poziomie, prestiżu i wygranej rundzie wynik sam trafia do rankingu na jego konto Google. */
 export function useAutoRankSubmit(state: GameState) {
   const stateRef = useRef(state);
   stateRef.current = state;
   const won = state.totals.roundsWon ?? 0;
+  const sig = `${state.level}|${state.prestige.points}|${won}`;
   const [authTick, setAuthTick] = useState(0);
   useEffect(() => {
     const { data: sub } = supabase.auth.onAuthStateChange((e) => { if (e === "SIGNED_IN") setAuthTick((t) => t + 1); });
@@ -23,8 +24,8 @@ export function useAutoRankSubmit(state: GameState) {
       const { data } = await supabase.auth.getUser();
       const uid = data.user?.id;
       if (!uid || !alive) return;
-      const sent = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, number>;
-      if ((sent[uid] ?? -1) >= won) return;
+      const sent = JSON.parse(localStorage.getItem(KEY) ?? "{}") as Record<string, string>;
+      if (sent[uid] === sig) return;
       const s = stateRef.current;
       const profile = await fetchMyProfile().catch(() => null);
       try {
@@ -38,9 +39,9 @@ export function useAutoRankSubmit(state: GameState) {
           userId: uid,
           avatar: profile?.avatar ?? null,
         });
-        localStorage.setItem(KEY, JSON.stringify({ ...sent, [uid]: won }));
+        localStorage.setItem(KEY, JSON.stringify({ ...sent, [uid]: sig }));
       } catch { /* spróbujemy przy następnej rundzie */ }
     })();
     return () => { alive = false; };
-  }, [won, authTick]);
+  }, [sig, authTick]);
 }

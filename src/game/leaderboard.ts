@@ -92,8 +92,8 @@ export async function fetchLeaderboard(range: RangeFilter, limit = 50, category:
     .order(category === "rounds" ? "rounds_won" : category, { ascending: false })
     .limit(500);
 
-  // Wygrane rundy liczą się tylko dla graczy z kontem Google — jeden gracz = jedna pozycja.
-  if (category === "rounds") q = q.not("user_id", "is", null);
+  // Każda kategoria liczy tylko prawdziwych graczy z kontem Google — jeden gracz = jedna pozycja.
+  q = q.not("user_id", "is", null);
 
   const ws = weekStart();
   if (range === "week") q = q.gte("created_at", ws.toISOString());
