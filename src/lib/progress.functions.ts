@@ -24,7 +24,7 @@ export const saveCloudProgress = createServerFn({ method: "POST" })
       .from("player_progress")
       .upsert({
         user_id: context.userId,
-        progress: data.progress as Json,
+        progress: (data.progress ?? {}) as NonNullable<Json>,
         updated_at: new Date().toISOString(),
       });
     if (error) throw new Error(error.message);
