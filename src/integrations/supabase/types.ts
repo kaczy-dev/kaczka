@@ -28,6 +28,7 @@ export type Database = {
           rounds_won: number
           user_id: string | null
         }
+        ComputedFields: never
         Insert: {
           avatar?: string | null
           click_dmg?: number
@@ -58,17 +59,18 @@ export type Database = {
       }
       player_progress: {
         Row: {
-          progress: Json
+          progress: NonNullable<Json>
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
-          progress?: Json
+          progress?: NonNullable<Json>
           updated_at?: string
           user_id: string
         }
         Update: {
-          progress?: Json
+          progress?: NonNullable<Json>
           updated_at?: string
           user_id?: string
         }
@@ -82,6 +84,7 @@ export type Database = {
           updated_at: string
           user_id: string
         }
+        ComputedFields: never
         Insert: {
           avatar?: string
           created_at?: string
