@@ -2,6 +2,8 @@ import { useRef, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
+import { canPrestige, prestigePointsFor, prestigeMultiplier, PRESTIGE_MIN_LEVEL } from "@/game/prestige";
+import { itemStat, upgradeCost, MAX_UPGRADE } from "@/game/data";
 import { ZONES } from "@/game/data";
 import type { GameState } from "@/game/useGameState";
 
@@ -20,10 +22,6 @@ export function DuckCoach({ state, dps, clickDmg }: { state: GameState; dps: num
   const abortRef = useRef<AbortController | null>(null);
 
   async function ask() {
-    if (style.trim().length < 3) {
-      setError("Opisz swój styl walki choć kilkoma słowami.");
-      return;
-    }
     abortRef.current?.abort();
     const ac = new AbortController();
     abortRef.current = ac;
@@ -47,8 +45,12 @@ export function DuckCoach({ state, dps, clickDmg }: { state: GameState; dps: num
             prestige: state.prestige.points,
             roundsWon: state.totals.roundsWon,
             zone: ZONES[state.zoneId]?.name ?? "",
-            equipped: Object.values(state.equipped).filter(Boolean).map((i) => `${i!.name} +${i!.level}`).slice(0, 4),
+            equipped: Object.values(state.equipped).flatMap((i) => i ? [`${i.slot}: ${i.name} +${i.level}, bonus ${itemStat(i)}`] : []).slice(0, 4),
             unspentPoints: state.unspentPoints,
+            gold: Math.floor(state.gold),
+            inventory: state.inventory.slice(0, 12).map((i) => `${i.slot}: ${i.name} +${i.level}, bonus ${itemStat(i)}`),
+            upgrades: Object.values(state.equipped).flatMap((i) => i ? [`${i.name} +${i.level}: ${i.level >= MAX_UPGRADE ? "maksymalnie ulepszony" : `koszt ${upgradeCost(i)} złota, bonus ${itemStat(i)} → ${itemStat({ ...i, level: i.level + 1 })}`}`] : []),
+            rebirth: { available: canPrestige(state.level), minimumLevel: PRESTIGE_MIN_LEVEL, gain: prestigePointsFor(state.level), multiplierNow: prestigeMultiplier(state.prestige), multiplierAfter: prestigeMultiplier({ ...state.prestige, points: state.prestige.points + prestigePointsFor(state.level) }) },
           },
         }),
       });
@@ -82,12 +84,12 @@ export function DuckCoach({ state, dps, clickDmg }: { state: GameState; dps: num
   return (
     <Card className="p-3 space-y-2 border-primary/30">
       <h3 className="font-display text-base">🧠 Trener gangu (AI)</h3>
-      <p className="text-xs text-muted-foreground">Opisz, jak lubisz walczyć — trener przeanalizuje Twoje statystyki i podpowie, jak rozwijać kaczkę.</p>
+      <p className="text-xs text-muted-foreground">Poziom {state.level} · {state.unspentPoints} wolnych punktów · {Math.floor(state.gold)} złota</p>
       <Textarea
         value={style}
         onChange={(e) => setStyle(e.target.value.slice(0, 600))}
         placeholder="Np. klikam szybko, lubię krytyki i chcę szybko bić bossów"
-        aria-label="Twój styl walki"
+        aria-label="Twój styl walki (opcjonalnie)"
         rows={3}
       />
       <div className="flex flex-wrap gap-1">
@@ -97,7 +99,7 @@ export function DuckCoach({ state, dps, clickDmg }: { state: GameState; dps: num
       </div>
       <div className="flex gap-2">
         <Button className="flex-1 font-display tracking-wide" onClick={() => void ask()} disabled={loading}>
-          {loading ? "Trener myśli…" : "Daj mi poradę"}
+          {loading ? "Trener myśli…" : "Porada dla mojej postaci"}
         </Button>
         {loading && <Button variant="outline" onClick={() => abortRef.current?.abort()}>Stop</Button>}
       </div>
