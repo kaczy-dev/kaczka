@@ -1,14 +1,6 @@
-import { createOpenAI } from "@ai-sdk/openai";
 import { streamText } from "ai";
 import { z } from "zod";
-import {
-  createLovableAiGatewayRunIdFetch,
-  getLovableAiGatewayRunId,
-  withLovableAiGatewayRunIdHeader,
-} from "./run-id.server";
-
-const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1";
-const MODEL = "openai/gpt-6-astra";
+import { getOpenAIModel } from "./openai.server";
 
 export const GOALS = {
   boss: "Szybsze pokonywanie bossów i wygrywanie rund",
@@ -47,23 +39,16 @@ Format (bez nagłówków markdown, maks. ok. 220 słów):
 Ton luźny, gangsterski, z kaczym humorem.`;
 
 export async function handleStrategy(request: Request): Promise<Response> {
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) return Response.json({ error: "Strategie AI są chwilowo niedostępne." }, { status: 500 });
+  const model = getOpenAIModel();
+  if (!model) return Response.json({ error: "Strategie AI są chwilowo niedostępne." }, { status: 503 });
   let input: z.infer<typeof StrategyInput>;
   try {
     input = StrategyInput.parse(await request.json());
   } catch {
     return Response.json({ error: "Wybierz cel rozgrywki." }, { status: 400 });
   }
-  const runIdFetch = createLovableAiGatewayRunIdFetch(getLovableAiGatewayRunId(request));
-  const provider = createOpenAI({
-    baseURL: GATEWAY_URL,
-    apiKey,
-    headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-    fetch: runIdFetch.fetch,
-  });
   const result = streamText({
-    model: provider.responses(MODEL),
+    model,
     instructions: INSTRUCTIONS,
     messages: [{
       role: "user",
@@ -73,9 +58,7 @@ Osiągnięcia: ${JSON.stringify(input.achievements)}
 Dziennik zdarzeń (ostatnie ${input.events.days} dni): ${JSON.stringify(input.events)}`,
     }],
     abortSignal: request.signal,
-    providerOptions: {
-      openai: { store: false, forceReasoning: true, reasoningEffort: "low", reasoningSummary: "auto", include: ["reasoning.encrypted_content"] },
-    },
+    providerOptions: { openai: { store: false } },
   });
-  return withLovableAiGatewayRunIdHeader(result.toTextStreamResponse(), runIdFetch);
+  return result.toTextStreamResponse({ headers: { "Cache-Control": "no-store" } });
 }

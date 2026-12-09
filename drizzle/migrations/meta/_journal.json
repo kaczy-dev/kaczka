@@ -22,6 +22,20 @@
       "when": 1794926604525,
       "tag": "0002_global_rounds_rank",
       "breakpoints": true
+    },
+    {
+      "idx": 3,
+      "version": "7",
+      "when": 1796659200000,
+      "tag": "0003_fixed_threshold_ranking",
+      "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1796662800000,
+      "tag": "0004_verified_ranked_arena",
+      "breakpoints": true
     }
   ]
 }

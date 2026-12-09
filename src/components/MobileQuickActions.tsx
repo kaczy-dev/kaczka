@@ -6,6 +6,7 @@ interface Props {
   state: GameState;
   dispatch: (a: any) => void;
   setTab: (v: string) => void;
+  onCombat: () => void;
 }
 
 interface QuickAction {
@@ -19,7 +20,7 @@ interface QuickAction {
 
 const TIER_ORDER: Tier[] = ["common", "rare", "epic", "duck"];
 
-export function MobileQuickActions({ tab, state, dispatch, setTab }: Props) {
+export function MobileQuickActions({ tab, state, dispatch, setTab, onCombat }: Props) {
   let actions: QuickAction[] = [];
 
   if (tab === "inv") {
@@ -51,12 +52,14 @@ export function MobileQuickActions({ tab, state, dispatch, setTab }: Props) {
     actions = [
       { label: "Wyczyść log", icon: "🧹", onClick: () => dispatch({ type: "clearLog" }), disabled: state.log.length === 0 },
     ];
-  } else {
-    return null;
   }
 
   return (
-    <div className="mobile-quick-actions sm:hidden" role="toolbar" aria-label="Szybkie akcje">
+    <div className="mobile-quick-actions" role="group" aria-label="Szybkie akcje">
+      <button type="button" className="mobile-quick-btn mobile-quick-active" onClick={onCombat}>
+        <span aria-hidden className="mobile-quick-icon">⚔️</span>
+        <span className="mobile-quick-label">Do walki</span>
+      </button>
       {actions.map((a, i) => (
         <button
           key={i}

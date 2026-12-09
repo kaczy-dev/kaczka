@@ -43,6 +43,9 @@ export function GameSettingsPanel({ roundTarget, onRoundTarget }: { roundTarget:
         <p className="text-xs text-muted-foreground">
           Każdy mob daje {ROUND_POINTS_PER_MOB} pkt (elitarny +50). Po zebraniu progu pojawia się boss — pokonaj go, aby wygrać rundę.
         </p>
+        <p className="text-xs text-muted-foreground">
+          Ten próg dotyczy gry swobodnej. Arena rankingowa ma wspólny próg 1000 pkt.
+        </p>
       </div>
 
       <div className="space-y-3 pt-2 border-t border-border/40">

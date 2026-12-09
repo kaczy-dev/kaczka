@@ -1,4 +1,4 @@
-import { Outlet, Link, createRootRoute, HeadContent, Scripts } from "@tanstack/react-router";
+import { Outlet, Link, createRootRoute, HeadContent, Scripts, useRouterState } from "@tanstack/react-router";
 
 import appCss from "../styles.css?url";
 import { useA11ySettings } from "@/hooks/useA11ySettings";
@@ -10,6 +10,7 @@ import { ChallengeReminders } from "@/components/ChallengeReminders";
 import { ChallengeProgressToasts } from "@/components/ChallengeProgressToasts";
 import { CloudSync } from "@/components/CloudSync";
 import { SoundManager } from "@/components/SoundManager";
+import { useSessionTracker } from "@/hooks/useSessionTracker";
 
 function NotFoundComponent() {
   return (
@@ -37,19 +38,15 @@ export const Route = createRootRoute({
   head: () => ({
     meta: [
       { charSet: "utf-8" },
-      { name: "viewport", content: "width=device-width, initial-scale=1" },
+      { name: "viewport", content: "width=device-width, initial-scale=1, viewport-fit=cover" },
       { title: "Kaczygang" },
       { name: "description", content: "Kaczygang is an RPG where you level up, battle mobs, and upgrade items." },
-      { name: "author", content: "Lovable" },
       { property: "og:title", content: "Kaczygang" },
       { property: "og:description", content: "Kaczygang is an RPG where you level up, battle mobs, and upgrade items." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
-      { name: "twitter:site", content: "@Lovable" },
       { name: "twitter:title", content: "Kaczygang" },
       { name: "twitter:description", content: "Kaczygang is an RPG where you level up, battle mobs, and upgrade items." },
-      { property: "og:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/998c0e8e-08fa-463a-b4ec-46bdc501ea98" },
-      { name: "twitter:image", content: "https://storage.googleapis.com/gpt-engineer-file-uploads/attachments/og-images/998c0e8e-08fa-463a-b4ec-46bdc501ea98" },
     ],
     links: [
       { rel: "stylesheet", href: appCss },
@@ -66,7 +63,7 @@ export const Route = createRootRoute({
 
 function RootShell({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en">
+    <html lang="pl">
       <head>
         <HeadContent />
       </head>
@@ -81,6 +78,11 @@ function RootShell({ children }: { children: React.ReactNode }) {
 function RootComponent() {
   // Initialize a11y classes on <html> as early as possible
   useA11ySettings();
+  const isPlaying = useRouterState({
+    select: ({ resolvedLocation }) =>
+      resolvedLocation?.pathname === "/" || resolvedLocation?.pathname === "/battle",
+  });
+  useSessionTracker(isPlaying);
   return (
     <>
       <a href="#main-content" className="skip-link">Przejdź do treści</a>

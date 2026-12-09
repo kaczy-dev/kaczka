@@ -12,6 +12,10 @@ export interface Mob {
 export interface Zone {
   id: number;
   name: string;
+  landmark?: "waly-chrobrego" | "park-kasprowicza" | "lucznicza" | "dworzec-niebuszewo" | "lasztownia" | "zamek" | "szmaragdowe" | "quistorp";
+  place?: string;
+  waveWeakness?: "opening" | "finisher";
+  souvenirs?: Partial<Record<Slot, string[]>>;
   unlockLevel: number;
   baseHp: number;
   baseGold: number;
@@ -22,34 +26,40 @@ export interface Zone {
 
 export const ZONES: Zone[] = [
   {
-    id: 0, name: "Sadzawka", unlockLevel: 1,
+    id: 0, name: "Wały Chrobrego", landmark: "waly-chrobrego", unlockLevel: 1,
+    place: "Tarasy nad Odrą",
     baseHp: 20, baseGold: 3, baseXp: 6,
     mobs: [
       { name: "Kacze Pisklę", emoji: "🐤", hpMul: 1, goldMul: 1, xpMul: 1 },
       { name: "Mała Kaczka", emoji: "🦆", hpMul: 1.2, goldMul: 1.1, xpMul: 1.1 },
     ],
-    boss: { name: "Tłusta Matka Kaczka", emoji: "🦢", hpMul: 8, goldMul: 6, xpMul: 5 },
+    boss: { name: "Strażnik Nabrzeża", emoji: "🦢", hpMul: 8, goldMul: 6, xpMul: 5 },
   },
   {
-    id: 1, name: "Bagno", unlockLevel: 5,
+    id: 1, name: "Park Kasprowicza", landmark: "park-kasprowicza", unlockLevel: 5,
+    place: "Mostek nad Rusałką",
     baseHp: 80, baseGold: 9, baseXp: 14,
     mobs: [
       { name: "Bojowa Kaczka", emoji: "🦆", hpMul: 1, goldMul: 1, xpMul: 1 },
       { name: "Błotny Kaczor", emoji: "🦆", hpMul: 1.4, goldMul: 1.2, xpMul: 1.2 },
     ],
-    boss: { name: "Bagienny Kaczor-Wódz", emoji: "🦅", hpMul: 10, goldMul: 7, xpMul: 6 },
+    boss: { name: "Opiekun Rusałki", emoji: "🦆", hpMul: 10, goldMul: 7, xpMul: 6 },
   },
   {
-    id: 2, name: "Trzcinowisko", unlockLevel: 12,
+    id: 2, name: "ul. Łucznicza", landmark: "lucznicza", unlockLevel: 12,
+    place: "Niebuszewo · Łucznicza 43",
+    souvenirs: { amulet: ["Brelok z pasztecikiem", "Bilet z pętli na Orzeszkowej"] },
     baseHp: 280, baseGold: 22, baseXp: 32,
     mobs: [
       { name: "Kaczy Zbój", emoji: "🦆", hpMul: 1, goldMul: 1, xpMul: 1 },
       { name: "Łucznik Kaczy", emoji: "🏹", hpMul: 1.3, goldMul: 1.3, xpMul: 1.2 },
     ],
-    boss: { name: "Wataha Trzciniarzy", emoji: "🦢", hpMul: 12, goldMul: 9, xpMul: 8 },
+    boss: { name: "Łucznik z Niebuszewa", emoji: "🏹", hpMul: 12, goldMul: 9, xpMul: 8 },
   },
   {
-    id: 3, name: "Jezioro Mroku", unlockLevel: 22,
+    id: 3, name: "Jezioro Szmaragdowe", landmark: "szmaragdowe", unlockLevel: 22,
+    place: "Zdroje · Puszcza Bukowa",
+    souvenirs: { armor: ["Pancerz Czarnodziobego"], amulet: ["Szmaragd z Puszczy Bukowej"] },
     baseHp: 900, baseGold: 55, baseXp: 70,
     mobs: [
       { name: "Kaczy Rycerz", emoji: "🛡️", hpMul: 1, goldMul: 1, xpMul: 1 },
@@ -58,7 +68,9 @@ export const ZONES: Zone[] = [
     boss: { name: "Rycerz Czarnodzioby", emoji: "⚔️", hpMul: 14, goldMul: 11, xpMul: 10 },
   },
   {
-    id: 4, name: "Gniazdo Króla", unlockLevel: 35,
+    id: 4, name: "Wieża Quistorpa", landmark: "quistorp", unlockLevel: 35,
+    place: "Wzgórze Arkony · Las Arkoński",
+    souvenirs: { helmet: ["Korona z Wzgórza Arkony"], weapon: ["Berło Króla Kaczora"] },
     baseHp: 3200, baseGold: 140, baseXp: 160,
     mobs: [
       { name: "Strażnik Króla", emoji: "👑", hpMul: 1, goldMul: 1, xpMul: 1 },
@@ -66,7 +78,52 @@ export const ZONES: Zone[] = [
     ],
     boss: { name: "KRÓL KACZOR", emoji: "👑", hpMul: 18, goldMul: 16, xpMul: 14 },
   },
+  {
+    id: 5, name: "Dworzec Niebuszewo", landmark: "dworzec-niebuszewo", unlockLevel: 1,
+    place: "Pętla przy Orzeszkowej",
+    baseHp: 20, baseGold: 3, baseXp: 6,
+    mobs: [
+      { name: "Gołąb z pętli", emoji: "🐦", hpMul: 0.9, goldMul: 1, xpMul: 1 },
+      { name: "Kaczor bez biletu", emoji: "🎫", hpMul: 1.3, goldMul: 1.1, xpMul: 1.1 },
+    ],
+    boss: { name: "Zawiadowca Piórko", emoji: "🪿", hpMul: 8, goldMul: 6, xpMul: 5 },
+    souvenirs: {
+      weapon: ["Dziurkacz konduktora"], helmet: ["Czapka zawiadowcy z Niebuszewa"],
+      armor: ["Kurtka motorniczego"], amulet: ["Bilet z pętli na Orzeszkowej"],
+    },
+  },
+  {
+    id: 6, name: "Łasztownia", landmark: "lasztownia", unlockLevel: 5,
+    place: "Nabrzeże Starówka · Dźwigozaury", waveWeakness: "opening",
+    baseHp: 80, baseGold: 9, baseXp: 14,
+    mobs: [
+      { name: "Mewa z nabrzeża", emoji: "🪶", hpMul: 0.9, goldMul: 1, xpMul: 1 },
+      { name: "Kaczor doker", emoji: "⚓", hpMul: 1.5, goldMul: 1.2, xpMul: 1.2 },
+    ],
+    boss: { name: "Mechaniczny Dźwigozaur", emoji: "🦕", hpMul: 11, goldMul: 7, xpMul: 6 },
+    souvenirs: { weapon: ["Hak Dźwigozaura"], amulet: ["Zawieszka z puszki paprykarza"] },
+  },
+  {
+    id: 7, name: "Zamek Książąt Pomorskich", landmark: "zamek", unlockLevel: 12,
+    place: "Duży Dziedziniec · Wieża Zegarowa", waveWeakness: "finisher",
+    baseHp: 280, baseGold: 22, baseXp: 32,
+    mobs: [
+      { name: "Kaczy giermek", emoji: "🛡️", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Błazen spod zegara", emoji: "🃏", hpMul: 1.4, goldMul: 1.3, xpMul: 1.2 },
+    ],
+    boss: { name: "Gryf z Wieży Zegarowej", emoji: "🦅", hpMul: 13, goldMul: 9, xpMul: 8 },
+    souvenirs: { helmet: ["Hełm z gryfem"], amulet: ["Medalion Wieży Zegarowej"] },
+  },
 ];
+
+export const ZONES_BY_LEVEL = [...ZONES].sort((a, b) => a.unlockLevel - b.unlockLevel);
+const zoneLevels = [...new Set(ZONES_BY_LEVEL.map(zone => zone.unlockLevel))];
+export const MAX_ZONE_TIER = zoneLevels.length - 1;
+
+/** Równoległe trasy tego samego poziomu dzielą próg dostępu oraz siłę łupu. */
+export function zoneTier(zone: Zone) {
+  return zoneLevels.indexOf(zone.unlockLevel);
+}
 
 export const MOBS_PER_BOSS = 10;
 
@@ -146,10 +203,12 @@ export function generateItem(zoneId: number, forcedSlot?: Slot, forcedTier?: Tie
   const slots: Slot[] = ["weapon", "helmet", "armor", "amulet"];
   const slot = forcedSlot ?? slots[Math.floor(Math.random() * slots.length)];
   const tier = forcedTier ?? rollTier();
-  const names = ITEM_NAMES[slot];
+  const zone = ZONES[zoneId];
+  const rank = zoneTier(zone);
+  const names = zone.souvenirs?.[slot] ?? ITEM_NAMES[slot];
   const name = names[Math.floor(Math.random() * names.length)];
-  const itemLevel = zoneId + 1;
-  const baseStat = Math.round((3 + zoneId * 2) * (0.9 + Math.random() * 0.4));
+  const itemLevel = rank + 1;
+  const baseStat = Math.round((3 + rank * 2) * (0.9 + Math.random() * 0.4));
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
     slot, name, tier, level: 0, baseStat, itemLevel,
@@ -157,7 +216,7 @@ export function generateItem(zoneId: number, forcedSlot?: Slot, forcedTier?: Tie
 }
 
 // ---------- Warianty mobów (afiksy / elity) ----------
-export type AffixId = "swift" | "armored" | "golden" | "elite";
+export type AffixId = "swift" | "armored" | "golden" | "elite" | "gilded-boss";
 
 export interface MobAffix {
   id: AffixId;
@@ -180,12 +239,31 @@ export const MOB_AFFIXES: MobAffix[] = [
   { id: "elite",   label: "ELITA",     emoji: "☠️", weight: 3,  hpMul: 3.5, goldMul: 3,   xpMul: 3,   dropBonus: 0.5,  desc: "Groźny wariant — świetne łupy." },
 ];
 
-export const AFFIX_BY_ID: Record<AffixId, MobAffix> =
-  MOB_AFFIXES.reduce((a, x) => ({ ...a, [x.id]: x }), {} as Record<AffixId, MobAffix>);
+export const GILDED_BOSS_AFFIX = {
+  id: "gilded-boss",
+  label: "Pozłacany boss",
+  emoji: "🪙",
+  weight: 0,
+  hpMul: 1.5,
+  goldMul: 2,
+  xpMul: 1,
+  dropBonus: 0,
+  desc: "O 50% więcej HP i dwa razy więcej złota za pokonanie.",
+} as const satisfies MobAffix;
+
+export const AFFIX_BY_ID: Record<AffixId, MobAffix> = [...MOB_AFFIXES, GILDED_BOSS_AFFIX].reduce(
+  (affixes, affix) => ({ ...affixes, [affix.id]: affix }),
+  {} as Record<AffixId, MobAffix>,
+);
+
+/** Pierwszy i drugi boss są zwykli. Co trzecia runda ma pozłacanego bossa. */
+export function bossAffix(roundsWon: number): AffixId | null {
+  return (roundsWon + 1) % 3 === 0 ? GILDED_BOSS_AFFIX.id : null;
+}
 
 /** Bazowa szansa, że mob dostanie afiks (rośnie ze strefą). */
 export function affixChance(zoneId: number): number {
-  return Math.min(0.45, 0.15 + zoneId * 0.05);
+  return Math.min(0.45, 0.15 + zoneTier(ZONES[zoneId]) * 0.05);
 }
 
 export function rollAffix(zoneId: number, rnd: () => number = Math.random): AffixId | null {

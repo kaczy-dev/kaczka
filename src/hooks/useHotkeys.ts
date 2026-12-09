@@ -1,4 +1,4 @@
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 
 type Handler = (e: KeyboardEvent) => void;
 type Map = Record<string, Handler>;
@@ -7,10 +7,13 @@ type Map = Record<string, Handler>;
  * Global keyboard shortcuts. Keys are matched case-insensitively.
  * Use " " for Space. Ignored when typing in inputs/textareas/selects.
  */
-export function useHotkeys(map: Map, deps: unknown[] = []) {
+export function useHotkeys(map: Map) {
+  const handlers = useRef(map);
+  useEffect(() => { handlers.current = map; });
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
       const target = e.target as HTMLElement | null;
+      if (e.defaultPrevented || target?.closest?.('[role="dialog"]')) return;
       if (target) {
         const tag = target.tagName;
         if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT" || target.isContentEditable) return;
@@ -20,7 +23,7 @@ export function useHotkeys(map: Map, deps: unknown[] = []) {
         if ((e.key === " " || e.key === "Enter") && target.closest?.('button, a, [role="button"], [role="radio"], [role="tab"]')) return;
       }
       const key = e.key.toLowerCase();
-      const handler = map[key] ?? map[e.key];
+      const handler = handlers.current[key] ?? handlers.current[e.key];
       if (handler) {
         e.preventDefault();
         handler(e);
@@ -28,6 +31,5 @@ export function useHotkeys(map: Map, deps: unknown[] = []) {
     };
     window.addEventListener("keydown", onKey);
     return () => window.removeEventListener("keydown", onKey);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, deps);
+  }, []);
 }

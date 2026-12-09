@@ -1,10 +1,21 @@
-import { useMemo } from "react";
+import { useEffect, useMemo } from "react";
 
 /**
  * Ambient background: drifting fireflies + soft swamp fog.
  * Fixed, behind all content, pointer-events: none, respects reduced-motion via CSS.
  */
 export function SwampAtmosphere() {
+  useEffect(() => {
+    const root = document.documentElement;
+    const updateVisibility = () => root.toggleAttribute("data-page-hidden", document.hidden);
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
+    return () => {
+      document.removeEventListener("visibilitychange", updateVisibility);
+      root.removeAttribute("data-page-hidden");
+    };
+  }, []);
+
   const fireflies = useMemo(() => {
     // Seeded values keep server and browser markup identical during hydration.
     let seed = 0x6b61637a;

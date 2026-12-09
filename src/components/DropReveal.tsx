@@ -1,12 +1,18 @@
-import { useEffect, useRef } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { createPortal } from "react-dom";
+import { toast } from "sonner";
 import type { Item } from "@/game/data";
-import { TIER_INFO, SLOT_INFO, itemStat } from "@/game/data";
+import { TIER_INFO, SLOT_INFO } from "@/game/data";
 import { Button } from "@/components/ui/button";
+import { equipmentImpact, type GameState } from "@/game/useGameState";
+import { bossEffect } from "@/components/CombatTargetArt";
 
 interface Props {
   drop: { item: Item; ts: number } | null;
+  state: GameState;
   onClose: () => void;
   onEquip: (id: string) => void;
+  attackButtonRef: RefObject<HTMLButtonElement | null>;
 }
 
 const TIER_LABEL = {
@@ -19,23 +25,36 @@ const TIER_LABEL = {
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function DropReveal({ drop, onClose, onEquip }: Props) {
+export function DropReveal({ drop: pendingDrop, state, onClose, onEquip, attackButtonRef }: Props) {
   const cardRef = useRef<HTMLDivElement>(null);
-  const previouslyFocusedRef = useRef<HTMLElement | null>(null);
+  const returnToAttack = useRef(false);
+  const { zoneId, lastSavedTs } = state;
+  const bossKills = state.totals.bossKills;
+  const previous = useRef({ bossKills, zoneId, lastSavedTs });
+  const [delayedItem, setDelayedItem] = useState<string | null>(null);
 
-  // Auto-dismiss common drops after 1.6s; keep rare+ until clicked
-  useEffect(() => {
-    if (!drop) return;
-    if (drop.item.tier === "common") {
-      const id = setTimeout(onClose, 1600);
-      return () => clearTimeout(id);
+  useLayoutEffect(() => {
+    const before = previous.current;
+    previous.current = { bossKills, zoneId, lastSavedTs };
+    if (!pendingDrop || bossKills <= before.bossKills || zoneId !== before.zoneId ||
+      lastSavedTs !== before.lastSavedTs || !bossEffect(zoneId) ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
+      document.documentElement.classList.contains("reduce-motion")) {
+      setDelayedItem(null);
+      return;
     }
-  }, [drop, onClose]);
+
+    setDelayedItem(pendingDrop.item.id);
+    const timer = window.setTimeout(() => setDelayedItem(null), 420);
+    return () => window.clearTimeout(timer);
+  }, [pendingDrop, bossKills, zoneId, lastSavedTs]);
+
+  const drop = pendingDrop?.item.id === delayedItem ? null : pendingDrop;
 
   // Focus trap + restore focus on close
   useEffect(() => {
     if (!drop) return;
-    previouslyFocusedRef.current = (document.activeElement as HTMLElement) ?? null;
+    const previouslyFocused = document.activeElement as HTMLElement | null;
 
     // Initial focus → first interactive element inside the card (Equip button by design)
     const focusFirst = () => {
@@ -85,24 +104,27 @@ export function DropReveal({ drop, onClose, onEquip }: Props) {
     return () => {
       cancelAnimationFrame(raf);
       document.removeEventListener("keydown", onKeyDown);
-      // Restore focus to the element that opened the modal
-      const prev = previouslyFocusedRef.current;
-      if (prev && document.contains(prev)) {
-        try { prev.focus(); } catch { /* noop */ }
-      }
+      const target = returnToAttack.current ? attackButtonRef.current : previouslyFocused;
+      returnToAttack.current = false;
+      if (target?.isConnected) target.focus();
     };
-  }, [drop, onClose]);
+  }, [drop, onClose, attackButtonRef]);
 
-  if (!drop) return null;
+  if (!drop || typeof document === "undefined") return null;
   const { item } = drop;
   const tierInfo = TIER_INFO[item.tier];
   const isLegendary = item.tier === "duck";
   const isEpic = item.tier === "epic";
   const isRarePlus = item.tier !== "common";
+  const alreadyEquipped = state.equipped[item.slot]?.id === item.id;
+  const canEquip = state.inventory.some((entry) => entry.id === item.id);
+  const { label, before, after, delta } = equipmentImpact(state, item);
+  const deltaText = delta > 0 ? `+${delta}` : String(delta);
+  const deltaClass = delta > 0 ? "stat-cmp-better" : delta < 0 ? "stat-cmp-worse" : "stat-cmp-same";
 
-  return (
+  return createPortal(
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center px-4 drop-overlay"
+      className="fixed inset-0 z-50 flex items-center justify-center drop-overlay"
       onClick={isRarePlus ? undefined : onClose}
       role="dialog"
       aria-modal="true"
@@ -124,14 +146,14 @@ export function DropReveal({ drop, onClose, onEquip }: Props) {
       <div
         ref={cardRef}
         key={drop.ts}
-        className={`relative w-full max-w-sm rounded-xl border-2 p-6 text-center drop-card drop-card-${item.tier}`}
+        className={`relative w-full max-w-sm overflow-y-auto overscroll-contain rounded-xl border-2 p-4 text-center drop-card drop-card-${item.tier} sm:p-6`}
         onClick={(e) => e.stopPropagation()}
         tabIndex={-1}
       >
         <div className={`text-xs font-display tracking-[0.3em] mb-1 ${tierInfo.color}`}>
           ✦ {TIER_LABEL[item.tier]} ✦
         </div>
-        <div className={`text-7xl my-4 inline-block drop-icon-${item.tier}`} aria-hidden>
+        <div className={`drop-item-icon text-5xl my-3 inline-block drop-icon-${item.tier}`} aria-hidden>
           {SLOT_INFO[item.slot].emoji}
         </div>
         <h2 id="drop-title" className={`font-display text-2xl tracking-wider ${tierInfo.color}`}>
@@ -140,16 +162,42 @@ export function DropReveal({ drop, onClose, onEquip }: Props) {
         <div id="drop-desc" className="text-sm text-muted-foreground mt-1">
           {SLOT_INFO[item.slot].label} · iLvl {item.itemLevel}
         </div>
-        <div className="mt-3 inline-block px-4 py-1.5 rounded-md bg-secondary/60 border border-border font-semibold">
-          +{itemStat(item)} {item.slot === "weapon" ? "obrażeń" : "DPS"}
-        </div>
+        {alreadyEquipped ? (
+          <p className="mt-3 text-sm">Przedmiot jest już założony. {label} · <strong>{before}</strong></p>
+        ) : canEquip && (
+          <dl className="mt-3 rounded-lg border border-border bg-background/65 px-3 py-2 text-sm tabular-nums">
+            <dt>{label} po założeniu</dt>
+            <dd className="flex flex-wrap items-baseline justify-center gap-x-2">
+              <span>{before} → <strong>{after}</strong></span>
+              <strong className={deltaClass}>{delta === 0 ? "Bez zmian" : deltaText}</strong>
+            </dd>
+          </dl>
+        )}
 
-        <div className="grid grid-cols-2 gap-2 mt-5">
-          <Button variant="outline" onClick={onClose} aria-label="Schowaj do plecaka i zamknij">Do plecaka</Button>
-          <Button onClick={() => { onEquip(item.id); onClose(); }} aria-label="Załóż przedmiot i zamknij">Załóż</Button>
+        <div className={`grid gap-2 mt-5 ${canEquip ? "grid-cols-2" : ""}`}>
+          {canEquip ? (
+            <>
+              <Button className="min-h-[44px]" variant="outline" onClick={onClose} aria-label="Schowaj do plecaka i zamknij">
+                Do plecaka
+              </Button>
+              <Button
+                className="min-h-[44px]"
+                onClick={() => {
+                  returnToAttack.current = true;
+                  onEquip(item.id);
+                  onClose();
+                  toast.success(`Założono ${item.name}`, { description: `${label} · ${before} → ${after}`, duration: 2400 });
+                }}
+                aria-label="Załóż przedmiot i zamknij"
+              >
+                Załóż
+              </Button>
+            </>
+          ) : <Button className="min-h-[44px]" onClick={onClose}>Zamknij</Button>}
         </div>
         <p className="sr-only">Naciśnij Escape, aby zamknąć okno.</p>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

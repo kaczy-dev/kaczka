@@ -1,14 +1,6 @@
-import { createOpenAI } from "@ai-sdk/openai";
 import { streamText } from "ai";
 import { z } from "zod";
-import {
-  createLovableAiGatewayRunIdFetch,
-  getLovableAiGatewayRunId,
-  withLovableAiGatewayRunIdHeader,
-} from "./run-id.server";
-
-const GATEWAY_URL = "https://ai.gateway.lovable.dev/v1";
-const MODEL = "openai/gpt-6-astra";
+import { getOpenAIModel } from "./openai.server";
 
 const CaptionInput = z.object({
   image: z.string().regex(/^data:image\/(jpeg|png|webp);base64,/).max(2_000_000),
@@ -21,23 +13,16 @@ Na podstawie zrzutu ekranu napisz jeden osobisty, zabawny podpis po polsku opisu
 Odnieś się do tego, co widać (moby, boss, drop, poziom, statystyki). Jeśli obraz nie jest z gry, napisz krótki zabawny podpis o kaczce.`;
 
 export async function handleCaption(request: Request): Promise<Response> {
-  const apiKey = process.env["LOVABLE_API_KEY"];
-  if (!apiKey) return Response.json({ error: "Podpisy AI są chwilowo niedostępne." }, { status: 500 });
+  const model = getOpenAIModel();
+  if (!model) return Response.json({ error: "Podpisy AI są chwilowo niedostępne." }, { status: 503 });
   let input: z.infer<typeof CaptionInput>;
   try {
     input = CaptionInput.parse(await request.json());
   } catch {
     return Response.json({ error: "Nieprawidłowe zdjęcie." }, { status: 400 });
   }
-  const runIdFetch = createLovableAiGatewayRunIdFetch(getLovableAiGatewayRunId(request));
-  const provider = createOpenAI({
-    baseURL: GATEWAY_URL,
-    apiKey,
-    headers: { "Lovable-API-Key": apiKey, "X-Lovable-AIG-SDK": "vercel-ai-sdk" },
-    fetch: runIdFetch.fetch,
-  });
   const result = streamText({
-    model: provider.responses(MODEL),
+    model,
     instructions: INSTRUCTIONS,
     messages: [
       {
@@ -49,15 +34,7 @@ export async function handleCaption(request: Request): Promise<Response> {
       },
     ],
     abortSignal: request.signal,
-    providerOptions: {
-      openai: {
-        store: false,
-        forceReasoning: true,
-        reasoningEffort: "low",
-        reasoningSummary: "auto",
-        include: ["reasoning.encrypted_content"],
-      },
-    },
+    providerOptions: { openai: { store: false } },
   });
-  return withLovableAiGatewayRunIdHeader(result.toTextStreamResponse(), runIdFetch);
+  return result.toTextStreamResponse({ headers: { "Cache-Control": "no-store" } });
 }

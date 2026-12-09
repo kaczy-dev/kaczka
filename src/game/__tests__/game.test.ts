@@ -1,9 +1,23 @@
 import { describe, it, expect } from "vitest";
-import { createInitialState, gameReducer, hydrate, migrateSave, SAVE_VERSION, clickDamage, autoDps } from "../useGameState";
+import { createInitialState, equipmentImpact, gameReducer, hydrate, migrateSave, SAVE_VERSION, clickDamage, autoDps } from "../useGameState";
 import { prestigePointsFor, prestigeMultiplier, canPrestige, PRESTIGE_MIN_LEVEL } from "../prestige";
-import { rollAffix, affixMods, AFFIX_BY_ID, expectedLegendariesPer1000, rollTier } from "../data";
+import { rollAffix, affixMods, AFFIX_BY_ID, expectedLegendariesPer1000, rollTier, type Item } from "../data";
 import { rollDailyQuests, questProgress, todayKey, QUESTS_PER_DAY } from "../quests";
 import { rolloverDaily } from "../useGameState";
+
+describe("porównanie wyposażenia", () => {
+  it.each(["weapon", "helmet"] as const)("pokazuje rzeczywisty spadek po zamianie w slocie %s", (slot) => {
+    const item: Item = { id: "new", name: "Przedmiot", slot, tier: "rare", level: 0, baseStat: 3, itemLevel: 1 };
+    const equipped = { ...item, id: "old", baseStat: 10 };
+    const fresh = createInitialState();
+    const state = { ...fresh, inventory: [item], equipped: { [slot]: equipped }, prestige: { ...fresh.prestige, points: 3 } };
+    const impact = equipmentImpact(state, item);
+    const stat = slot === "weapon" ? clickDamage : autoDps;
+    expect(impact.before).toBe(stat(state));
+    expect(impact.after).toBe(stat(gameReducer(state, { type: "equip", itemId: item.id })));
+    expect(impact.delta).toBeLessThan(0);
+  });
+});
 
 describe("migracje zapisu", () => {
   it("nadaje bieżącą wersję staremu save'owi bez pola version", () => {

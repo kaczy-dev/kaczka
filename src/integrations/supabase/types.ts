@@ -26,6 +26,7 @@ export type Database = {
           nick: string
           prestige: number
           rounds_won: number
+          ranked_rounds_won: number
           user_id: string | null
         }
         ComputedFields: never
@@ -40,6 +41,7 @@ export type Database = {
           nick: string
           prestige?: number
           rounds_won?: number
+          ranked_rounds_won?: number
           user_id?: string | null
         }
         Update: {
@@ -53,6 +55,7 @@ export type Database = {
           nick?: string
           prestige?: number
           rounds_won?: number
+          ranked_rounds_won?: number
           user_id?: string | null
         }
         Relationships: []
@@ -106,6 +109,35 @@ export type Database = {
       [_ in never]: never
     }
     Functions: {
+      ranked_arena_turn: {
+        Args: { arena_user: string; expected_action?: number }
+        Returns: {
+          round_no: number
+          points: number
+          hp: number
+          max_hp: number
+          next_action: number
+          retry_after_ms: number
+        }[]
+      }
+      ranked_arena_standings: {
+        Args: { this_week?: boolean }
+        Returns: {
+          place: number
+          nick: string
+          avatar: string
+          wins: number
+          is_me: boolean
+        }[]
+      }
+      global_ranked_rounds_rank: {
+        Args: { _user_id: string }
+        Returns: {
+          rank: number
+          ranked_rounds_won: number
+          total: number
+        }[]
+      }
       global_rounds_rank: {
         Args: { _user_id: string }
         Returns: {

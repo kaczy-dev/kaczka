@@ -10,13 +10,12 @@ export type LeaderRow = {
   created_at: string;
   user_id: string | null;
   avatar: string | null;
-  rounds_won: number;
 };
 
 export type RangeFilter = "week" | "lastWeek" | "all";
-export type RankCategory = "level" | "dps" | "prestige" | "rounds";
+export type RankCategory = "level" | "dps" | "prestige";
 
-export const CATEGORY_LABEL: Record<RankCategory, string> = { level: "Poziom", dps: "DPS", prestige: "Prestiż", rounds: "Wygrane rundy" };
+export const CATEGORY_LABEL: Record<RankCategory, string> = { level: "Poziom", dps: "DPS", prestige: "Prestiż" };
 
 /** Nagrody za miejsce w tygodniowym rankingu (każda kategoria osobno). */
 export const PLACE_PRIZES: { maxPlace: number; gold: number; xp: number; label: string }[] = [
@@ -42,7 +41,6 @@ export function saveClaimedPrize(key: string) {
 
 function better(c: RankCategory, a: LeaderRow, b: LeaderRow): number {
   if (c === "dps") return b.dps - a.dps || b.level - a.level;
-  if (c === "rounds") return b.rounds_won - a.rounds_won || b.level - a.level;
   if (c === "prestige") return b.prestige - a.prestige || b.level - a.level;
   return b.level - a.level || b.dps - a.dps;
 }
@@ -88,8 +86,8 @@ export function isValidNick(nick: string): boolean {
 export async function fetchLeaderboard(range: RangeFilter, limit = 50, category: RankCategory = "level"): Promise<LeaderRow[]> {
   let q = supabase
     .from("leaderboard_entries")
-    .select("client_id, nick, level, dps, click_dmg, prestige, created_at, user_id, avatar, rounds_won")
-    .order(category === "rounds" ? "rounds_won" : category, { ascending: false })
+    .select("client_id, nick, level, dps, click_dmg, prestige, created_at, user_id, avatar")
+    .order(category, { ascending: false })
     .limit(500);
 
   // Każda kategoria liczy tylko prawdziwych graczy z kontem Google — jeden gracz = jedna pozycja.
@@ -142,12 +140,4 @@ export async function submitScore(input: {
     prestige: Math.max(0, Math.round(input.prestige)),
   });
   if (error) throw error;
-}
-
-/** Globalne miejsce gracza z kontem w rankingu wygranych rund (wszystkie czasy, wszyscy gracze). */
-export async function fetchGlobalRoundsRank(userId: string): Promise<{ rank: number; total: number; roundsWon: number } | null> {
-  const { data, error } = await supabase.rpc("global_rounds_rank", { _user_id: userId });
-  if (error) throw error;
-  const row = Array.isArray(data) ? data[0] : null;
-  return row ? { rank: row.rank, total: row.total, roundsWon: row.rounds_won } : null;
 }

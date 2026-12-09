@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
-import { lovable } from "@/integrations/lovable";
+import { signInWithGoogle } from "@/integrations/supabase/googleAuth";
 import { supabase } from "@/integrations/supabase/client";
 import { getSyncState, subscribeSync, pushCloudSync, type SyncState } from "@/game/cloudSync";
 import { Button } from "@/components/ui/button";
@@ -14,7 +14,7 @@ export function CloudSyncPanel() {
 
   async function signIn() {
     setBusy(true);
-    const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+    const res = await signInWithGoogle();
     setBusy(false);
     if (res.error) toast.error("Nie udało się zalogować", { description: res.error.message });
   }

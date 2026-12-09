@@ -1,3 +1,19 @@
+import { MOBS_PER_BOSS, ZONES } from "./data";
+
+/** Okno zależy od HP przeciwnika, więc można poczekać z atakiem bez presji czasu. */
+export function goldenWaveWindow(state: { zoneId: number; mobIndex: number; mobHp: number; mobMaxHp: number }) {
+  const phase = ZONES[state.zoneId].waveWeakness;
+  if (!phase || state.mobIndex !== MOBS_PER_BOSS - 1) return null;
+  const opening = phase === "opening";
+  const threshold = opening ? 75 : 35;
+  const hp = state.mobHp * 100;
+  const boundary = state.mobMaxHp * threshold;
+  return {
+    active: opening ? hp >= boundary : hp <= boundary,
+    condition: opening ? `od ${threshold}% HP wzwyż` : `przy ${threshold}% HP lub mniej`,
+  };
+}
+
 // Aktywne skille z cooldownem. Wartości balansowalne w jednym miejscu.
 export type SkillId = "furia" | "fala" | "wir";
 
@@ -28,7 +44,7 @@ export const SKILL_DEFS: SkillDef[] = [
     name: "Złota Fala",
     icon: "💰",
     hotkey: "W",
-    desc: "Zadaje mobowi obrażenia równe 8× klikowi i daje +50% złota z tego moba.",
+    desc: "Zadaje 8× obrażenia kliku, a odsłoniętemu bossowi 16×. Pokonanie celu Falą daje +50% złota za przeciwnika.",
     cdMs: 35_000,
     durationMs: 0,
     unlockLevel: 5,

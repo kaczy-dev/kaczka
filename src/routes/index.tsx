@@ -1,50 +1,52 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { useEffect, useMemo, useRef, useState } from "react";
-import { useGameState, clickDamage, autoDps } from "@/game/useGameState";
+import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { toast } from "sonner";
+import { hasPublicSupabaseConfig } from "@/integrations/supabase/client";
+import { useGameState, equipmentImpact } from "@/game/useGameState";
 import { useAutoRankSubmit } from "@/hooks/useAutoRankSubmit";
 import { StrategyHud } from "@/components/StrategyHud";
-import { ZONES, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, expectedLegendariesPer1000, type Item, type Slot } from "@/game/data";
+import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
 import { ACHIEVEMENTS } from "@/game/achievements";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { RoundProgress } from "@/components/RoundProgress";
+import { ExpeditionSummary, WeeklyExpedition } from "@/components/WeeklyExpedition";
+import { OfflineSummaryModal } from "@/components/OfflineSummaryModal";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Switch } from "@/components/ui/switch";
 import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
-import { AccessibilityPanel } from "@/components/AccessibilityPanel";
-import { KeyboardHints } from "@/components/KeyboardHints";
 import { MobileQuickActions } from "@/components/MobileQuickActions";
-import { Leaderboard } from "@/components/Leaderboard";
 import { useHotkeys } from "@/hooks/useHotkeys";
 import { useNarrator } from "@/hooks/useNarrator";
 import { NarratorCaptions } from "@/components/NarratorCaptions";
 import { SkillBar } from "@/components/SkillBar";
+import { FirstRoundHint } from "@/components/FirstRoundHint";
 import { MobAffixChip } from "@/components/MobAffixChip";
-import { PrestigePanel } from "@/components/PrestigePanel";
-import { EventsSummary } from "@/components/EventsSummary";
-import { EventsJournal } from "@/components/EventsJournal";
-import { EventsCharts } from "@/components/EventsCharts";
-import { StatsAchievements } from "@/components/StatsAchievements";
-import { RewardHistory } from "@/components/RewardHistory";
-import { ChallengesPanel } from "@/components/ChallengesPanel";
-import { ScreenshotGallery } from "@/components/ScreenshotGallery";
+import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
+import { CombatDamage } from "@/components/CombatDamage";
 
-import { useSessionTracker } from "@/hooks/useSessionTracker";
 import { trackEvent } from "@/game/events";
-import { CloudSyncPanel } from "@/components/CloudSyncPanel";
-import { GameSettingsPanel } from "@/components/GameSettingsPanel";
-import { CsvExportPanel } from "@/components/CsvExportPanel";
-import { DuckCoach } from "@/components/DuckCoach";
-import { GoalStrategist } from "@/components/GoalStrategist";
 import { playHit, playDefeat } from "@/game/audio";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
 import arenaBg from "@/assets/arena-gold.jpg";
-import gangLeader from "@/assets/duck-gang-leader.png";
+import { SzczecinScene } from "@/components/SzczecinScene";
+import { ZoneAtlas } from "@/components/ZoneAtlas";
+import { LuczniczaCorner } from "@/components/LuczniczaCorner";
+import gangLeader from "@/assets/duck-gang-leader.webp";
+import gangLeaderCompact from "@/assets/duck-gang-leader-480.webp";
+import gangLeaderMobile from "@/assets/duck-gang-leader-600.webp";
+
+const Leaderboard = lazy(() =>
+  import("@/components/Leaderboard").then(({ Leaderboard }) => ({ default: Leaderboard })),
+);
+const StatsPanel = lazy(() => import("@/components/StatsPanel"));
 
 export const Route = createFileRoute("/")({
+  validateSearch: (search: Record<string, unknown>): { panel?: "quests" } =>
+    search.panel === "quests" ? { panel: "quests" } : {},
   head: () => ({
     meta: [
       { title: "Kaczygang — Idle RPG kaczek" },
@@ -99,12 +101,21 @@ function SwipeableTabs({
 
   const onStart = (e: React.TouchEvent) => {
     if (e.touches.length !== 1) return;
+    if (e.target instanceof Element && e.target.closest("button, a, input, select, textarea, [role='slider']")) return;
     startX.current = e.touches[0].clientX;
     startY.current = e.touches[0].clientY;
     startT.current = Date.now();
     locked.current = null;
     setAnimTo(null);
     setDx(0);
+  };
+  const resetGesture = () => {
+    startX.current = null;
+    startY.current = null;
+    locked.current = null;
+    setAnimTo(null);
+    setDx(0);
+    onProgress?.(0);
   };
   const onMove = (e: React.TouchEvent) => {
     if (startX.current == null || startY.current == null) return;
@@ -166,13 +177,13 @@ function SwipeableTabs({
 
   return (
     <div
-      className="sm:[&]:!transform-none touch-pan-y overflow-hidden"
+      className="overflow-hidden [touch-action:pan-y_pinch-zoom]"
       onTouchStart={onStart}
       onTouchMove={onMove}
       onTouchEnd={onEnd}
-      onTouchCancel={onEnd}
+      onTouchCancel={resetGesture}
     >
-      <div style={{ transform: `translate3d(${translate}px,0,0)`, transition }}>
+      <div className="game-panel-swipe sm:!transform-none" style={{ transform: `translate3d(${translate}px,0,0)`, transition }}>
         {children}
       </div>
     </div>
@@ -189,10 +200,38 @@ function KaczygangPage() {
   const [heroAttack, setHeroAttack] = useState(false);
   const [deathFx, setDeathFx] = useState<{ id: number; emoji: string; boss: boolean } | null>(null);
   const [popKey, setPopKey] = useState(0);
-  const [tab, setTab] = useState<string>("inv");
+  const { panel } = Route.useSearch();
+  const [tab, setTab] = useState<string>(panel ?? "inv");
   const [swipeProgress, setSwipeProgress] = useState(0);
   const navigate = useNavigate();
   const attackBtnRef = useRef<HTMLButtonElement>(null);
+  const panelsRef = useRef<HTMLDivElement>(null);
+  const dismissDrop = useCallback(() => dispatch({ type: "dismissDrop" }), [dispatch]);
+
+  useEffect(() => {
+    if (panel !== "quests") return;
+    setTab("quests");
+    panelsRef.current?.focus({ preventScroll: true });
+    panelsRef.current?.scrollIntoView({ block: "start" });
+  }, [panel]);
+
+  function openMobilePanel(value: string) {
+    setTab(value);
+    panelsRef.current?.focus({ preventScroll: true });
+    panelsRef.current?.scrollIntoView({ block: "start" });
+  }
+
+  function returnToCombat() {
+    attackBtnRef.current?.focus({ preventScroll: true });
+    attackBtnRef.current?.scrollIntoView({ block: "center" });
+  }
+
+  function equipFromInventory(item: Item) {
+    const { label, before, after } = equipmentImpact(state, item);
+    dispatch({ type: "equip", itemId: item.id });
+    toast.success(`Założono ${item.name}`, { description: `${label} · ${before} → ${after}`, duration: 2400 });
+    returnToCombat();
+  }
 
   const zone = ZONES[state.zoneId];
   const isBoss = state.mobIndex === MOBS_PER_BOSS - 1;
@@ -200,9 +239,6 @@ function KaczygangPage() {
   const xpNeed = xpForLevel(state.level);
 
   useEffect(() => { setPopKey(k => k + 1); }, [state.mobIndex, state.zoneId]);
-
-  // Zbieranie zdarzeń: czas sesji, legendarne dropy i odrodzenia.
-  useSessionTracker();
 
   const lastDropIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -234,9 +270,9 @@ function KaczygangPage() {
     setShake(true);
     setTimeout(() => setShake(false), crit ? 380 : 250);
     const id = Date.now() + Math.random();
-    setFloats(f => [...f, { id, value: dmg, x: 30 + Math.random() * 40, crit }]);
+    setFloats(f => [...f.slice(-3), { id, value: dmg, x: 30 + Math.random() * 40, crit }]);
     setTimeout(() => setFloats(f => f.filter(x => x.id !== id)), 1000);
-    if (defeated) {
+    if (defeated && (!isBoss || !bossEffect(zone.id))) {
       setDeathFx({ id, emoji: defeatedMob.emoji, boss: isBoss });
       setTimeout(() => setDeathFx(current => current?.id === id ? null : current), 620);
     }
@@ -267,10 +303,10 @@ function KaczygangPage() {
     w: () => dispatch({ type: "castSkill", id: "fala" }),
     t: () => dispatch({ type: "castSkill", id: "wir" }),
     "/": () => attackBtnRef.current?.focus(),
-  }, [clickDmg, state.lastDrop]);
+  });
 
   return (
-    <main id="main-content" className="game-shell min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto pb-36 sm:pb-0">
+    <main id="main-content" className="game-shell mobile-game-shell min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto">
       {/* Header */}
       <header className="glass-header mb-3">
         <div className="flex items-center justify-between gap-3">
@@ -308,35 +344,58 @@ function KaczygangPage() {
 
       {/* Arena */}
       <Card className="arena-diorama relative overflow-hidden p-4 mb-3 bg-card/80 backdrop-blur panel-frame">
-        <div
-          className="arena-diorama-bg absolute inset-0 pointer-events-none bg-cover bg-center"
-          style={{ backgroundImage: `url(${arenaBg})` }}
-          aria-hidden
-        />
+        {zone.landmark ? (
+          <SzczecinScene zone={zone} isBoss={isBoss} />
+        ) : (
+          <div
+            className="arena-diorama-bg absolute inset-0 pointer-events-none bg-cover bg-center"
+            style={{ backgroundImage: `url(${arenaBg})` }}
+            aria-hidden
+          />
+        )}
         <div className="arena-diorama-depth" aria-hidden>
-          <img className={`gang-leader-art ${heroAttack ? "is-attacking" : ""}`} src={gangLeader} width={1024} height={1024} alt="" />
-          <span className="arena-reed arena-reed-left" />
-          <span className="arena-reed arena-reed-right" />
-          <span className="arena-water" />
-          <span className="arena-light arena-light-a" />
-          <span className="arena-light arena-light-b" />
-          {/* Wariant „gang”: warstwy sceny od tła do przodu */}
-          <span className="gang-layer gang-skyline" />
-          <span className="gang-layer gang-neon"><b>KACZY</b><i>GANG</i></span>
-          <span className="gang-layer gang-spotlight" />
-          <span className="gang-layer gang-smoke gang-smoke-a" />
-          <span className="gang-layer gang-smoke gang-smoke-b" />
-          <span className="gang-layer gang-rain" />
-          <span className="gang-layer gang-floor" />
-          <span className="gang-layer gang-vignette" />
+          <img
+            className={`gang-leader-art ${heroAttack ? "is-attacking" : ""}`}
+            src={gangLeader}
+            srcSet={`${gangLeaderCompact} 480w, ${gangLeaderMobile} 600w, ${gangLeader} 880w`}
+            sizes="(max-width: 640px) 190px, 220px"
+            width={880}
+            height={880}
+            alt=""
+          />
+          {!zone.landmark && (
+            <>
+              <span className="arena-reed arena-reed-left" />
+              <span className="arena-reed arena-reed-right" />
+              <span className="arena-water" />
+              <span className="arena-light arena-light-a" />
+              <span className="arena-light arena-light-b" />
+              {/* Wariant „gang”: warstwy sceny od tła do przodu */}
+              <span className="gang-layer gang-skyline" />
+              <span className="gang-layer gang-neon"><b>KACZY</b><i>GANG</i></span>
+              <span className="gang-layer gang-spotlight" />
+              <span className="gang-layer gang-smoke gang-smoke-a" />
+              <span className="gang-layer gang-smoke gang-smoke-b" />
+              <span className="gang-layer gang-rain" />
+              <span className="gang-layer gang-floor" />
+              <span className="gang-layer gang-vignette" />
+            </>
+          )}
         </div>
-        <div className="arena-diorama-shade absolute inset-0 pointer-events-none" aria-hidden />
+        {!zone.landmark && <div className="arena-diorama-shade absolute inset-0 pointer-events-none" aria-hidden />}
         <div className="relative">
 
         <div className="arena-command-bar">
           <div className="arena-location">
-            <span className="arena-kicker">Terytorium gangu</span>
-            <ZonePicker state={state} dispatch={dispatch} />
+            <span className="arena-kicker">Strefa walki</span>
+            <div className="flex min-w-0 items-center gap-1">
+              <ZonePicker state={state} dispatch={dispatch} />
+              <ZoneAtlas
+                currentZoneId={state.zoneId}
+                unlockedZone={state.unlockedZone}
+                onSelect={(zoneId) => dispatch({ type: "selectZone", zoneId })}
+              />
+            </div>
           </div>
           <div className="combat-readout" aria-label="Parametry walki">
             <span title="Wygrane rundy"><small>RUNDY</small><b>🏆 {state.totals.roundsWon}</b></span>
@@ -344,31 +403,12 @@ function KaczygangPage() {
             <span title={`${(critChance * 100).toFixed(1)}% szans · ×${critMult.toFixed(2)} mnożnik`}><small>KRYT</small><b>{Math.round(critChance * 100)}%</b></span>
           </div>
         </div>
-        <div className="mt-2"><StrategyHud /></div>
-
-        <div
-          className={`round-track ${isBoss ? "is-boss-round" : ""}`}
-          role="progressbar"
-          aria-valuemin={0}
-          aria-valuemax={state.round.target}
-          aria-valuenow={state.round.points}
-          aria-label={isBoss ? "Walka z bossem — pokonaj go, aby wygrać rundę" : `Punkty rundy: ${state.round.points} z ${state.round.target}`}
-        >
-          <div className="round-track-fill" style={{ width: `${Math.min(100, (state.round.points / state.round.target) * 100)}%` }} />
-          <span className="round-track-label">
-            {isBoss ? "💀 BOSS — wygraj rundę!" : `🎯 ${state.round.points} / ${state.round.target} pkt do bossa`}
-          </span>
-        </div>
+        <RoundProgress {...state.round} isBoss={isBoss} />
 
         <div className="arena-stage relative flex flex-col items-center py-6 select-none">
+          {zone.landmark === "lucznicza" && <LuczniczaCorner />}
           {floats.map(f => (
-            <div
-              key={f.id}
-              className={`absolute top-12 font-display pointer-events-none animate-float-up ${f.crit ? "text-3xl text-destructive drop-shadow-[0_0_8px_oklch(0.7_0.2_25/0.8)]" : "text-2xl text-gold"}`}
-              style={{ left: `${f.x}%` }}
-            >
-              {f.crit && "💥 "}-{f.value}{f.crit && "!"}
-            </div>
+            <CombatDamage key={f.id} kind={f.crit ? "crit" : "hit"} x={f.x} y="2.75rem" value={f.value} />
           ))}
           <div className={`mob-stage relative ${shake ? "is-hit" : ""}`}>
             <div className={`mob-aura ${isBoss ? "mob-aura-boss" : ""}`} aria-hidden />
@@ -382,12 +422,11 @@ function KaczygangPage() {
               </span>
             )}
             <button
-              key={popKey}
               onClick={handleClick}
               aria-label={`Atakuj ${currentMob.name}`}
-              className={`mob-target relative text-6xl sm:text-8xl mb-3 transition-transform active:scale-95 cursor-pointer animate-pop ${isBoss ? "boss-aura" : ""} ${shake ? "animate-shake" : ""}`}
+              className={`mob-target touch-manipulation relative text-6xl sm:text-8xl mb-3 transition-transform active:scale-95 cursor-pointer ${isBoss ? "boss-aura" : ""} ${shake && !(isBoss && bossEffect(zone.id)) ? "animate-shake" : ""}`}
             >
-              {currentMob.emoji}
+              <CombatTargetArt state={state} mob={currentMob} popKey={popKey} />
             </button>
             <div className="mob-floor" aria-hidden />
           </div>
@@ -424,60 +463,95 @@ function KaczygangPage() {
             </BarTooltip>
             {(state.mobHp / state.mobMaxHp) * 100 < 25 && state.mobHp > 0 && (
               <div className="absolute left-1/2 -translate-x-1/2 -top-3 hp-warn-label text-[10px] font-display tracking-widest px-2 py-0.5 rounded-full pointer-events-none z-10">
-                ⚠ LOW HP
+                ⚠ MAŁO HP
               </div>
             )}
           </div>
         </div>
 
-        <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
-        <div className="combat-actions grid grid-cols-2 sm:grid-cols-[1fr_auto] gap-2 lefty-swap">
-          <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="btn-attack w-full font-display text-lg tracking-wider">
-            ⚔️ ATAKUJ ({clickDmg} dmg)
+        <div className="combat-actions mb-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2 lefty-swap">
+          <Button ref={attackBtnRef} onClick={handleClick} size="lg" className="btn-attack min-h-12 touch-manipulation w-full font-display text-lg tracking-wider">
+            ⚔️ ATAKUJ <span className="tabular-nums">· {clickDmg}</span>
           </Button>
-          <Button asChild size="lg" variant="outline" className="font-display tracking-wider">
+          <Button asChild size="lg" variant="outline" className="min-h-12 px-3 sm:px-8 font-display tracking-wider">
             <Link to="/battle">🏟️ ARENA</Link>
           </Button>
         </div>
+        <FirstRoundHint state={state} onEquip={(itemId) => {
+          dispatch({ type: "equip", itemId });
+          returnToCombat();
+        }} />
+        <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
+        <div className="mt-2"><StrategyHud /></div>
+
+        <button
+          type="button"
+          className="mt-2 flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-2 rounded-md border border-border/70 bg-background/70 px-2 py-1 text-left text-xs hover:bg-background"
+          aria-controls="game-panels"
+          onClick={() => openMobilePanel("quests")}
+        >
+          <ExpeditionSummary expedition={state.expedition} roundsWon={state.totals.roundsWon} />
+        </button>
+
         </div>
       </Card>
 
 
       {/* Tabs */}
-      <Tabs value={tab} onValueChange={setTab} className="w-full">
-        <TabsList className="hidden sm:grid grid-cols-7 w-full">
-          <TabsTrigger value="inv" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Eq</TabsTrigger>
-          <TabsTrigger value="shop" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Sklep</TabsTrigger>
-          <TabsTrigger value="quests" className="text-[11px] sm:text-sm px-1.5 sm:px-3">
-            📜 Misje {questsReady > 0 && <span className="ml-0.5 sm:ml-1 text-gold">●</span>}
-          </TabsTrigger>
-          <TabsTrigger value="stats" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Staty {state.unspentPoints > 0 && <span className="ml-0.5 sm:ml-1 text-primary">●</span>}</TabsTrigger>
-          <TabsTrigger value="ach" className="text-[11px] sm:text-sm px-1.5 sm:px-3">🏆 {state.achievements.length}/{ACHIEVEMENTS.length}</TabsTrigger>
-          <TabsTrigger value="rank" className="text-[11px] sm:text-sm px-1.5 sm:px-3">🏅 Ranking</TabsTrigger>
-          <TabsTrigger value="log" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Log</TabsTrigger>
-        </TabsList>
+      <div id="game-panels" ref={panelsRef} tabIndex={-1} role="region" aria-label="Panele gry" className="scroll-mt-3">
+        <Tabs value={tab} onValueChange={setTab} className="w-full">
+          <TabsList className="hidden sm:grid grid-cols-7 w-full">
+            <TabsTrigger value="inv" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Eq</TabsTrigger>
+            <TabsTrigger value="shop" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Sklep</TabsTrigger>
+            <TabsTrigger value="quests" className="text-[11px] sm:text-sm px-1.5 sm:px-3">
+              📜 Misje {questsReady > 0 && <span className="ml-0.5 sm:ml-1 text-gold">●</span>}
+            </TabsTrigger>
+            <TabsTrigger value="stats" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Staty {state.unspentPoints > 0 && <span className="ml-0.5 sm:ml-1 text-primary">●</span>}</TabsTrigger>
+            <TabsTrigger value="ach" className="text-[11px] sm:text-sm px-1.5 sm:px-3">🏆 {state.achievements.length}/{ACHIEVEMENTS.length}</TabsTrigger>
+            <TabsTrigger value="rank" className="text-[11px] sm:text-sm px-1.5 sm:px-3">🏅 Ranking</TabsTrigger>
+            <TabsTrigger value="log" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Log</TabsTrigger>
+          </TabsList>
 
-        <SwipeableTabs tab={tab} setTab={setTab} order={TAB_ORDER} onProgress={setSwipeProgress}>
-          <TabsContent value="inv"><InventoryPanel state={state} dispatch={dispatch} /></TabsContent>
-          <TabsContent value="shop"><ShopPanel state={state} dispatch={dispatch} /></TabsContent>
-          <TabsContent value="quests">
-            <DailyQuests state={state} onClaim={(questId) => dispatch({ type: "claimQuest", questId })} />
-          </TabsContent>
-          <TabsContent value="stats"><StatsPanel state={state} dispatch={dispatch} dps={dps} clickDmg={clickDmg} /></TabsContent>
-          <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
-          <TabsContent value="rank"><Leaderboard state={state} clickDmg={clickDmg} dps={dps} onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })} /></TabsContent>
-          <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
-        </SwipeableTabs>
-      </Tabs>
+          <SwipeableTabs tab={tab} setTab={setTab} order={TAB_ORDER} onProgress={setSwipeProgress}>
+            <TabsContent value="inv"><InventoryPanel state={state} dispatch={dispatch} onEquip={equipFromInventory} /></TabsContent>
+            <TabsContent value="shop"><ShopPanel state={state} dispatch={dispatch} /></TabsContent>
+            <TabsContent value="quests">
+              <div className="space-y-4">
+                {panel === "quests" && (
+                  <Button asChild variant="outline" className="min-h-11">
+                    <Link to="/battle" hash="arena-attack">Wróć do walki na Arenie</Link>
+                  </Button>
+                )}
+                <WeeklyExpedition expedition={state.expedition} roundsWon={state.totals.roundsWon} postcards={state.expeditionPostcards} />
+                <DailyQuests state={state} onClaim={(questId) => dispatch({ type: "claimQuest", questId })} />
+              </div>
+            </TabsContent>
+            <TabsContent value="stats">
+              <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Ładowanie statystyk…</p>}>
+                <StatsPanel state={state} dispatch={dispatch} dps={dps} clickDmg={clickDmg} />
+              </Suspense>
+            </TabsContent>
+            <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
+            <TabsContent value="rank">
+              <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Ładowanie rankingu…</p>}>
+                {hasPublicSupabaseConfig() ? (
+                  <Leaderboard state={state} clickDmg={clickDmg} dps={dps} onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })} />
+                ) : <p className="text-sm text-muted-foreground">Ranking online jest niedostępny w tym środowisku.</p>}
+              </Suspense>
+            </TabsContent>
+            <TabsContent value="log"><LogPanel state={state} dispatch={dispatch} /></TabsContent>
+          </SwipeableTabs>
+        </Tabs>
+      </div>
 
       {/* Mobilny pasek szybkich akcji (kontekstowy) */}
-      <MobileQuickActions tab={tab} state={state} dispatch={dispatch} setTab={setTab} />
+      <MobileQuickActions tab={tab} state={state} dispatch={dispatch} setTab={openMobilePanel} onCombat={returnToCombat} />
 
       {/* Mobile Bottom Navigation */}
-      <nav className="mobile-bottom-nav sm:hidden" role="tablist" aria-label="Sekcje">
+      <nav className="mobile-bottom-nav" aria-label="Sekcje gry">
         {(() => {
           const items = [
-            { value: "inv", icon: "🎒", label: "Eq" },
+            { value: "inv", icon: "🎒", label: "Sprzęt" },
             { value: "shop", icon: "🏪", label: "Sklep" },
             { value: "quests", icon: "📜", label: "Misje", dot: questsReady > 0 },
             { value: "stats", icon: "📊", label: "Staty", dot: state.unspentPoints > 0 },
@@ -500,7 +574,7 @@ function KaczygangPage() {
                 style={{
                   width: `${widthPct}%`,
                   transform: `translateX(${indicatorIdx * 100}%)`,
-                  transition: swipeProgress === 0 ? "transform 200ms ease-out, opacity 200ms ease-out" : "none",
+                transition: swipeProgress === 0 ? "transform 200ms ease-out, opacity 200ms ease-out" : "none",
                   opacity: 0.55 + intensity * 0.45,
                 }}
               />
@@ -510,9 +584,10 @@ function KaczygangPage() {
                 return (
                   <button
                     key={t.value}
-                    role="tab"
-                    aria-selected={tab === t.value}
-                    onClick={() => setTab(t.value)}
+                    type="button"
+                    aria-pressed={tab === t.value}
+                    aria-controls="game-panels"
+                    onClick={() => openMobilePanel(t.value)}
                     className={`mobile-nav-btn ${tab === t.value ? "mobile-nav-active" : ""} ${previewing ? "mobile-nav-preview" : ""}`}
                     style={previewing ? { opacity: 0.7 + (1 - distance) * 0.3 } : undefined}
                   >
@@ -529,12 +604,18 @@ function KaczygangPage() {
 
 
       <DropReveal
-        drop={state.lastDrop}
-        onClose={() => dispatch({ type: "dismissDrop" })}
+        state={state}
+        drop={state.offlineSummary ? null : state.lastDrop}
+        onClose={dismissDrop}
         onEquip={(id) => dispatch({ type: "equip", itemId: id })}
+        attackButtonRef={attackBtnRef}
       />
 
-      <OfflineSummaryModal summary={state.offlineSummary} onClose={() => dispatch({ type: "dismissOffline" })} />
+      <OfflineSummaryModal
+        state={state}
+        onClose={() => dispatch({ type: "dismissOffline" })}
+        onOpenQuests={() => openMobilePanel("quests")}
+      />
     </main>
   );
 }
@@ -542,12 +623,13 @@ function KaczygangPage() {
 function ZonePicker({ state, dispatch }: { state: ReturnType<typeof useGameState>["state"]; dispatch: ReturnType<typeof useGameState>["dispatch"] }) {
   return (
     <select
+      aria-label="Strefa walki"
       value={state.zoneId}
       onChange={e => dispatch({ type: "selectZone", zoneId: Number(e.target.value) })}
-      className="bg-secondary text-secondary-foreground border border-border rounded-md px-2 py-1 text-sm font-semibold"
+      className="min-w-0 max-w-full flex-1 truncate min-h-11 bg-secondary text-secondary-foreground border border-border rounded-md px-2 py-1 text-sm font-semibold"
     >
-      {ZONES.map(z => {
-        const locked = z.id > state.unlockedZone;
+      {ZONES_BY_LEVEL.map(z => {
+        const locked = zoneTier(z) > state.unlockedZone;
         return (
           <option key={z.id} value={z.id} disabled={locked}>
             {locked ? `🔒 ${z.name} (Lvl ${z.unlockLevel})` : `🗺️ ${z.name}`}
@@ -558,7 +640,11 @@ function ZonePicker({ state, dispatch }: { state: ReturnType<typeof useGameState
   );
 }
 
-function InventoryPanel({ state, dispatch }: any) {
+function InventoryPanel({ state, dispatch, onEquip }: {
+  state: ReturnType<typeof useGameState>["state"];
+  dispatch: ReturnType<typeof useGameState>["dispatch"];
+  onEquip: (item: Item) => void;
+}) {
   const commonCount = state.inventory.filter((i: Item) => i.tier === "common").length;
   const TIER_ORDER: Item["tier"][] = ["common", "rare", "epic", "duck"];
   const rareOrLess = state.inventory.filter((i: Item) => TIER_ORDER.indexOf(i.tier) <= 1).length;
@@ -720,12 +806,8 @@ function InventoryPanel({ state, dispatch }: any) {
             }
             const deltaCls = delta > 0 ? "stat-cmp-better" : delta < 0 ? "stat-cmp-worse" : "stat-cmp-same";
             const isExpanded = expandedId === it.id;
-            const isWeapon = it.slot === "weapon";
-            const impactLabel = isWeapon ? "Obrażenia" : "DPS";
-            const baseTotal = isWeapon ? clickDamage(state) : autoDps(state);
-            const simState = { ...state, equipped: { ...state.equipped, [it.slot]: it } } as typeof state;
-            const newTotal = isWeapon ? clickDamage(simState) : autoDps(simState);
-            const impactDelta = newTotal - baseTotal;
+            const { label: impactLabel, before: baseTotal, after: newTotal, delta: impactDelta } = equipmentImpact(state, it);
+            const impactClass = impactDelta > 0 ? "stat-cmp-better" : impactDelta < 0 ? "stat-cmp-worse" : "stat-cmp-same";
             const impactPct = baseTotal > 0 ? (impactDelta / baseTotal) * 100 : 0;
             const tierMul = TIER_INFO[it.tier].mul;
             const upMul = 1 + it.level * 0.1;
@@ -751,12 +833,12 @@ function InventoryPanel({ state, dispatch }: any) {
                   </div>
                   {!isEquipped && (
                     <div className="text-xs mt-1 flex flex-wrap items-center gap-1.5" title={rec?.tip}>
-                      <span className="text-muted-foreground">vs założony:</span>
-                      <span className="font-mono">{eqStat}</span>
+                      <span className="text-muted-foreground">{impactLabel}</span>
+                      <span className="font-mono">{baseTotal}</span>
                       <span>→</span>
-                      <span className="font-mono font-semibold">{cur}</span>
-                      <span className={`font-semibold ${deltaCls}`}>
-                        {delta > 0 ? `▲ +${delta}` : delta < 0 ? `▼ ${delta}` : "= 0"}
+                      <span className="font-mono font-semibold">{newTotal}</span>
+                      <span className={`font-semibold ${impactClass}`}>
+                        {impactDelta > 0 ? `▲ +${impactDelta}` : impactDelta < 0 ? `▼ ${impactDelta}` : "Bez zmian"}
                       </span>
                       {rec && <span className={`stat-rec ${rec.cls}`} title={rec.tip}>{rec.label}</span>}
                     </div>
@@ -772,22 +854,26 @@ function InventoryPanel({ state, dispatch }: any) {
                     </div>
                   )}
                 </div>
-                <Button size="sm" variant="ghost" className="h-8 w-8 p-0 text-xs"
-                  aria-expanded={isExpanded}
-                  aria-label={isExpanded ? "Zwiń porównanie" : "Rozwiń porównanie"}
-                  onClick={() => setExpandedId(isExpanded ? null : it.id)}>
-                  {isExpanded ? "▲" : "▼"}
-                </Button>
-                <Button size="sm" variant="default" className="h-8 px-2 text-xs w-full sm:w-auto"
-                  disabled={isEquipped}
-                  onClick={() => dispatch({ type: "equip", itemId: it.id })}>Załóż</Button>
-                <Button size="sm" variant="outline" className="h-8 px-2 text-xs w-full sm:w-auto"
-                  onClick={() => dispatch({ type: "upgrade", itemId: it.id })}
-                  disabled={it.level >= 10 || state.gold < upCost}>
-                  🔨{it.level >= 10 ? "MAX" : upCost}
-                </Button>
-                <Button size="sm" variant="ghost" className="h-8 px-2 text-xs text-destructive w-full sm:w-auto"
-                  onClick={() => dispatch({ type: "sell", itemId: it.id })}>💰</Button>
+                <div className="inventory-item-actions grid w-full grid-cols-[auto_1fr_1fr_auto] items-center gap-1.5 sm:flex sm:w-auto">
+                  <Button size="sm" variant="ghost" className="h-11 w-11 sm:h-8 sm:w-8 p-0 text-xs"
+                    aria-expanded={isExpanded}
+                    aria-label={isExpanded ? "Zwiń porównanie" : "Rozwiń porównanie"}
+                    onClick={() => setExpandedId(isExpanded ? null : it.id)}>
+                    {isExpanded ? "▲" : "▼"}
+                  </Button>
+                  <Button size="sm" variant="default" className="h-11 sm:h-8 px-2 text-xs"
+                    disabled={isEquipped}
+                    onClick={() => onEquip(it)}>Załóż</Button>
+                  <Button size="sm" variant="outline" className="h-11 sm:h-8 px-2 text-xs"
+                    aria-label={`Ulepsz ${it.name} za ${upCost} złota`}
+                    onClick={() => dispatch({ type: "upgrade", itemId: it.id })}
+                    disabled={it.level >= 10 || state.gold < upCost}>
+                    🔨{it.level >= 10 ? "MAX" : upCost}
+                  </Button>
+                  <Button size="sm" variant="ghost" className="h-11 min-w-11 sm:h-8 sm:min-w-0 px-2 text-xs text-destructive"
+                    aria-label={`Sprzedaj ${it.name}`}
+                    onClick={() => dispatch({ type: "sell", itemId: it.id })}>💰</Button>
+                </div>
               </div>
               <div className={`cmp-panel tier-${it.tier} ${isExpanded ? "cmp-panel-open" : ""}`}>
                 <div className="cmp-panel-inner">
@@ -837,7 +923,7 @@ function InventoryPanel({ state, dispatch }: any) {
                     delta === 0 ? "=" : `${delta > 0 ? "▲ +" : "▼ "}${delta} (${pctDelta > 0 ? "+" : ""}${pctDelta.toFixed(0)}%)`,
                     deltaCls
                   )}
-                  {row(`Twój ${impactLabel}`,
+                  {row(impactLabel,
                     String(baseTotal),
                     String(newTotal),
                     impactDelta === 0 ? "=" : `${impactDelta > 0 ? "▲ +" : "▼ "}${impactDelta} (${impactPct > 0 ? "+" : ""}${impactPct.toFixed(1)}%)`,
@@ -890,177 +976,6 @@ function ShopPanel({ state, dispatch }: any) {
   );
 }
 
-function StatsPanel({ state, dispatch, dps, clickDmg }: any) {
-  const rows: { key: "strength"|"dexterity"|"vitality"; label: string; desc: string }[] = [
-    { key: "strength",  label: "💪 Siła",      desc: "+2 dmg / +0.03× mnożnik krytu" },
-    { key: "dexterity", label: "🏹 Zręczność", desc: "+1 auto DPS / +0.5% szans krytu" },
-    { key: "vitality",  label: "❤️ Witalność", desc: "rezerwa na przyszłość" },
-  ];
-  const t = state.totals;
-  const expectedPer1000 = expectedLegendariesPer1000();
-  const actualPer1000 = t.kills > 0 ? (t.legendaryDrops / t.kills) * 1000 : 0;
-  return (
-    <div className="mt-2 space-y-3">
-      <Card className="p-2 sm:p-3 space-y-3">
-        <div className="flex items-center justify-between">
-          <h3 className="font-display text-base">Statystyki</h3>
-          <Badge variant={state.unspentPoints > 0 ? "default" : "secondary"}>
-            Punkty: {state.unspentPoints}
-          </Badge>
-        </div>
-        {rows.map(r => (
-          <div key={r.key} className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
-            <div className="flex-1">
-              <div className="font-semibold">{r.label}: {state.stats[r.key]}</div>
-              <div className="text-xs text-muted-foreground">{r.desc}</div>
-            </div>
-            <Button size="sm" disabled={state.unspentPoints <= 0}
-              onClick={() => dispatch({ type: "spendPoint", stat: r.key })}>+1</Button>
-          </div>
-        ))}
-      </Card>
-
-      <Card className="p-2 sm:p-3 space-y-2">
-        <h3 className="font-display text-base">📊 Łącznie</h3>
-        <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">
-          <Stat label="Kliknięć" value={t.clicks} />
-          <Stat label="Trafień krytycznych" value={t.critHits} accent="text-destructive" />
-          <Stat label="Pokonanych mobów" value={t.kills} />
-          <Stat label="Pokonanych bossów" value={t.bossKills} accent="text-destructive" />
-          <Stat label="Legendarnych dropów" value={t.legendaryDrops} accent="text-duck" />
-          <Stat label="Złota zarobionego" value={`${t.goldEarned} 🪙`} accent="text-gold" />
-          <Stat label="Zadane obrażenia" value={t.dmgDealt} />
-          <Stat label="Czas gry" value={formatDuration(t.playSeconds)} />
-          <Stat label="Osiągnięcia" value={`${state.achievements.length}/${ACHIEVEMENTS.length}`} accent="text-primary" />
-        </div>
-      </Card>
-
-      <Card className="drop-rate-card p-3 space-y-3">
-        <div className="flex items-start justify-between gap-3">
-          <div>
-            <h3 className="font-display text-base">🦆 Drop na 1000 walk</h3>
-            <p className="text-xs text-muted-foreground">Wynik oparty na prawdziwych dropach i liczbie pokonanych przeciwników.</p>
-          </div>
-          <Badge variant="outline" className="tabular-nums shrink-0">{t.kills} prób</Badge>
-        </div>
-        <div className="drop-rate-grid">
-          <div><span>Twój wynik</span><strong>{t.kills > 0 ? actualPer1000.toFixed(1) : "—"}</strong><small>legend / 1000</small></div>
-          <div><span>Realna średnia</span><strong>{expectedPer1000.toFixed(1)}</strong><small>bez bonusów afiksów</small></div>
-        </div>
-        <p className="text-[11px] text-muted-foreground">
-          {t.kills < 100
-            ? "Mała próba — wynik może mocno się wahać. Po 1000 walk porównanie będzie znacznie bardziej miarodajne."
-            : t.kills < 1000
-              ? "Próba rośnie. Afiksy elit mogą lekko podnieść rzeczywisty wynik ponad bazową średnią."
-              : "Duża próba — ten wynik dobrze opisuje Twoje faktyczne szczęście w dropach."}
-        </p>
-      </Card>
-
-      <Card className="p-2 sm:p-3 space-y-2">
-        <h3 className="font-display text-base">⚙️ Wygoda</h3>
-        <label className="qol-toggle-row cursor-pointer">
-          <div className="flex-1">
-            <div className="font-semibold text-sm">♻️ Auto-sprzedaż pospolitych</div>
-            <div className="text-xs text-muted-foreground">Wpadające pospolite dropy lecą od razu na 🪙.</div>
-          </div>
-          <Switch
-            checked={state.autoSellCommon}
-            onCheckedChange={() => dispatch({ type: "toggleAutoSellCommon" })}
-            aria-label="Auto-sprzedaż pospolitych przedmiotów"
-          />
-        </label>
-        <label className="qol-toggle-row cursor-pointer">
-          <div className="flex-1">
-            <div className="font-semibold text-sm">🪄 Auto-equip lepszych dropów</div>
-            <div className="text-xs text-muted-foreground">Lepszy item z dropu od razu zakładany, stary wraca do plecaka.</div>
-          </div>
-          <Switch
-            checked={state.autoEquipBetter}
-            onCheckedChange={() => dispatch({ type: "toggleAutoEquipBetter" })}
-            aria-label="Auto-equip lepszych dropów"
-          />
-        </label>
-        <label className="qol-toggle-row cursor-pointer">
-          <div className="flex-1">
-            <div className="font-semibold text-sm">🔨 Auto-ulepszanie założonych</div>
-            <div className="text-xs text-muted-foreground">Za nadmiar złota ulepsza najtańszy slot. Max 25 ulepszeń / sekundę.</div>
-          </div>
-          <Switch
-            checked={state.autoUpgrade}
-            onCheckedChange={() => dispatch({ type: "toggleAutoUpgrade" })}
-            aria-label="Auto-ulepszanie założonych przedmiotów"
-          />
-        </label>
-        <div className="pt-3 border-t border-border">
-          <Button variant="destructive" size="sm" className="w-full"
-            onClick={() => { if (confirm("Zresetować całą grę? Postęp przepadnie.")) dispatch({ type: "reset" }); }}>
-            🗑️ Reset gry
-          </Button>
-        </div>
-      </Card>
-
-      <PrestigePanel state={state} dispatch={dispatch} />
-
-      <CloudSyncPanel />
-
-      <ScreenshotGallery level={state.level} />
-
-      <EventsSummary />
-
-      <EventsCharts />
-
-      <ChallengesPanel
-        gold={state.gold}
-        onSpend={(amount, label) => dispatch({ type: "spendGold", amount, label })}
-        onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })}
-      />
-
-      <StatsAchievements
-        onReward={(gold, xp, label) => dispatch({ type: "grantReward", gold, xp, label })}
-        lifetimeLegendaries={t.legendaryDrops}
-      />
-
-      <RewardHistory />
-
-      <CsvExportPanel state={state} />
-
-      <DuckCoach state={state} dps={dps} clickDmg={clickDmg} />
-      <GoalStrategist state={state} dps={dps} clickDmg={clickDmg} />
-
-      <EventsJournal />
-
-      <GameSettingsPanel roundTarget={state.round.target} onRoundTarget={(target) => dispatch({ type: "setRoundTarget", target })} />
-
-      <AccessibilityPanel />
-
-      <KeyboardHints
-        hints={[
-          { keys: ["Space", "Enter"], desc: "Atakuj moba" },
-          { keys: ["A"], desc: "Przejdź do Areny" },
-          { keys: ["1", "2", "3", "4", "5", "6", "7"], desc: "Zmień zakładkę (6 = 🏅 Ranking)" },
-          { keys: ["E"], desc: "Załóż ostatni drop" },
-          { keys: ["U"], desc: "Załóż najlepsze w każdy slot" },
-          { keys: ["S"], desc: "Sprzedaj wszystkie pospolite" },
-          { keys: ["R"], desc: "Odśwież sklep (25🪙)" },
-          { keys: ["Q"], desc: "⚡ Furia Dzioba" },
-          { keys: ["W"], desc: "💰 Złota Fala" },
-          { keys: ["T"], desc: "🌪️ Piórowy Wir" },
-          { keys: ["/"], desc: "Skup focus na przycisku Atakuj" },
-        ]}
-      />
-    </div>
-  );
-}
-
-function Stat({ label, value, accent }: { label: string; value: string | number; accent?: string }) {
-  return (
-    <>
-      <span className="text-muted-foreground">{label}</span>
-      <span className={`tabular-nums font-semibold text-right ${accent ?? ""}`}>{value}</span>
-    </>
-  );
-}
-
 function AchievementsPanel({ state }: any) {
   const unlockedSet = useMemo(() => new Set<string>(state.achievements), [state.achievements]);
   const unlocked = ACHIEVEMENTS.filter(a => unlockedSet.has(a.id));
@@ -1109,47 +1024,4 @@ function LogPanel({ state }: any) {
       </ul>
     </Card>
   );
-}
-
-function OfflineSummaryModal({ summary, onClose }: { summary: any; onClose: () => void }) {
-  useEffect(() => {
-    if (!summary) return;
-    const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") onClose(); };
-    document.addEventListener("keydown", onKey);
-    return () => document.removeEventListener("keydown", onKey);
-  }, [summary, onClose]);
-
-  if (!summary) return null;
-  return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center px-4 bg-background/70 backdrop-blur-sm"
-         role="dialog" aria-modal="true" aria-labelledby="offline-title" onClick={onClose}>
-      <Card className="relative w-full max-w-sm p-5 text-center space-y-3 border-primary/40"
-            onClick={(e) => e.stopPropagation()}>
-        <div className="text-5xl" aria-hidden>💤</div>
-        <h2 id="offline-title" className="font-display text-2xl text-primary tracking-wider">Postęp offline</h2>
-        <p className="text-sm text-muted-foreground">
-          Twoje kaczki walczyły dalej przez <strong className="text-foreground">{formatDuration(summary.seconds)}</strong>.
-        </p>
-        <div className="grid grid-cols-2 gap-2 text-sm">
-          <Stat label="Mobów" value={summary.kills} />
-          <Stat label="Bossów" value={summary.bossKills} accent="text-destructive" />
-          <Stat label="Złoto" value={`+${summary.gold} 🪙`} accent="text-gold" />
-          <Stat label="XP" value={`+${summary.xp}`} accent="text-primary" />
-        </div>
-        <Button className="w-full font-display tracking-wider" onClick={onClose} autoFocus>
-          ✦ Odbieram!
-        </Button>
-      </Card>
-    </div>
-  );
-}
-
-function formatDuration(seconds: number): string {
-  const s = Math.max(0, Math.floor(seconds));
-  const h = Math.floor(s / 3600);
-  const m = Math.floor((s % 3600) / 60);
-  const r = s % 60;
-  if (h > 0) return `${h}h ${m}m`;
-  if (m > 0) return `${m}m ${r}s`;
-  return `${r}s`;
 }

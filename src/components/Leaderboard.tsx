@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useState } from "react";
+import { Link } from "@tanstack/react-router";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import {
   fetchLeaderboard,
-  fetchGlobalRoundsRank,
   submitScore,
   getNick,
   setNick as persistNick,
@@ -23,7 +23,7 @@ import {
 } from "@/game/leaderboard";
 import type { GameState } from "@/game/useGameState";
 import { supabase } from "@/integrations/supabase/client";
-import { lovable } from "@/integrations/lovable";
+import { signInWithGoogle } from "@/integrations/supabase/googleAuth";
 import { AVATARS, fetchMyProfile, updateMyProfile, type Profile } from "@/game/profile";
 
 interface Props {
@@ -34,12 +34,12 @@ interface Props {
 }
 
 const MEDALS = ["🥇", "🥈", "🥉"];
-const CATEGORIES: RankCategory[] = ["level", "dps", "prestige", "rounds"];
+const CATEGORIES: RankCategory[] = ["level", "dps", "prestige"];
 
 /** Globalna tabela wyników — najwyższy poziom i DPS, z filtrem tygodniowym. */
 export function Leaderboard({ state, clickDmg, dps, onReward }: Props) {
   const [category, setCategory] = useState<RankCategory>("level");
-  const [lastWeek, setLastWeek] = useState<Record<RankCategory, number>>({ level: 0, dps: 0, prestige: 0, rounds: 0 });
+  const [lastWeek, setLastWeek] = useState<Record<RankCategory, number>>({ level: 0, dps: 0, prestige: 0 });
   const [claimed, setClaimed] = useState<string[]>([]);
   const [range, setRange] = useState<RangeFilter>("week");
   const [rows, setRows] = useState<LeaderRow[]>([]);
@@ -152,13 +152,6 @@ export function Leaderboard({ state, clickDmg, dps, onReward }: Props) {
   }
 
   const myRank = rows.findIndex(isMe);
-  const [globalRank, setGlobalRank] = useState<{ rank: number; total: number; roundsWon: number } | null>(null);
-  useEffect(() => {
-    if (!profile?.user_id || category !== "rounds") { setGlobalRank(null); return; }
-    let alive = true;
-    fetchGlobalRoundsRank(profile.user_id).then((r) => alive && setGlobalRank(r)).catch(() => alive && setGlobalRank(null));
-    return () => { alive = false; };
-  }, [profile?.user_id, category, rows]);
 
   return (
     <Card className="p-3 space-y-3">
@@ -186,13 +179,19 @@ export function Leaderboard({ state, clickDmg, dps, onReward }: Props) {
         </div>
       </div>
 
-      <div className="flex gap-1" role="group" aria-label="Kategoria rankingu">
+      <div className="grid grid-cols-3 gap-1" role="group" aria-label="Kategoria rankingu">
         {CATEGORIES.map((c) => (
-          <Button key={c} size="sm" className="text-xs flex-1 px-1" variant={category === c ? "default" : "outline"} aria-pressed={category === c} onClick={() => setCategory(c)}>
+          <Button key={c} size="sm" className="min-h-[44px] text-xs sm:min-h-0" variant={category === c ? "default" : "outline"} aria-pressed={category === c} onClick={() => setCategory(c)}>
             {CATEGORY_LABEL[c]}
           </Button>
         ))}
       </div>
+      <p className="text-xs text-muted-foreground">
+        Wyniki zgłasza gra w przeglądarce. Konto Google przypisuje zgłoszenia do gracza.
+      </p>
+      <Button asChild variant="outline" className="min-h-[44px]">
+        <Link to="/ranked">Arena rankingowa · 1000 pkt</Link>
+      </Button>
 
       <section className="rounded-md border border-border/60 p-2 space-y-2" aria-label="Nagrody za miejsce">
         <h4 className="font-display text-base">🏆 Wygrane za zeszły tydzień</h4>
@@ -270,19 +269,19 @@ export function Leaderboard({ state, clickDmg, dps, onReward }: Props) {
             size="sm"
             className="w-full text-xs"
             onClick={async () => {
-              const res = await lovable.auth.signInWithOAuth("google", { redirect_uri: window.location.origin });
+              const res = await signInWithGoogle();
               if (res.error) toast.error("Nie udało się zalogować", { description: res.error.message });
             }}
           >
-            Zaloguj się przez Google — własny nick, awatar i zweryfikowane wyniki
+            Zaloguj się przez Google
           </Button>
+          <p className="text-xs text-muted-foreground">Miejsce w tabeli jest dostępne dla graczy z kontem.</p>
         </>
       )}
       <p className="text-[11px] text-muted-foreground">
         Zgłaszasz: poziom <strong className="text-gold">{state.level}</strong>, DPS{" "}
         <strong className="text-gold tabular-nums">{Math.round(dps)}</strong>, klik{" "}
-        <strong className="tabular-nums">{Math.round(clickDmg)}</strong>, wygrane rundy{" "}
-        <strong className="text-gold tabular-nums">{state.totals.roundsWon}</strong>
+        <strong className="tabular-nums">{Math.round(clickDmg)}</strong>
         {state.prestige.points > 0 && <> , prestiż <strong className="tabular-nums">{state.prestige.points}</strong></>}
       </p>
 
@@ -313,7 +312,6 @@ export function Leaderboard({ state, clickDmg, dps, onReward }: Props) {
                 <th scope="col" className="text-right px-2 py-1.5">Lvl</th>
                 <th scope="col" className="text-right px-2 py-1.5">DPS</th>
                 <th scope="col" className="text-right px-2 py-1.5">Prestiż</th>
-                <th scope="col" className="text-right px-2 py-1.5" title="Wygrane rundy">🏆</th>
               </tr>
             </thead>
             <tbody>
@@ -333,7 +331,6 @@ export function Leaderboard({ state, clickDmg, dps, onReward }: Props) {
                   <td className="px-2 py-1.5 text-right tabular-nums">{r.level}</td>
                   <td className="px-2 py-1.5 text-right tabular-nums">{r.dps}</td>
                   <td className="px-2 py-1.5 text-right tabular-nums">{r.prestige}</td>
-                  <td className="px-2 py-1.5 text-right tabular-nums">{r.rounds_won}</td>
                 </tr>
               ))}
             </tbody>
@@ -341,17 +338,6 @@ export function Leaderboard({ state, clickDmg, dps, onReward }: Props) {
         </div>
       )}
 
-      {category === "rounds" && (
-        <div className="rounded-md border border-primary/40 bg-primary/10 p-2 text-sm" role="status">
-          {!profile ? (
-            <>🔐 Ranking wygranych rund jest tylko dla graczy z kontem Google. Zaloguj się i zgłoś wynik, żeby dostać globalne miejsce.</>
-          ) : globalRank ? (
-            <>🌍 Globalne miejsce: <strong className="text-gold font-display text-base">#{globalRank.rank}</strong> z {globalRank.total} graczy · {globalRank.roundsWon} 🏆 wygranych rund</>
-          ) : (
-            <>🌍 Zgłoś wynik, żeby zająć globalne miejsce w rankingu wygranych rund.</>
-          )}
-        </div>
-      )}
 
       {!loading && !error && myRank >= 0 && (
         <p className="text-xs text-muted-foreground">

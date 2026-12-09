@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
+import { goldenWaveWindow, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
 import type { GameState } from "@/game/useGameState";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -76,20 +76,38 @@ function SkillTooltipBody({
 }
 
 export function SkillBar({ state, onCast }: Props) {
+  const opening = goldenWaveWindow(state);
   const [now, setNow] = useState(() => Date.now());
   const [openId, setOpenId] = useState<SkillId | null>(null);
   const pressTimer = useRef<number | null>(null);
+  const latestDeadline = SKILL_DEFS.reduce((latest, def) => {
+    if (state.level < def.unlockLevel) return latest;
+    const { activeUntil, cdUntil } = state.skills[def.id];
+    return Math.max(latest, activeUntil || 0, cdUntil || 0);
+  }, 0);
 
   useEffect(() => {
-    let raf = 0;
-    let last = 0;
-    const loop = (t: number) => {
-      if (t - last > 100) { setNow(Date.now()); last = t; }
-      raf = requestAnimationFrame(loop);
+    if (latestDeadline <= 0) return;
+
+    let timer: number | undefined;
+    const refresh = () => {
+      window.clearTimeout(timer);
+      if (document.visibilityState !== "visible") return;
+
+      const currentTime = Date.now();
+      setNow(currentTime);
+      if (currentTime < latestDeadline) {
+        timer = window.setTimeout(refresh, Math.min(100, latestDeadline - currentTime));
+      }
     };
-    raf = requestAnimationFrame(loop);
-    return () => cancelAnimationFrame(raf);
-  }, []);
+
+    refresh();
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearTimeout(timer);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [latestDeadline]);
 
   // Zamykanie tooltipa dotykowego po tapnięciu poza paskiem / Esc / scrollu
   useEffect(() => {
@@ -116,6 +134,12 @@ export function SkillBar({ state, onCast }: Props) {
 
   return (
     <TooltipProvider delayDuration={150}>
+      {opening && (
+        <p className="boss-weakness" data-active={opening.active} role="status">
+          <strong>{opening.active ? "Boss odsłonięty" : "Słaby punkt bossa"}</strong>
+          <span>Złota Fala zadaje 16× obrażenia kliku {opening.condition}.</span>
+        </p>
+      )}
       <div className="skill-bar grid grid-cols-3 gap-2 mb-2" role="toolbar" aria-label="Umiejętności">
         {SKILL_DEFS.map((def) => {
           const rt = state.skills[def.id];

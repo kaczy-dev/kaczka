@@ -1,5 +1,6 @@
-import { streamResponse, GatewayError } from "@lovable.dev/ai-gateway";
+import { streamText } from "ai";
 import { z } from "zod";
+import { getOpenAIModel } from "./openai.server";
 
 export const CoachInput = z.object({
   style: z.string().trim().max(600),
@@ -43,33 +44,16 @@ export async function handleCoach(request: Request): Promise<Response> {
     return Response.json({ error: "Nie udało się odczytać danych postaci." }, { status: 400 });
   }
 
-  try {
-    const result = await streamResponse({
-      model: "openai/gpt-6-astra",
-      instructions: INSTRUCTIONS,
-      input: [{ role: "user", content: `Styl: ${input.style || "Dobierz na podstawie postaci"}\nPostać: ${JSON.stringify(input.stats)}` }],
-      reasoning: { effort: "low", summary: "auto" },
-      include: ["reasoning.encrypted_content"],
-    }, { signal: request.signal });
-    const encoder = new TextEncoder();
-    return new Response(new ReadableStream<Uint8Array>({
-      async start(controller) {
-        try {
-          for await (const event of result) {
-            if (event.type === "response.output_text.delta") controller.enqueue(encoder.encode(event.delta));
-            if (event.type === "response.refusal.delta") controller.enqueue(encoder.encode(event.delta));
-            if (event.type === "response.incomplete") throw new Error("Incomplete advice");
-          }
-          controller.close();
-        } catch (error) {
-          if (error instanceof GatewayError) console.error("Coach stream", error.code, error.ids);
-          controller.error(new Error("Porada została przerwana."));
-        }
-      },
-    }), { headers: { "Content-Type": "text/plain; charset=utf-8", "Cache-Control": "no-store" } });
-  } catch (error) {
-    if (error instanceof GatewayError) console.error("Coach", error.code, error.ids);
-    const status = error instanceof GatewayError ? error.httpStatus ?? 503 : 503;
-    return Response.json({ error: status === 402 ? "Brak środków na poradę AI." : "Trener jest chwilowo niedostępny. Spróbuj ponownie później." }, { status });
+  const model = getOpenAIModel();
+  if (!model) {
+    return Response.json({ error: "Trener jest chwilowo niedostępny." }, { status: 503 });
   }
+
+  return streamText({
+    model,
+    instructions: INSTRUCTIONS,
+    prompt: `Styl: ${input.style || "Dobierz na podstawie postaci"}\nPostać: ${JSON.stringify(input.stats)}`,
+    abortSignal: request.signal,
+    providerOptions: { openai: { store: false } },
+  }).toTextStreamResponse({ headers: { "Cache-Control": "no-store" } });
 }

@@ -1,0 +1,83 @@
+.combat-target-pose { display: inline-block; }
+.battle-target-stage .combat-target-art { filter: drop-shadow(0 4px 8px #000b); }
+
+.combat-target-art [data-boss-event] {
+  position: absolute;
+  pointer-events: none;
+}
+
+.combat-target-art [data-boss-event="hit"] {
+  inset: -14% -25%;
+  animation: boss-hit-accent .28s ease-out both;
+}
+
+[data-boss-effect="lantern"][data-boss-event="hit"] {
+  background: radial-gradient(ellipse at 63% 55%, #ffc874a3 4%, #ef973537 34%, transparent 64%);
+}
+[data-boss-effect="ripple"][data-boss-event="hit"] {
+  inset: auto -30% 0;
+  height: 28%;
+  border: 2px solid #aff6c9;
+  border-radius: 50%;
+}
+[data-boss-effect="arrow"][data-boss-event="hit"] {
+  background: linear-gradient(154deg, transparent 44%, #ffb98723 47%, #ffd1a7b3 50%, transparent 54%);
+}
+[data-boss-effect="emerald"][data-boss-event="hit"] {
+  background: radial-gradient(ellipse at 38% 58%, #b8ffdf9c, #2ee7ac3b 42%, transparent 66%);
+}
+[data-boss-effect="crown"][data-boss-event="hit"] {
+  background: radial-gradient(ellipse at 50% 25%, #fff1aab8, #df963b38 36%, transparent 65%);
+}
+
+[data-boss-hit="lantern"] { animation: boss-lantern-hit .27s ease-out; }
+[data-boss-hit="ripple"] { animation: boss-ripple-hit .28s ease-out; }
+[data-boss-hit="arrow"] { animation: boss-arrow-hit .24s ease-out; }
+[data-boss-hit="emerald"] { animation: boss-emerald-hit .27s ease-out; }
+[data-boss-hit="crown"] { animation: boss-lantern-hit .27s ease-out reverse; }
+
+.combat-target-art [data-boss-event="defeat"] {
+  bottom: 0;
+  left: 50%;
+  z-index: 1;
+  display: grid;
+  justify-items: center;
+  font-size: clamp(4.5rem, 11vw, 7rem);
+  transform-origin: 50% 95%;
+}
+[data-boss-effect="lantern"][data-boss-event="defeat"] { animation: boss-lantern-defeat .61s ease-in both; }
+[data-boss-effect="ripple"][data-boss-event="defeat"] { animation: boss-ripple-defeat .61s ease-in both; }
+[data-boss-effect="arrow"][data-boss-event="defeat"] { animation: boss-arrow-defeat .61s ease-in both; }
+[data-boss-effect="emerald"][data-boss-event="defeat"] { animation: boss-ripple-defeat .61s ease-in both; }
+[data-boss-effect="crown"][data-boss-event="defeat"] { animation: boss-lantern-defeat .61s ease-in both; }
+
+@keyframes boss-hit-accent {
+  from { opacity: .8; transform: scale(.8); }
+  to { opacity: 0; transform: scale(1.38); }
+}
+@keyframes boss-lantern-hit { 38% { transform: rotate(-8deg) translateX(-6%); } }
+@keyframes boss-ripple-hit { 35% { transform: translateY(6%) scaleY(.93); } }
+@keyframes boss-arrow-hit { 30% { transform: translateX(14%) rotate(5deg); } }
+@keyframes boss-emerald-hit { 38% { transform: translateX(-8%) rotate(-5deg) scale(.96); } }
+
+@keyframes boss-lantern-defeat {
+  from { opacity: 1; transform: translateX(-50%); }
+  to { opacity: 0; transform: translate(-82%, 22%) rotate(-24deg); }
+}
+@keyframes boss-ripple-defeat {
+  from { opacity: 1; transform: translateX(-50%); }
+  to { opacity: 0; transform: translate(-50%, 32%) scale(.64, .5); }
+}
+@keyframes boss-arrow-defeat {
+  from { opacity: 1; transform: translateX(-50%); }
+  to { opacity: 0; transform: translate(20%, -16%) rotate(16deg) scale(.8); }
+}
+
+.reduce-motion .combat-target-art [data-boss-hit],
+.reduce-motion .combat-target-art .animate-pop { animation: none; }
+.reduce-motion .combat-target-art [data-boss-event] { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .combat-target-art [data-boss-hit], .combat-target-art .animate-pop { animation: none; }
+  .combat-target-art [data-boss-event] { display: none; }
+}

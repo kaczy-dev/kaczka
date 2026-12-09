@@ -423,7 +423,13 @@
   from { opacity: 0; }
   to { opacity: 1; }
 }
-.drop-overlay { animation: drop-overlay-in 0.25s ease-out; }
+.drop-overlay {
+  --drop-inset-top: max(12px, env(safe-area-inset-top, 0px));
+  --drop-inset-bottom: max(12px, env(safe-area-inset-bottom, 0px));
+  padding: var(--drop-inset-top) max(12px, env(safe-area-inset-right, 0px))
+    var(--drop-inset-bottom) max(12px, env(safe-area-inset-left, 0px));
+  animation: drop-overlay-in 0.25s ease-out;
+}
 
 .drop-bg-rare { background: radial-gradient(circle at center, oklch(0.70 0.15 230 / 0.18) 0%, transparent 60%); }
 .drop-bg-epic { background: radial-gradient(circle at center, oklch(0.65 0.20 305 / 0.22) 0%, transparent 60%); }
@@ -435,8 +441,12 @@
   100% { transform: scale(1) rotate(0deg); }
 }
 .drop-card {
+  max-height: calc(100dvh - var(--drop-inset-top) - var(--drop-inset-bottom));
   animation: drop-card-in 0.5s cubic-bezier(0.34, 1.56, 0.64, 1);
   background: linear-gradient(160deg, oklch(0.30 0.05 62), oklch(0.24 0.05 62));
+}
+@media (max-height: 430px) {
+  .drop-item-icon { display: none; }
 }
 .drop-card-common { border-color: oklch(0.45 0.04 62); }
 .drop-card-rare {
@@ -1199,6 +1209,21 @@ html.reduce-motion .swamp-fog { animation: none; }
 /* High-contrast: hide ambient entirely for clarity */
 html.high-contrast .ambient-layer { display: none; }
 
+html[data-page-hidden],
+body:has([role="dialog"][aria-modal="true"], [role="dialog"][data-state="open"]) {
+  --ambient-animation-state: paused;
+}
+
+html :is(.swamp-fog, .firefly, .arena-diorama-bg, .arena-water, .arena-light,
+  .gang-leader-art:not(.is-attacking), .gang-layer, .gang-neon i, .szczecin-scene > span:not(.boss-scene-entry)),
+html .btn-attack::after {
+  animation-play-state: var(--ambient-animation-state, running);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html :is(.swamp-fog, .firefly) { animation: none; }
+}
+
 /* --- Glass sticky header --- */
 .glass-header {
   position: sticky; top: 0;
@@ -1749,15 +1774,15 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   .glass-header { border-bottom-color: color-mix(in oklab, var(--primary) 28%, transparent); }
   .gang-avatar { width: 36px; height: 36px; flex-basis: 36px; font-size: 20px; }
   .brand-mark { line-height: 0.95; }
-  .arena-diorama { min-height: 470px; padding: 8px !important; }
+  .arena-diorama { min-height: 0; padding: 8px !important; }
   .arena-command-bar { align-items: center; padding: 7px 8px; gap: 6px; }
   .arena-kicker { display: none; }
   .combat-readout > span { min-width: 40px; padding: 3px 5px; }
   .combat-readout small { font-size: 7px; }
   .combat-readout b { font-size: 11px; }
   .encounter-track { margin-inline: 5px; }
-  .arena-stage { min-height: 238px; padding-block: 16px 12px !important; }
-  .mob-target { min-width: 112px; min-height: 112px; font-size: 5.5rem !important; }
+  .arena-stage { min-height: 0; padding-block: 10px 12px !important; }
+  .mob-target { min-width: 96px; min-height: 96px; font-size: 4.5rem !important; }
   .gang-leader-art { left: -62px; bottom: -12px; width: 190px; height: 190px; opacity: 0.78; }
 
   /* Tabs: smaller text but still 44px tappable */
@@ -1821,6 +1846,7 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   align-items: center;
   justify-content: space-around;
   padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
+  block-size: calc(58px + env(safe-area-inset-bottom, 0px));
   background: linear-gradient(180deg,
     oklch(0.24 0.05 62 / 0.85) 0%,
     oklch(0.18 0.035 62 / 0.95) 100%);
@@ -1834,6 +1860,9 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
 
 .mobile-nav-btn {
   flex: 1;
+  min-height: 44px;
+  min-width: 0;
+  touch-action: manipulation;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1951,6 +1980,8 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
 
 .mobile-quick-btn {
   flex: 1;
+  min-height: 44px;
+  touch-action: manipulation;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -1998,6 +2029,49 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   text-overflow: ellipsis;
   max-width: 100%;
 }
+
+@media (width < 640px) {
+  .mobile-game-shell {
+    /* A perspective ancestor confines position: fixed to the game's content. */
+    perspective: none;
+    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .mobile-game-shell,
+  .mobile-battle-shell {
+    padding-top: max(0.75rem, env(safe-area-inset-top, 0px));
+  }
+
+  .mobile-battle-shell {
+    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+  }
+
+  .inventory-item-actions > button {
+    min-width: 44px;
+    min-height: 44px;
+  }
+}
+
+@media (width >= 640px) {
+  .mobile-bottom-nav,
+  .mobile-quick-actions { display: none; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .mobile-nav-indicator,
+  .mobile-nav-btn,
+  .mobile-quick-btn,
+  .game-panel-swipe {
+    transition: none !important;
+  }
+  .mobile-nav-dot { animation: none; }
+}
+
+.reduce-motion .mobile-nav-indicator,
+.reduce-motion .mobile-nav-btn,
+.reduce-motion .mobile-quick-btn,
+.reduce-motion .game-panel-swipe { transition: none !important; }
+.reduce-motion .mobile-nav-dot { animation: none; }
 
 /* ============================================================
    INVENTORY TOOLBAR (filtry / sortowanie / akcje masowe)
@@ -2056,7 +2130,7 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
 /* Item comparison badges in inventory */
 .stat-cmp-better { color: hsl(140 70% 55%); }
 .stat-cmp-worse  { color: hsl(0 75% 65%); }
-.stat-cmp-same   { color: hsl(var(--muted-foreground)); }
+.stat-cmp-same   { color: var(--muted-foreground); }
 
 .stat-rec {
   display: inline-flex;

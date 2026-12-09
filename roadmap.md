@@ -1,5 +1,130 @@
 # Roadmap
 
+## TODO
+
+- [ ] **Usunąć Lovable.** Kod wykonawczy i zależności zostały zastąpione. Przejrzeć pozostałe pliki i odwołania, a potem usunąć zbędne metadane po sprawdzeniu ich roli.
+- [ ] **Ukryć pliki środowiskowe.** Wyłączyć prawdziwe pliki `.env` ze śledzenia, zostawić lokalną konfigurację na dysku i trzymać sekrety w ustawieniach hostingu. Dodać wzór konfiguracji z pustymi wartościami i zweryfikować zawartość publikowanych plików.
+- [ ] **Przeprowadzić audyt bezpieczeństwa.** Sprawdzić zależności, obsługę sekretów, uprawnienia do zapisów i rankingu oraz zabezpieczenia tras serwerowych. Zapisać wyniki według priorytetu i potwierdzić poprawki testami.
+- [ ] **Ulepszyć UI i UX.** Sprawdzić pierwszą sesję na telefonach i dopracować miejsca, w których gracz gubi cel albo musi wykonać zbędny krok.
+- [ ] **Ulepszyć mechanikę i silnik gry.** Rozwijać różnice między bossami i porównywać wyniki walki na żywo z symulacją offline po każdej zmianie zasad.
+- [ ] **Rozbudować grywalizację.** Dodać cele lokalne powiązane ze szczecińskimi strefami, kolekcje i nagrody zachęcające do powrotu.
+- [ ] **Dopracować efekt dopaminy.** Wyraźnie zapowiadać najbliższą nagrodę i dawać krótką, satysfakcjonującą reakcję po wygranej rundzie, zdobyciu łupu lub ukończeniu kolekcji. Sprawdzić tempo i czytelność także przy wyciszonym dźwięku i ograniczonym ruchu.
+
+## Szczecińskie areny i rozwój oprawy
+
+### Wydanie lokalne z 8 grudnia 2026
+
+W selektorze stref są trzy dodatkowe trasy. Dworzec Niebuszewo i pętla przy Orzeszkowej są dostępne od początku, Łasztownia od poziomu 5, a Zamek Książąt Pomorskich od poziomu 12. Wszystkie sześć szczecińskich lokacji ma realistyczną wizualizację, pełny kadr do powiększenia i opis miejsca. Grafiki powstały na potrzeby gry.
+
+Atlas przy selektorze pokazuje miniatury szczecińskich lokacji, aktualną strefę oraz wymagane poziomy. Wybranie dostępnej karty uruchamia walkę w tej strefie.
+
+Późne strefy mają własne panoramy. Od poziomu 22 dostępne jest Jezioro Szmaragdowe z odbiciami na wodzie, a od poziomu 35 ruiny Wieży Quistorpa ze światłem między drzewami. Starsze zapisy otwierają te same strefy pod nowymi nazwami. [Jezioro Szmaragdowe](https://visitszczecin.eu/pl/inne/65-jezioro-szmaragdowe) · [Wieża Quistorpa](https://visitszczecin.eu/pl/kultura/1229-wieza-quistorpa)
+
+Rycerz Czarnodzioby i Król Kaczor mają własne portrety oraz efekty trafienia i porażki. W pulach łupu pojawiły się Pancerz Czarnodziobego, Szmaragd z Puszczy Bukowej, Korona z Wzgórza Arkony i Berło Króla Kaczora.
+
+- **Niebuszewo.** Zawiadowca Piórko, Gołąb z pętli, czapka zawiadowcy i bilet z Orzeszkowej nawiązują do stacji i pętli tramwajowej. Na Łuczniczej można zdobyć brelok z pasztecikiem. [Fotografia dworca](https://polska-org.pl/10180989,foto.html) · [Pętla przy Orzeszkowej](https://www.mkm.szczecin.pl/encyklopedia/dworzecniebuszewo)
+- **Łasztownia.** Pod trzema portowymi żurawiami Mechaniczny Dźwigozaur jest podatny na Złotą Falę od 75% HP wzwyż. Wśród łupów są hak i zawieszka z puszki paprykarza. [Łasztownia i Dźwigozaury](https://visitszczecin.eu/pl/rekreacja/372-lasztownia-i-dzwigozaury) · [Smaki Szczecina](https://visitszczecin.eu/sites/default/files/2025-06/Odkryj%20Szczecin_2025.pdf)
+- **Zamek.** Na Dużym Dziedzińcu gracz spotyka Gryfa z Wieży Zegarowej. Złota Fala zadaje mu podwójne obrażenia przy 35% HP lub mniej. Oba progi uwzględniają aktualne maksymalne HP, również u pozłacanych bossów. [Zamek Książąt Pomorskich](https://zamek.szczecin.pl/o-zamku/)
+- **Silnik.** Równoległe trasy tego samego poziomu mają wspólną skalę siły sprzętu. Symulacja offline grupuje sekundy do śmierci celu albo wygaśnięcia Wiru. Po zabiciu przeciwnika uwzględnia nowo założony sprzęt. Na Arenie kombinacja co pięć trafień dodaje obrażenia jednego bazowego uderzenia, maksymalnie trzech. Jeden atak liczy się jako jedno kliknięcie.
+
+### Wcześniejszy plan i dalsze etapy
+
+Gracz zaczyna nad Odrą, odkrywa park nad Rusałką i przenosi walkę na Niebuszewo. Na Łuczniczej obok tabliczki „Łucznicza 43” siedzi fikcyjna postać z kuflem piwa. Kolejne etapy rozwijają tę trasę od pierwszej walki po tygodniowe wyprawy.
+
+| Etap | Co zobaczy gracz | Jak sprawdzić efekt |
+| --- | --- | --- |
+| 1. Trzy miejsca w grze · wdrożone lokalnie | Wały Chrobrego od poziomu 1, Park Kasprowicza od poziomu 5 i ul. Łucznicza od poziomu 12. Każde miejsce ma własną ilustrację na ekranie głównym i Arenie. | Sprawdzić dostępność stref na kolejnych poziomach, powrót ze starszego zapisu i zgodność scenerii na obu ekranach. |
+| 2. Czytelność walki na telefonie · poprawiony układ | Na wąskim i niskim ekranie karta mapy ma kompaktową miniaturę, którą można powiększyć. Przycisk ataku jest tuż pod HP, a liczby obrażeń są widoczne na tle przeciwnika. | Na fizycznym iPhonie i Androidzie zmierzyć zimny start oraz czas od dotknięcia do trafienia na tym samym urządzeniu. |
+| 3. Bossowie szczecińskich aren · wdrożone lokalnie | Strażnik Nabrzeża, Opiekun Rusałki i Łucznik z Niebuszewa mają własne portrety, reakcje na trafienie i animacje porażki. Okno łupu otwiera się z krótką pauzą po walce. Przy ograniczonym ruchu łup otwiera się od razu. | Sprawdzić portrety i efekty na obu ekranach walki oraz zgodność nagród online i offline. |
+| 4. Powroty na miejski szlak · wdrożone lokalnie | Za 1., 3. i 8. wygraną rundę gracz zdobywa pocztówki Dworca Niebuszewo, Łuczniczej i Wałów Chrobrego. Zaliczają się rundy z dowolnej strefy, także offline. Zdobyte pocztówki można przeglądać na całym ekranie przyciskami lub strzałkami klawiatury. | Zapis, zmiana tygodnia i odrodzenie zachowują album. Każdy próg wypłaca złoto raz w danym tygodniu. Zamknięcie podglądu przywraca fokus miniaturze, z której został otwarty. |
+
+Ilustracje nawiązują do prawdziwych miejsc. Pierwowzorami są tarasy nad Odrą, mostek w Parku Kasprowicza oraz zabudowa mieszkaniowa Niebuszewa. [Wały Chrobrego](https://visitszczecin.eu/pl/kultura/80-waly-chrobrego) · [Mostek nad Rusałką](https://visitszczecin.eu/pl/inne/73-mostek-nad-rusalka) · [Okolice ul. Łuczniczej w zbiorach Książnicy Pomorskiej](https://zbc.ksiaznica.szczecin.pl/publication/55229)
+
+## Plan kolejnych wydań Kaczygangu — 7 grudnia 2026
+
+Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartości zdobytego sprzętu i danie mu konkretnego celu na następną sesję. Gra ma już dzienne misje, tygodniową wyprawę z nagrodami po 1., 3. i 8. rundzie oraz podsumowanie offline. Kolejne wydania powinny wykorzystać te mechaniki i sprawdzić, gdzie gracze przerywają zabawę.
+
+### Punkt wznowienia
+
+- Pomiar czasu działa na ekranie głównym i Arenie. Ostatnia weryfikacja obejmowała 54 testy i kontrolę typów.
+- Trzy pary prób w Edge przy szerokości 390 px zaczynały od świeżego zapisu. Bez zakładania sprzętu i używania Furii skrypt wykonał 267, 282 i 292 ataki. Gdy zakładał wskazany sprzęt i używał dostępnej Furii, wykonał 132, 132 i 58 ataków. Skrypt wykonywał jedną akcję na 250 ms symulowanego czasu i odkładał łup z okna do plecaka. Tempo gry z udziałem nowych graczy nadal wymaga obserwacji.
+- Okno łupu porównuje obrażenia kliknięcia lub auto-DPS przed i po założeniu. Podsumowanie offline wskazuje jeden kolejny cel. Oba zachowania sprawdzono w Edge.
+
+### 1. Ustalić punkt odniesienia
+
+- [x] Objąć pomiarem aktywnej sesji ekran główny i Arenę. Test w Edge potwierdził ciągły pomiar po zmianie trasy, pominięcie czasu w tle i wznowienie pomiaru po powrocie.
+- [ ] W próbie z nowymi graczami śledzić pierwszą walkę, pierwszego bossa, założenie lub ulepszenie przedmiotu i odkrycie następnej nagrody. Zapisać czas oraz miejsce przerwania gry.
+- **Odbiór.** Przejście na Arenę nie gubi ani nie dubluje aktywnych minut. Dla każdej badanej sesji da się wskazać ostatni osiągnięty krok. Obecne zdarzenia są lokalne. Pomiar powrotów całej populacji w 1. i 7. dniu wymaga osobnej decyzji o zbieraniu danych.
+
+### 2. Dopracować drogę od pierwszego bossa do kolejnej sesji
+
+- [ ] Na podstawie obserwacji z etapu 1 poprawić najczęstsze miejsce rezygnacji. Jeśli problem występuje przed bossem, sprawdzić tempo rundy.
+- [x] Pokazać w oknie łupu wpływ przedmiotu na obrażenia lub DPS i umożliwić jego założenie jednym ruchem.
+- [x] Pokazać w łupie i plecaku zmianę łącznych obrażeń lub automatycznego DPS. Po założeniu przedmiotu wyświetlić potwierdzenie i przenieść fokus z powrotem do przycisku ataku.
+- [x] Po powrocie z trybu offline wskazać jeden osiągalny cel wynikający z zapisu. Najpierw pokazać gotową nagrodę dzienną, następnie najbliższy próg wyprawy lub kolejnego bossa.
+- [x] Gdy nagroda dzienna jest gotowa, pokazać w podsumowaniu offline przycisk otwierający zakładkę Misje z obu ekranów walki.
+- [x] Połączyć podsumowanie tygodniowej wyprawy na Arenie z albumem i kolejnym progiem nagrody w zakładce Misje. Dodać powrót z Misji do przycisku ataku.
+- [x] Pokazać przed pierwszym bossem krótką wskazówkę o użyciu Furii Dzioba lub przycisk założenia przedmiotu, który poprawia statystyki. Oba ekrany walki przeszły próbę w Edge przy szerokości 320 px.
+- **Odbiór.** Nowy gracz potrafi samodzielnie pokonać bossa, ocenić łup i wskazać następny cel. Ponowne otwarcie podsumowania nie wypłaca nagrody drugi raz. Porównać przebieg pierwszej sesji z próbą bazową.
+
+### 3. Sprawdzić mobilną rozgrywkę na urządzeniach
+
+- [x] Sprawdzić powiększony tekst i obrót w emulacji Edge. Profile iPhone 13 i Pixel 7 przeszły od walki z bossem przez założenie i ulepszenie przedmiotu do kolejnego ataku. Przy wysokości 320 px okno łupu miało 296 px wysokości i mieściło się na ekranie.
+- [x] Dodać dwukolumnową Arenę w poziomie. Przy 780 × 320 px w Edge przeciwnik, HP, Atakuj i umiejętności mieszczą się bez przewijania także podczas walki z Gryfem. Sprawdzono okno łupu, założenie przedmiotu, kolejny atak i obrót do pionu.
+- [x] Zmniejszyć rozmiar portretów na obu ekranach walki. Wersje WebP zachowują przezroczystość i mają rozdzielczość wystarczającą dla czterokrotnej gęstości pikseli przy obecnym rozmiarze w interfejsie. Łącznie pliki zmalały z 2,28 MB do 420 kB.
+- [x] Wyłączyć pracę paska umiejętności w spoczynku i po ukryciu karty. W sekundowej próbie Edge z czterokrotnym ograniczeniem CPU pasek w spoczynku planował 15 klatek przed zmianą i 0 po niej. Po pokazaniu karty odliczanie uwzględnia czas, który upłynął w tle.
+- [x] Dobrać mniejsze obrazy szczecińskich map do wąskiego ekranu. Miniatura i tło na ekranie 390 px o gęstości 3× mają 320 i 960 px, a powiększona panorama ma 1280 px. Para plików do widoku walki jest o 60–61% lżejsza we wszystkich sześciu lokacjach.
+- [x] Dodać mniejsze warianty portretu przywódcy i odroczyć pobieranie interfejsu rankingu do otwarcia zakładki. Portret przy 390 px i gęstości 3× waży 37 kB zamiast 329 kB.
+- [x] Ładować panel statystyk i ustawień po otwarciu zakładki Staty. Pliki JavaScript wskazane przez manifest startowy ekranu głównego zmalały z 960 do 888 kB, po gzip z 294 do 274 kB. W Edge sprawdzono pierwszy atak przed pobraniem panelu oraz zapis ustawienia po jego otwarciu.
+- [x] Wstrzymać animacje tła przy otwartym oknie i w ukrytej karcie przeglądarki. W Edge sprawdzono wstrzymanie i wznowienie tła pod panoramą, atlasem oraz oknem łupu.
+- [ ] Przejść ścieżkę walka → boss → łup → ulepszenie → powrót do walki w Safari na iPhonie i w Chrome na Androidzie. Uwzględnić powiększony tekst, obrót telefonu oraz wznowienie po zablokowaniu ekranu.
+- [ ] Zmierzyć zimny start i czas od dotknięcia do widocznego trafienia na słabszym urządzeniu. Wykresy i galeria już ładują się na żądanie. Kolejną optymalizację wybrać na podstawie pomiaru pobierania grafik i renderowania animacji.
+- **Odbiór.** Cała ścieżka działa bez zasłoniętych przycisków i poziomego przewijania. Wynik przed optymalizacją i po niej pochodzi z tego samego urządzenia i scenariusza.
+
+### 4. Domknąć konta, synchronizację i wydania
+
+- [ ] Po uzupełnieniu sekretu Google OAuth w Supabase wykonać próbę na dwóch urządzeniach. Zagrać offline, równolegle zdobyć postęp na drugim urządzeniu, połączyć pierwsze i zmienić konto podczas synchronizacji.
+- [ ] Sprawdzić na dwóch urządzeniach zachowanie całego zapisu, złota, ekwipunku i premii tygodniowej.
+- [x] Sprawdzić testem regresji powrót offline z niedzieli na poniedziałek. Runda trafia do nowego tygodnia, a ponowne wczytanie zachowuje saldo.
+- [x] Sprawdzić testem regresji zmianę konta podczas odczytu. Spóźniona odpowiedź poprzedniej sesji zostaje odrzucona, a zapis używa identyfikatora aktualnej sesji.
+- [x] Dodać workflow GitHub Actions do automatycznej instalacji z `bun.lockb`, kontroli typów, testów i buildu Cloudflare.
+- [ ] Potwierdzić pierwszy przebieg workflow w GitHub Actions po podłączeniu repozytorium. Błędy lintu dotyczące zachowania poprawiać oddzielnie od formatowania. Aktualizacje bibliotek wdrażać pojedynczo po przejściu kontroli.
+- **Odbiór.** Czysta kopia projektu buduje się powtarzalnie. Oba urządzenia wybierają oczekiwany zapis według reguł z `saveSync.ts`. Każde konto widzi swój postęp. Ten etap może ruszyć równolegle po udostępnieniu konfiguracji.
+
+### 5. Rozbudować zawartość i ustalić zasady rankingu
+
+- [x] Dodać pozłacanego bossa w co trzeciej rundzie. Wariant ma o 50% więcej HP i daje dwa razy więcej złota. Testy reducera potwierdziły pojawienie się bossa, zachowanie wariantu po odczytaniu zapisu i zgodność nagrody online i offline.
+- [x] Wprowadzić wspólny próg 1000 pkt. Obowiązuje w Arenie rankingowej, a wcześniejsze zwycięstwa pozostają w statystykach gry. Filtr tygodnia w Arenie liczy zwycięstwa od poniedziałku o 00:00 UTC.
+- [x] Sprawdzić migracje i ranking na lokalnej bazie PostgreSQL. Ponowienie ataku kończącego rundę nie dodaje zwycięstwa. Ręczne zgłoszenie sumy zwykłych rund nie trafia do tabeli Areny.
+- [x] Dodać osobną Arenę rankingową online z progiem 1000 pkt i stałymi obrażeniami. Serwer przechowuje stan walki i zapisuje po jednym zwycięstwie dla każdej rundy. Oficjalna tabela pokazuje tylko te zwycięstwa.
+- [ ] Zastosować migracje do `0004_verified_ranked_arena.sql` włącznie w Supabase przed publikacją klienta. Potwierdzić logowanie Google z przekierowaniem do Areny oraz wynik na dwóch urządzeniach. Polecenie `bun run db:migrate` korzysta z `DATABASE_URL` po stronie serwera.
+- **Odbiór potwierdzania.** Powtórzenie akcji i równoległa gra na dwóch urządzeniach dają najwyżej jedno zwycięstwo dla tej samej rundy. Po wznowieniu połączenia serwer odtwarza ostatni zapisany stan tej sesji. Zmiana licznika w zwykłym zapisie i ponowne przesłanie go do chmury nie zmieniają oficjalnego wyniku.
+- **Odbiór.** Gracz rozpoznaje cechę bossa i skutek zwycięstwa. Każdy porównywany wynik ma jawne zasady, a ponowienie zgłoszenia nie zwiększa wyniku.
+
+### Otwarte próby i wdrożenie
+
+1. Obserwacja pierwszej sesji nowych graczy. Po pierwszym bossie sprawdzić, czy gracz potrafi wskazać następny cel. Zapisać czas, miejsce przerwania i to, czy skorzystał z podpowiedzi.
+2. Próba na fizycznym iPhonie i Androidzie. Porównać zimny start i czas od dotknięcia do trafienia na tym samym telefonie. Sprawdzić obrót, powiększony tekst i wznowienie po zablokowaniu ekranu.
+3. Weryfikacja workflow w GitHub Actions. Lokalna gałąź `codex/kaczka-local` ma za podstawę `origin/main` z prywatnego repozytorium `kaczy-dev/kaczka`. Workflow jest w lokalnych zmianach i czeka na pierwsze uruchomienie po ich wysłaniu.
+4. Wdrożenie migracji Supabase i próba dwóch urządzeń. Ponowny odczyt gotowości zwrócił `400 missing OAuth secret` dla Google OAuth oraz `404 PGRST202` dla funkcji `ranked_arena_standings`. Środowisko lokalne nie udostępnia `DATABASE_URL`. Po uzupełnieniu konfiguracji sprawdzić zapis online i offline, zmianę konta, powrót do `/ranked` i potwierdzony wynik Areny.
+
+### Protokół próby pierwszej sesji i telefonu
+
+Automatyczna próba na świeżym zapisie doprowadziła do pierwszego zwycięstwa po 88 atakach i dwóch użyciach Furii. Skrypt założył pierwszy przedmiot po 15. ataku, przeznaczał 250 ms symulowanego czasu na krok i po walce odnalazł pocztówkę Dworca Niebuszewo w wyprawie. Przebieg nie dostarcza danych o rezygnacji nowych graczy.
+
+| Profil Edge | Zimny start do inicjalizacji zapisu | Dotyk do klatki po aktualizacji obrażeń |
+| --- | --- | --- |
+| iPhone 13 | 9,44 s | 146 ms |
+| Pixel 7 | 9,41 s | 112 ms |
+
+Mediany z trzech uruchomień lokalnego buildu produkcyjnego na każdy profil. Edge pracował z wyłączoną pamięcią podręczną, CPU ograniczonym czterokrotnie, opóźnieniem sieci 80 ms i pobieraniem 200 kB/s. Lokalny serwer przesyłał pliki bez kompresji HTTP. Pomiar reakcji obejmuje dwie klatki od dodania liczby obrażeń do DOM.
+
+- **Pierwsza sesja.** Zacząć w osobnym profilu przeglądarki z pustym zapisem. Poprosić o rozpoczęcie gry i pozwolić grać samodzielnie. Zanotować czas pierwszego ataku, pierwszego pokonanego bossa, założenia lub ulepszenia łupu oraz chwilę zakończenia sesji. Po walce zapytać „Co zrobiłbyś dalej?” i zapisać odpowiedź gracza.
+- **Zimny start.** Na każdym telefonie zanotować model, wersję przeglądarki i rodzaj połączenia. W osobnym profilu wykonać trzy niezależne wejścia bez zapisanych zasobów. Porównać medianę od rozpoczęcia ładowania do pierwszej widocznej reakcji na atak.
+- **Reakcja na dotyk.** Nagrać ekran z widocznym momentem dotknięcia lub sfilmować ekran wraz z palcem drugim urządzeniem. Policzyć klatki do pierwszej widocznej liczby obrażeń, podać klatkaż i medianę z co najmniej trzech trafień. Powtórzyć walkę, odbiór łupu i kolejny atak w pionie, po obrocie i po wybudzeniu telefonu.
+
+## Dotychczasowe prace i wcześniejsze ustalenia
+
 - [x] Dodać sekwencję animacji bohatera, efekt trafienia i śmierć przeciwnika.
 - [x] Urealnić i pokazać statystykę legendarnych dropów na 1000 walk.
 - [x] Rozbudować Staty o wykresy 2D i animowany postęp osiągnięć.

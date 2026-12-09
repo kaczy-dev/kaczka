@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { hasPublicSupabaseConfig, supabase } from "@/integrations/supabase/client";
 import { initialCloudSync, pushCloudSync, markSignedOut } from "@/game/cloudSync";
 
 const PUSH_EVERY_MS = 60_000;
@@ -10,10 +10,11 @@ const PUSH_EVERY_MS = 60_000;
  */
 export function CloudSync() {
   useEffect(() => {
+    if (!hasPublicSupabaseConfig()) return;
     let cancelled = false;
 
-    const safeInitial = () => {
-      if (!cancelled) void initialCloudSync();
+    const safeInitial = (userId?: string) => {
+      if (!cancelled) void initialCloudSync(userId);
     };
     const safePush = () => {
       if (!cancelled) void pushCloudSync();
@@ -21,8 +22,10 @@ export function CloudSync() {
 
     safeInitial();
 
-    const { data: sub } = supabase.auth.onAuthStateChange((event) => {
-      if (event === "SIGNED_IN" || event === "USER_UPDATED") safeInitial();
+    const { data: sub } = supabase.auth.onAuthStateChange((event, authSession) => {
+      if (event === "SIGNED_IN" || event === "USER_UPDATED") {
+        safeInitial(authSession?.user.id);
+      }
       if (event === "SIGNED_OUT") markSignedOut();
     });
 

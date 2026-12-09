@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { supabase } from "@/integrations/supabase/client";
+import { hasPublicSupabaseConfig, supabase } from "@/integrations/supabase/client";
 import { submitScore } from "@/game/leaderboard";
 import { fetchMyProfile } from "@/game/profile";
 import { autoDps, clickDamage, type GameState } from "@/game/useGameState";
@@ -14,11 +14,13 @@ export function useAutoRankSubmit(state: GameState) {
   const sig = `${state.level}|${state.prestige.points}|${won}`;
   const [authTick, setAuthTick] = useState(0);
   useEffect(() => {
+    if (!hasPublicSupabaseConfig()) return;
     const { data: sub } = supabase.auth.onAuthStateChange((e) => { if (e === "SIGNED_IN") setAuthTick((t) => t + 1); });
     return () => sub.subscription.unsubscribe();
   }, []);
 
   useEffect(() => {
+    if (!hasPublicSupabaseConfig()) return;
     let alive = true;
     void (async () => {
       const { data } = await supabase.auth.getUser();
@@ -28,6 +30,7 @@ export function useAutoRankSubmit(state: GameState) {
       if (sent[uid] === sig) return;
       const s = stateRef.current;
       const profile = await fetchMyProfile().catch(() => null);
+      if (!alive) return;
       try {
         await submitScore({
           nick: profile?.nick ?? "Kaczor",
@@ -35,7 +38,7 @@ export function useAutoRankSubmit(state: GameState) {
           dps: autoDps(s),
           clickDmg: clickDamage(s),
           prestige: s.prestige.points,
-          roundsWon: won,
+          roundsWon: s.totals.roundsWon,
           userId: uid,
           avatar: profile?.avatar ?? null,
         });
