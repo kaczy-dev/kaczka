@@ -119,7 +119,7 @@ export function startMusic() {
     }
     step += 1;
   };
-  tick();
+  // Unlock audio in the user gesture, then start the music on the first timer tick.
   musicTimer = window.setInterval(tick, 700);
 }
 

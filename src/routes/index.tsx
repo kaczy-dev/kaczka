@@ -1,7 +1,7 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
-import { hasPublicSupabaseConfig } from "@/integrations/supabase/client";
+import { hasPublicSupabaseConfig } from "@/integrations/supabase/publicConfig";
 import { useGameState, equipmentImpact, lootUpgrade } from "@/game/useGameState";
 import { useAutoRankSubmit } from "@/hooks/useAutoRankSubmit";
 import { StrategyHud } from "@/components/StrategyHud";

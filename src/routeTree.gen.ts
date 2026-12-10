@@ -27,7 +27,7 @@ const RankedRoute = RankedRouteImport.update({
   id: '/ranked',
   path: '/ranked',
   getParentRoute: () => rootRouteImport,
-} as any)
+} as any).lazy(() => import('./routes/ranked.lazy').then((d) => d.Route))
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute

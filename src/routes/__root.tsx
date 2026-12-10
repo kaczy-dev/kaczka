@@ -1,4 +1,5 @@
 import { Outlet, Link, createRootRoute, HeadContent, Scripts, useRouterState } from "@tanstack/react-router";
+import { lazy, Suspense } from "react";
 
 import appCss from "../styles.css?url";
 import { useA11ySettings } from "@/hooks/useA11ySettings";
@@ -8,9 +9,11 @@ import { SwampAtmosphere } from "@/components/SwampAtmosphere";
 import { StatsAchievementsToasts } from "@/components/StatsAchievementsToasts";
 import { ChallengeReminders } from "@/components/ChallengeReminders";
 import { ChallengeProgressToasts } from "@/components/ChallengeProgressToasts";
-import { CloudSync } from "@/components/CloudSync";
+import { hasPublicSupabaseConfig } from "@/integrations/supabase/publicConfig";
 import { SoundManager } from "@/components/SoundManager";
 import { useSessionTracker } from "@/hooks/useSessionTracker";
+
+const CloudSync = lazy(() => import("@/components/CloudSync").then(module => ({ default: module.CloudSync })));
 
 function NotFoundComponent() {
   return (
@@ -91,7 +94,7 @@ function RootComponent() {
       <StatsAchievementsToasts />
       <ChallengeReminders />
       <ChallengeProgressToasts />
-      <CloudSync />
+      {hasPublicSupabaseConfig() && <Suspense fallback={null}><CloudSync /></Suspense>}
       <SoundManager />
       <Outlet />
       <Toaster position="top-center" richColors />
