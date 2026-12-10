@@ -2,15 +2,17 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { hasPublicSupabaseConfig } from "@/integrations/supabase/client";
-import { useGameState, equipmentImpact } from "@/game/useGameState";
+import { useGameState, equipmentImpact, lootUpgrade } from "@/game/useGameState";
 import { useAutoRankSubmit } from "@/hooks/useAutoRankSubmit";
 import { StrategyHud } from "@/components/StrategyHud";
-import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
+import { ZONES, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
 import { ACHIEVEMENTS } from "@/game/achievements";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoundProgress } from "@/components/RoundProgress";
 import { ExpeditionSummary, WeeklyExpedition } from "@/components/WeeklyExpedition";
+import { CityPassport } from "@/components/CityPassport";
+import { CombatRewardFeedback } from "@/components/CombatRewardFeedback";
 import { OfflineSummaryModal } from "@/components/OfflineSummaryModal";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -32,7 +34,7 @@ import { playHit, playDefeat } from "@/game/audio";
 import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
 import arenaBg from "@/assets/arena-gold.jpg";
-import { SzczecinScene } from "@/components/SzczecinScene";
+import { SzczecinBackdrop } from "@/components/SzczecinScene";
 import { ZoneAtlas } from "@/components/ZoneAtlas";
 import { LuczniczaCorner } from "@/components/LuczniczaCorner";
 import gangLeader from "@/assets/duck-gang-leader.webp";
@@ -196,6 +198,7 @@ function KaczygangPage() {
   useAutoRankSubmit(state);
   useNarrator(state.log);
   const [floats, setFloats] = useState<FloatingNum[]>([]);
+  const [criticalHit, setCriticalHit] = useState(0);
   const [shake, setShake] = useState(false);
   const [heroAttack, setHeroAttack] = useState(false);
   const [deathFx, setDeathFx] = useState<{ id: number; emoji: string; boss: boolean } | null>(null);
@@ -261,6 +264,7 @@ function KaczygangPage() {
   function handleClick() {
     const defeatedMob = currentMob;
     const { dmg, crit } = performClick();
+    if (crit) setCriticalHit(sequence => sequence + 1);
     const defeated = dmg >= state.mobHp;
     playHit(crit);
     if (defeated) playDefeat(isBoss);
@@ -295,7 +299,10 @@ function KaczygangPage() {
     "5": () => setTab("ach"),
     "6": () => setTab("rank"),
     "7": () => setTab("log"),
-    e: () => { if (state.lastDrop) dispatch({ type: "equip", itemId: state.lastDrop.item.id }); },
+    e: () => {
+      const upgrade = lootUpgrade(state, state.lastDrop);
+      if (upgrade) dispatch({ type: "equip", itemId: upgrade.item.id });
+    },
     s: () => dispatch({ type: "sellAllCommon" }),
     r: () => dispatch({ type: "refreshShop" }),
     u: () => dispatch({ type: "equipBestPerSlot" }),
@@ -307,6 +314,10 @@ function KaczygangPage() {
 
   return (
     <main id="main-content" className="game-shell mobile-game-shell min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto">
+      <CombatRewardFeedback state={state} onTravel={(zoneId) => {
+        dispatch({ type: "selectZone", zoneId });
+        returnToCombat();
+      }} />
       {/* Header */}
       <header className="glass-header mb-3">
         <div className="flex items-center justify-between gap-3">
@@ -343,10 +354,8 @@ function KaczygangPage() {
       </header>
 
       {/* Arena */}
-      <Card className="arena-diorama relative overflow-hidden p-4 mb-3 bg-card/80 backdrop-blur panel-frame">
-        {zone.landmark ? (
-          <SzczecinScene zone={zone} isBoss={isBoss} />
-        ) : (
+      <Card className="arena-diorama relative overflow-hidden p-4 mb-3 bg-card/80 backdrop-blur panel-frame" data-city-arena={zone.landmark}>
+        {!zone.landmark && (
           <div
             className="arena-diorama-bg absolute inset-0 pointer-events-none bg-cover bg-center"
             style={{ backgroundImage: `url(${arenaBg})` }}
@@ -385,13 +394,14 @@ function KaczygangPage() {
         {!zone.landmark && <div className="arena-diorama-shade absolute inset-0 pointer-events-none" aria-hidden />}
         <div className="relative">
 
+        <div className="arena-heading">
         <div className="arena-command-bar">
           <div className="arena-location">
             <span className="arena-kicker">Strefa walki</span>
             <div className="flex min-w-0 items-center gap-1">
-              <ZonePicker state={state} dispatch={dispatch} />
               <ZoneAtlas
                 currentZoneId={state.zoneId}
+                cityStamps={state.cityStamps}
                 unlockedZone={state.unlockedZone}
                 onSelect={(zoneId) => dispatch({ type: "selectZone", zoneId })}
               />
@@ -404,13 +414,15 @@ function KaczygangPage() {
           </div>
         </div>
         <RoundProgress {...state.round} isBoss={isBoss} />
+        </div>
 
         <div className="arena-stage relative flex flex-col items-center py-6 select-none">
+          <SzczecinBackdrop zone={zone} isBoss={isBoss} />
           {zone.landmark === "lucznicza" && <LuczniczaCorner />}
-          {floats.map(f => (
-            <CombatDamage key={f.id} kind={f.crit ? "crit" : "hit"} x={f.x} y="2.75rem" value={f.value} />
-          ))}
           <div className={`mob-stage relative ${shake ? "is-hit" : ""}`}>
+            {floats.map(f => (
+              <CombatDamage key={f.id} kind={f.crit ? "crit" : "hit"} x={f.x} y="0" value={f.value} />
+            ))}
             <div className={`mob-aura ${isBoss ? "mob-aura-boss" : ""}`} aria-hidden />
             <span className="impact-ring impact-ring-a" aria-hidden />
             <span className="impact-ring impact-ring-b" aria-hidden />
@@ -426,16 +438,16 @@ function KaczygangPage() {
               aria-label={`Atakuj ${currentMob.name}`}
               className={`mob-target touch-manipulation relative text-6xl sm:text-8xl mb-3 transition-transform active:scale-95 cursor-pointer ${isBoss ? "boss-aura" : ""} ${shake && !(isBoss && bossEffect(zone.id)) ? "animate-shake" : ""}`}
             >
-              <CombatTargetArt state={state} mob={currentMob} popKey={popKey} />
+              <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit} />
             </button>
             <div className="mob-floor" aria-hidden />
           </div>
-          <div className="mob-eyebrow">{isBoss ? "BOSS STREFY" : "CEL BIEŻĄCY"}</div>
-          <div className={`mob-name font-display text-xl ${isBoss ? "text-destructive" : "text-foreground"}`}>
+          <div className={`mob-eyebrow relative ${isBoss ? "" : "hidden sm:block"}`}>{isBoss ? "BOSS STREFY" : "CEL BIEŻĄCY"}</div>
+          <div className={`mob-name relative font-display text-xl ${isBoss ? "text-destructive" : "text-foreground"}`}>
             {isBoss && "👑 "}{currentMob.name}
           </div>
-          {state.mobAffix && <MobAffixChip affix={state.mobAffix} className="mt-1" />}
-          <div className="w-full mt-3 relative">
+          {state.mobAffix && <MobAffixChip affix={state.mobAffix} className="relative mt-1" />}
+          <div className="arena-hp w-full mt-3 relative">
             <BarTooltip
               title={`HP: ${currentMob.name}`}
               current={state.mobHp}
@@ -456,8 +468,8 @@ function KaczygangPage() {
                   style={{ width: `${(state.mobHp / state.mobMaxHp) * 100}%` }}
                 />
                 <div className="absolute inset-0 hp-shine pointer-events-none rounded-full" />
-                <div className="absolute inset-0 flex items-center justify-center text-xs font-bold text-white tabular-nums tracking-wide drop-shadow-[0_1px_3px_rgba(0,0,0,1)]">
-                  {state.mobHp.toLocaleString()} / {state.mobMaxHp.toLocaleString()} HP
+                <div className="absolute inset-0 grid place-items-center">
+                  <span className="enemy-hp-value tabular-nums">{state.mobHp.toLocaleString()} / {state.mobMaxHp.toLocaleString()} HP</span>
                 </div>
               </div>
             </BarTooltip>
@@ -482,7 +494,7 @@ function KaczygangPage() {
           returnToCombat();
         }} />
         <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
-        <div className="mt-2"><StrategyHud /></div>
+        <div className="mt-2"><StrategyHud onOpenStats={() => openMobilePanel("stats")} /></div>
 
         <button
           type="button"
@@ -499,6 +511,7 @@ function KaczygangPage() {
 
       {/* Tabs */}
       <div id="game-panels" ref={panelsRef} tabIndex={-1} role="region" aria-label="Panele gry" className="scroll-mt-3">
+        <MobileQuickActions tab={tab} state={state} dispatch={dispatch} setTab={openMobilePanel} onCombat={returnToCombat} />
         <Tabs value={tab} onValueChange={setTab} className="w-full">
           <TabsList className="hidden sm:grid grid-cols-7 w-full">
             <TabsTrigger value="inv" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Eq</TabsTrigger>
@@ -523,6 +536,10 @@ function KaczygangPage() {
                   </Button>
                 )}
                 <WeeklyExpedition expedition={state.expedition} roundsWon={state.totals.roundsWon} postcards={state.expeditionPostcards} />
+                <CityPassport state={state} onTravel={(zoneId) => {
+                  dispatch({ type: "selectZone", zoneId });
+                  returnToCombat();
+                }} />
                 <DailyQuests state={state} onClaim={(questId) => dispatch({ type: "claimQuest", questId })} />
               </div>
             </TabsContent>
@@ -543,9 +560,6 @@ function KaczygangPage() {
           </SwipeableTabs>
         </Tabs>
       </div>
-
-      {/* Mobilny pasek szybkich akcji (kontekstowy) */}
-      <MobileQuickActions tab={tab} state={state} dispatch={dispatch} setTab={openMobilePanel} onCombat={returnToCombat} />
 
       {/* Mobile Bottom Navigation */}
       <nav className="mobile-bottom-nav" aria-label="Sekcje gry">
@@ -617,26 +631,6 @@ function KaczygangPage() {
         onOpenQuests={() => openMobilePanel("quests")}
       />
     </main>
-  );
-}
-
-function ZonePicker({ state, dispatch }: { state: ReturnType<typeof useGameState>["state"]; dispatch: ReturnType<typeof useGameState>["dispatch"] }) {
-  return (
-    <select
-      aria-label="Strefa walki"
-      value={state.zoneId}
-      onChange={e => dispatch({ type: "selectZone", zoneId: Number(e.target.value) })}
-      className="min-w-0 max-w-full flex-1 truncate min-h-11 bg-secondary text-secondary-foreground border border-border rounded-md px-2 py-1 text-sm font-semibold"
-    >
-      {ZONES_BY_LEVEL.map(z => {
-        const locked = zoneTier(z) > state.unlockedZone;
-        return (
-          <option key={z.id} value={z.id} disabled={locked}>
-            {locked ? `🔒 ${z.name} (Lvl ${z.unlockLevel})` : `🗺️ ${z.name}`}
-          </option>
-        );
-      })}
-    </select>
   );
 }
 

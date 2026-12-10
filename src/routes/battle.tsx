@@ -7,7 +7,7 @@ import { Progress } from "@/components/ui/progress";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import swampArena from "@/assets/arena-gold.jpg";
-import { SzczecinScene } from "@/components/SzczecinScene";
+import { SzczecinBackdrop } from "@/components/SzczecinScene";
 import { LuczniczaCorner } from "@/components/LuczniczaCorner";
 import duckHero from "@/assets/duck-hero-gold.webp";
 import { DropReveal } from "@/components/DropReveal";
@@ -19,9 +19,11 @@ import { SkillBar } from "@/components/SkillBar";
 import { FirstRoundHint } from "@/components/FirstRoundHint";
 import { MobAffixChip } from "@/components/MobAffixChip";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
+import { ZoneAtlas } from "@/components/ZoneAtlas";
 import { CombatDamage } from "@/components/CombatDamage";
 import { RoundProgress } from "@/components/RoundProgress";
 import { ExpeditionSummary } from "@/components/WeeklyExpedition";
+import { CombatRewardFeedback } from "@/components/CombatRewardFeedback";
 import { OfflineSummaryModal } from "@/components/OfflineSummaryModal";
 
 export const Route = createFileRoute("/battle")({
@@ -42,6 +44,7 @@ function BattlePage() {
   useAutoRankSubmit(state);
   const navigate = useNavigate();
   const [floats, setFloats] = useState<FloatNum[]>([]);
+  const [criticalHit, setCriticalHit] = useState(0);
   const [particles, setParticles] = useState<Particle[]>([]);
   const [mobShake, setMobShake] = useState(false);
   const [playerHit, setPlayerHit] = useState(false);
@@ -49,13 +52,13 @@ function BattlePage() {
   const [screenFlash, setScreenFlash] = useState(false);
   const [popKey, setPopKey] = useState(0);
   const [combo, setCombo] = useState(0);
-  const [reward, setReward] = useState<{ kind: "boss" | "level"; text: string; key: number } | null>(null);
+  const [reward, setReward] = useState<{ text: string; key: number } | null>(null);
 
   const comboTimer = useRef<number | null>(null);
   const lastKillsRef = useRef(state.totals.kills);
   const lastBossKillsRef = useRef(state.totals.bossKills);
   const lastLoadRef = useRef(state.lastSavedTs);
-  const lastLevelRef = useRef(state.level);
+  const lastLevelRef = useRef({ level: state.level, savedAt: state.lastSavedTs });
   const attackBtnRef = useRef<HTMLButtonElement>(null);
   const dismissDrop = useCallback(() => dispatch({ type: "dismissDrop" }), [dispatch]);
 
@@ -91,25 +94,19 @@ function BattlePage() {
         setParticles(p => p.filter(np => !newParticles.find(x => x.id === np.id)));
       }, 1200);
 
-      if (wasBoss) {
-        const key = Date.now();
-        setReward({ kind: "boss", text: "Boss pokonany · zdobyto łup", key });
-        setTimeout(() => setReward(current => current?.key === key ? null : current), 2200);
-      }
     }
   }, [state.lastSavedTs, state.totals.kills, state.totals.bossKills]);
 
   // Level up reward
   useEffect(() => {
-    if (state.level > lastLevelRef.current) {
+    const before = lastLevelRef.current;
+    lastLevelRef.current = { level: state.level, savedAt: state.lastSavedTs };
+    if (state.lastSavedTs === before.savedAt && state.level > before.level) {
       const key = Date.now();
-      setReward(current => current?.kind === "boss" ? current : {
-        kind: "level", text: `⬆️ LEVEL UP! Poziom ${state.level} (+1 punkt)`, key,
-      });
-      setTimeout(() => setReward(current => current?.kind === "level" && current.key === key ? null : current), 2000);
-      lastLevelRef.current = state.level;
+      setReward({ text: `⬆️ Poziom ${state.level} (+${state.level - before.level} pkt)`, key });
+      setTimeout(() => setReward(current => current?.key === key ? null : current), 2000);
     }
-  }, [state.level]);
+  }, [state.lastSavedTs, state.level]);
 
   // Mob counter-attack visual every ~3s
   useEffect(() => {
@@ -133,6 +130,7 @@ function BattlePage() {
     if (comboTimer.current) window.clearTimeout(comboTimer.current);
     comboTimer.current = window.setTimeout(() => setCombo(0), 1500);
     const { dmg, crit } = performClick(newCombo);
+    if (crit) setCriticalHit(sequence => sequence + 1);
 
     setMobShake(true);
     setSlashKey(k => k + 1);
@@ -165,6 +163,10 @@ function BattlePage() {
 
   return (
     <main id="main-content" className={`mobile-battle-shell min-h-screen px-3 py-4 max-w-2xl mx-auto relative ${screenFlash ? "screen-flash" : ""}`}>
+      <CombatRewardFeedback state={state} onTravel={(zoneId) => {
+        dispatch({ type: "selectZone", zoneId });
+        attackBtnRef.current?.focus();
+      }} />
       {/* Top bar */}
       <header className="battle-header flex items-center justify-between gap-2 mb-3">
         <Link to="/" className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-primary transition-colors">
@@ -204,10 +206,8 @@ function BattlePage() {
       </div>
 
       {/* Battle Stage */}
-      <Card className="battle-card relative overflow-hidden mb-4 border-moss/50 bg-card/70 backdrop-blur shadow-[0_0_40px_oklch(0.30_0.08_145/0.5)]">
-        {zone.landmark ? (
-          <SzczecinScene zone={zone} isBoss={isBoss} />
-        ) : (
+      <Card className="battle-card relative overflow-hidden mb-4 border-moss/50 bg-card/70 backdrop-blur shadow-[0_0_40px_oklch(0.30_0.08_145/0.5)]" data-city-arena={zone.landmark}>
+        {!zone.landmark && (
           <>
             <div
               className="absolute inset-0 pointer-events-none bg-cover bg-center opacity-80"
@@ -218,17 +218,20 @@ function BattlePage() {
           </>
         )}
 
-        <div className="battle-readings relative px-4 pt-2 pb-2 flex items-center justify-between text-xs">
-          <span className="font-display tracking-wider">{zone.landmark ? (isBoss ? "Walka z bossem" : "Walka") : zone.name}</span>
-          <span>Mob {state.mobIndex + 1}/{MOBS_PER_BOSS}</span>
-          <span>Auto: <b className="text-primary">{dps}</b> dps</span>
+        <div className="arena-heading">
+        <div className="battle-readings battle-location relative px-4 pt-2 pb-2 flex items-center justify-between text-xs">
+          <ZoneAtlas currentZoneId={zone.id} cityStamps={state.cityStamps} unlockedZone={state.unlockedZone} onSelect={zoneId => dispatch({ type: "selectZone", zoneId })} />
+          <span className="battle-mob-count">Mob {state.mobIndex + 1}/{MOBS_PER_BOSS}</span>
+          <span className="battle-auto-dps">Auto: <b className="text-primary">{dps}</b> dps</span>
         </div>
         <div className="battle-readings relative px-3 pb-2">
           <RoundProgress {...state.round} isBoss={isBoss} />
         </div>
 
+        </div>
         <div className="battle-combat">
           <div className="battle-target-stage relative min-h-40 sm:min-h-64 flex flex-col items-center justify-center">
+            <SzczecinBackdrop zone={zone} isBoss={isBoss} />
             {zone.landmark === "lucznicza" && <LuczniczaCorner />}
             {/* particles */}
             {particles.map(p => (
@@ -263,7 +266,7 @@ function BattlePage() {
 
             {/* Reward banner */}
             {reward && (
-              <div key={reward.key} role="status" className="absolute top-3 left-1/2 -translate-x-1/2 z-10 reward-banner font-display text-base px-4 py-2 rounded-md whitespace-nowrap">
+              <div key={reward.key} role="status" className="reward-banner pointer-events-none absolute inset-x-2 top-3 z-10 mx-auto w-fit rounded-md px-4 py-2 text-center font-display text-base">
                 {reward.text}
               </div>
             )}
@@ -274,12 +277,12 @@ function BattlePage() {
             className={`relative touch-manipulation text-7xl sm:text-[7rem] leading-none transition-transform active:scale-95 cursor-pointer ${mobShake && !(isBoss && bossEffect(zone.id)) ? "animate-shake" : ""} ${isBoss ? "boss-aura" : ""}`}
             >
               <span className="absolute inset-0 blur-2xl opacity-60" aria-hidden>{currentMob.emoji}</span>
-              <CombatTargetArt state={state} mob={currentMob} popKey={popKey} />
+              <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit} />
             </button>
-            <div className={`battle-target-name mt-2 font-display text-xl ${isBoss ? "is-boss" : ""}`}>
+            <div className={`battle-target-name relative mt-2 font-display text-xl ${isBoss ? "is-boss" : ""}`}>
               {isBoss && "👑 "}{currentMob.name}
             </div>
-            {state.mobAffix && <MobAffixChip affix={state.mobAffix} className="mt-1" />}
+            {state.mobAffix && <MobAffixChip affix={state.mobAffix} className="relative mt-1" />}
           </div>
 
 
@@ -306,8 +309,8 @@ function BattlePage() {
                     style={{ width: `${hpPct}%` }}
                   />
                   <div className="absolute inset-0 hp-shine pointer-events-none rounded-full" />
-                  <div className="absolute inset-0 flex items-center justify-center text-sm font-bold text-white tabular-nums tracking-wide drop-shadow-[0_1px_3px_rgba(0,0,0,1)]">
-                    {state.mobHp.toLocaleString()} / {state.mobMaxHp.toLocaleString()} HP
+                  <div className="absolute inset-0 grid place-items-center">
+                    <span className="enemy-hp-value tabular-nums">{state.mobHp.toLocaleString()} / {state.mobMaxHp.toLocaleString()} HP</span>
                   </div>
                 </div>
               </BarTooltip>

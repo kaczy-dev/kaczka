@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from "vitest";
 import { generateItem, MOBS_PER_BOSS, xpForLevel, ZONES } from "../data";
 import { readSavedGame } from "../savedGame";
+import { PASSPORT_REWARD, PASSPORT_ZONES } from "../cityPassport";
 import { clickDamage, createInitialState, gameReducer, hydrate, rollAttack, simulateOffline } from "../useGameState";
 
 const station = ZONES.find(zone => zone.landmark === "dworzec-niebuszewo")!;
@@ -30,7 +31,10 @@ describe("szczecińskie trasy", () => {
     expect(generateItem(station.id, "amulet")).toMatchObject({ name: "Bilet z pętli na Orzeszkowej", itemLevel: 1 });
   });
 
-  it.each([[docks, 75, 16], [docks, 74, 8], [castle, 35, 16], [castle, 36, 8]])(
+  it.each([
+    [docks, 75, 16], [docks, 74, 8], [castle, 35, 16], [castle, 36, 8],
+    [station, 40, 16], [station, 39, 8], [station, 70, 16], [station, 71, 8],
+  ])(
     "rozlicza granicę podatności bossa %#", (zone, hp, multiplier) => {
       const state = { ...createInitialState(), level: 12, zoneId: zone.id, mobIndex: MOBS_PER_BOSS - 1, mobHp: hp * 100, mobMaxHp: 10000 };
       const after = gameReducer(state, { type: "castSkill", id: "fala" });
@@ -67,5 +71,44 @@ describe("szczecińskie trasy", () => {
     const hit = rollAttack(active, 5, Date.now(), 0.99);
     expect(hit.dmg).toBe(Math.round(clickDamage(active) * 2.5) * 2);
     expect(gameReducer(active, { type: "click", ...hit }).totals.clicks).toBe(1);
+  });
+
+  it("przyznaje ostatnią pieczątkę offline i wypłaca komplet jeden raz", () => {
+    const now = new Date();
+    const random = vi.spyOn(Math, "random").mockReturnValue(0.55);
+    try {
+      const fresh = createInitialState();
+      const ready = {
+        ...fresh, lastSavedTs: now.getTime(), zoneId: station.id, stats: { ...fresh.stats, dexterity: 2 },
+        mobIndex: MOBS_PER_BOSS - 1, mobHp: 1,
+        cityStamps: PASSPORT_ZONES.filter(zone => zone.id !== station.id).map(zone => zone.landmark),
+      };
+      const live = gameReducer(ready, { type: "tick", dt: 1 });
+      const offline = simulateOffline(ready, 1).state;
+      expect(offline.gold).toBe(live.gold);
+      expect(offline.cityStamps).toEqual(live.cityStamps);
+
+      const reloaded = hydrate(readSavedGame(live));
+      expect(reloaded.cityStamps).toHaveLength(PASSPORT_ZONES.length);
+      const secondWin = gameReducer({ ...reloaded, mobIndex: MOBS_PER_BOSS - 1, mobAffix: null, mobHp: 1 }, { type: "tick", dt: 1 });
+      expect(live.gold - secondWin.gold + reloaded.gold).toBe(PASSPORT_REWARD + 40);
+      expect(secondWin.cityStamps).toEqual(reloaded.cityStamps);
+    } finally { random.mockRestore(); }
+  });
+
+  it("uwzględnia zmianę DPS po automatycznym ulepszeniu także offline", () => {
+    const fresh = createInitialState();
+    const item = generateItem(0, "armor", "common");
+    const state = {
+      ...fresh, gold: 1000, mobHp: 100000, mobMaxHp: 100000,
+      equipped: { armor: item }, autoUpgrade: true,
+    };
+    const live = Array.from({ length: 5 }).reduce<typeof fresh>(
+      (current) => gameReducer(current, { type: "tick", dt: 1 }), state,
+    );
+    const offline = simulateOffline(state, 5).state;
+    expect(offline.mobHp).toBe(live.mobHp);
+    expect(offline.gold).toBe(live.gold);
+    expect(offline.equipped.armor?.level).toBeGreaterThan(item.level);
   });
 });

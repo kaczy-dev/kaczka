@@ -1,16 +1,20 @@
 import { MOBS_PER_BOSS, ZONES } from "./data";
 
+const waveWindows = {
+  opening: { min: 75, max: 100, condition: "od 75% HP wzwyż" },
+  crossing: { min: 40, max: 70, condition: "od 40% do 70% HP" },
+  finisher: { min: 0, max: 35, condition: "przy 35% HP lub mniej" },
+};
+
 /** Okno zależy od HP przeciwnika, więc można poczekać z atakiem bez presji czasu. */
 export function goldenWaveWindow(state: { zoneId: number; mobIndex: number; mobHp: number; mobMaxHp: number }) {
   const phase = ZONES[state.zoneId].waveWeakness;
   if (!phase || state.mobIndex !== MOBS_PER_BOSS - 1) return null;
-  const opening = phase === "opening";
-  const threshold = opening ? 75 : 35;
+  const { min, max, condition } = waveWindows[phase];
   const hp = state.mobHp * 100;
-  const boundary = state.mobMaxHp * threshold;
   return {
-    active: opening ? hp >= boundary : hp <= boundary,
-    condition: opening ? `od ${threshold}% HP wzwyż` : `przy ${threshold}% HP lub mniej`,
+    active: hp >= state.mobMaxHp * min && hp <= state.mobMaxHp * max,
+    condition,
   };
 }
 

@@ -1,14 +1,13 @@
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
-import type { Item } from "@/game/data";
 import { TIER_INFO, SLOT_INFO } from "@/game/data";
 import { Button } from "@/components/ui/button";
-import { equipmentImpact, type GameState } from "@/game/useGameState";
+import { equipmentImpact, lootUpgrade, type GameState } from "@/game/useGameState";
 import { bossEffect } from "@/components/CombatTargetArt";
 
 interface Props {
-  drop: { item: Item; ts: number } | null;
+  drop: GameState["lastDrop"];
   state: GameState;
   onClose: () => void;
   onEquip: (id: string) => void;
@@ -25,7 +24,8 @@ const TIER_LABEL = {
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function DropReveal({ drop: pendingDrop, state, onClose, onEquip, attackButtonRef }: Props) {
+export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackButtonRef }: Props) {
+  const pendingDrop = lootUpgrade(state, latestDrop);
   const cardRef = useRef<HTMLDivElement>(null);
   const returnToAttack = useRef(false);
   const { zoneId, lastSavedTs } = state;
@@ -51,6 +51,11 @@ export function DropReveal({ drop: pendingDrop, state, onClose, onEquip, attackB
 
   const drop = pendingDrop?.item.id === delayedItem ? null : pendingDrop;
 
+  const closeAndResume = () => {
+    returnToAttack.current = true;
+    onClose();
+  };
+
   // Focus trap + restore focus on close
   useEffect(() => {
     if (!drop) return;
@@ -71,6 +76,7 @@ export function DropReveal({ drop: pendingDrop, state, onClose, onEquip, attackB
     const onKeyDown = (e: KeyboardEvent) => {
       if (e.key === "Escape") {
         e.preventDefault();
+        returnToAttack.current = true;
         onClose();
         return;
       }
@@ -116,16 +122,12 @@ export function DropReveal({ drop: pendingDrop, state, onClose, onEquip, attackB
   const isLegendary = item.tier === "duck";
   const isEpic = item.tier === "epic";
   const isRarePlus = item.tier !== "common";
-  const alreadyEquipped = state.equipped[item.slot]?.id === item.id;
-  const canEquip = state.inventory.some((entry) => entry.id === item.id);
   const { label, before, after, delta } = equipmentImpact(state, item);
-  const deltaText = delta > 0 ? `+${delta}` : String(delta);
-  const deltaClass = delta > 0 ? "stat-cmp-better" : delta < 0 ? "stat-cmp-worse" : "stat-cmp-same";
 
   return createPortal(
     <div
       className="fixed inset-0 z-50 flex items-center justify-center drop-overlay"
-      onClick={isRarePlus ? undefined : onClose}
+      onClick={isRarePlus ? undefined : closeAndResume}
       role="dialog"
       aria-modal="true"
       aria-labelledby="drop-title"
@@ -162,38 +164,29 @@ export function DropReveal({ drop: pendingDrop, state, onClose, onEquip, attackB
         <div id="drop-desc" className="text-sm text-muted-foreground mt-1">
           {SLOT_INFO[item.slot].label} · iLvl {item.itemLevel}
         </div>
-        {alreadyEquipped ? (
-          <p className="mt-3 text-sm">Przedmiot jest już założony. {label} · <strong>{before}</strong></p>
-        ) : canEquip && (
-          <dl className="mt-3 rounded-lg border border-border bg-background/65 px-3 py-2 text-sm tabular-nums">
-            <dt>{label} po założeniu</dt>
-            <dd className="flex flex-wrap items-baseline justify-center gap-x-2">
-              <span>{before} → <strong>{after}</strong></span>
-              <strong className={deltaClass}>{delta === 0 ? "Bez zmian" : deltaText}</strong>
-            </dd>
-          </dl>
-        )}
+        <dl className="mt-3 rounded-lg border border-border bg-background/65 px-3 py-2 text-sm tabular-nums">
+          <dt>{label} po założeniu</dt>
+          <dd className="flex flex-wrap items-baseline justify-center gap-x-2">
+            <span>{before} → <strong>{after}</strong></span>
+            <strong className="stat-cmp-better">+{delta}</strong>
+          </dd>
+        </dl>
 
-        <div className={`grid gap-2 mt-5 ${canEquip ? "grid-cols-2" : ""}`}>
-          {canEquip ? (
-            <>
-              <Button className="min-h-[44px]" variant="outline" onClick={onClose} aria-label="Schowaj do plecaka i zamknij">
-                Do plecaka
-              </Button>
-              <Button
-                className="min-h-[44px]"
-                onClick={() => {
-                  returnToAttack.current = true;
-                  onEquip(item.id);
-                  onClose();
-                  toast.success(`Założono ${item.name}`, { description: `${label} · ${before} → ${after}`, duration: 2400 });
-                }}
-                aria-label="Załóż przedmiot i zamknij"
-              >
-                Załóż
-              </Button>
-            </>
-          ) : <Button className="min-h-[44px]" onClick={onClose}>Zamknij</Button>}
+        <div className="mt-5 grid grid-cols-2 gap-2">
+          <Button className="min-h-[44px]" variant="outline" onClick={closeAndResume} aria-label="Schowaj do plecaka i zamknij">
+            Do plecaka
+          </Button>
+          <Button
+            className="min-h-[44px]"
+            onClick={() => {
+              onEquip(item.id);
+              closeAndResume();
+              toast.success(`Założono ${item.name}`, { description: `${label} · ${before} → ${after}`, duration: 2400 });
+            }}
+            aria-label="Załóż przedmiot i zamknij"
+          >
+            Załóż
+          </Button>
         </div>
         <p className="sr-only">Naciśnij Escape, aby zamknąć okno.</p>
       </div>

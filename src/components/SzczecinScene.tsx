@@ -1,5 +1,3 @@
-import { Expand, MapPin } from "lucide-react";
-import { PanoramaPreview } from "@/components/PanoramaPreview";
 import waterfrontThumb from "@/assets/waly-chrobrego-320.webp";
 import waterfrontSmall from "@/assets/waly-chrobrego-640.webp";
 import waterfrontMedium from "@/assets/waly-chrobrego-960.webp";
@@ -53,39 +51,21 @@ interface SceneProps {
   isBoss: boolean;
 }
 
-export function SzczecinScene({ zone, isBoss }: SceneProps) {
+export function SzczecinBackdrop({ zone, isBoss }: SceneProps) {
   if (!zone.landmark) return null;
   const scene = szczecinScenes[zone.landmark];
-  const backgroundSources = `${scene.small} 640w, ${scene.medium} 960w`;
   return (
-    <>
-      <div className="szczecin-scene" data-landmark={zone.landmark} aria-hidden="true">
-        <picture>
-          <source media="(max-width: 479px)" srcSet={backgroundSources} sizes="100vw" />
-          <img src={scene.small} srcSet={`${backgroundSources}, ${scene.large} 1280w`} sizes="(max-width: 672px) 100vw, 672px" alt="" width={1280} height={853} />
-        </picture>
-        <span className={scene.effect} />
-        {isBoss && <span key={zone.landmark} className="boss-scene-entry" />}
-      </div>
-      <PanoramaPreview title={zone.name} src={scene.large} alt={scene.description} caption={zone.place} closeLabel="Wróć do gry">
-          <button type="button" className="map-sheet" aria-label={`Powiększ panoramę: ${zone.name}`}>
-            <img
-              className="map-thumbnail"
-              src={scene.small}
-              srcSet={`${scene.thumb} 320w, ${scene.small} 640w`}
-              sizes="(max-width: 639px) 104px, (max-height: 480px) 104px, 410px"
-              alt=""
-              width={640}
-              height={427}
-            />
-            <span className="map-caption">
-              <span className="map-city"><MapPin size={14} aria-hidden /> Szczecin</span>
-              <strong>{zone.name}</strong>
-              <span className="map-place">{zone.place}</span>
-              <span className="map-expand"><Expand size={17} aria-hidden /><span className="map-expand-label">Powiększ</span></span>
-            </span>
-          </button>
-      </PanoramaPreview>
-    </>
+    <div className="szczecin-scene" data-landmark={zone.landmark} aria-hidden="true">
+      <img
+        src={scene.small}
+        srcSet={`${scene.thumb} 320w, ${scene.small} 640w, ${scene.medium} 960w, ${scene.large} 1280w`}
+        sizes="(max-width: 672px) 100vw, 672px"
+        alt=""
+        width={1280}
+        height={853}
+      />
+      <span className={scene.effect} />
+      {isBoss && <span key={zone.landmark} className="boss-scene-entry" />}
+    </div>
   );
 }

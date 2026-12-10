@@ -7,6 +7,7 @@ import { emptyDaily, rollDailyQuests, todayKey, isQuestComplete, isYesterday, te
 import { trackEvent } from "./events";
 import { readSavedGame, SAVE_VERSION } from "./savedGame";
 import { collectExpeditionPostcards, currentExpedition, expeditionRewards, expeditionWeek, type ExpeditionPostcard, type ExpeditionState } from "./expedition";
+import { PASSPORT_REWARD, PASSPORT_ZONES, readCityStamps } from "./cityPassport";
 
 export interface PlayerStats {
   strength: number;
@@ -94,7 +95,7 @@ export interface GameState {
   shopRefreshIn: number;
 
   log: string[];
-  lastDrop: { item: Item; ts: number } | null;
+  lastDrop: { item: Item; ts: number; autoEquipImpact?: ReturnType<typeof equipmentImpact> } | null;
 
   // v2 additions
   totals: LifetimeTotals;
@@ -121,6 +122,7 @@ export interface GameState {
   round: RoundState;
   expedition: ExpeditionState;
   expeditionPostcards: ExpeditionPostcard[];
+  cityStamps: ReturnType<typeof readCityStamps>;
 }
 
 type Action =
@@ -209,6 +211,14 @@ export function equipmentImpact(state: GameState, item: Item) {
   };
 }
 
+export function lootUpgrade(state: GameState, drop: GameState["lastDrop"]) {
+  if (!drop || state.offlineSummary || drop.autoEquipImpact) return null;
+  const { item } = drop;
+  return state.inventory.some(entry => entry.id === item.id) && equipmentImpact(state, item).delta > 0
+    ? drop
+    : null;
+}
+
 function passiveDps(state: GameState, at: number) {
   return autoDps(state) * activeMultipliers(state.skills, at).dpsMul;
 }
@@ -279,6 +289,7 @@ function initialState(): GameState {
     round: { points: 0, target: ROUND_TARGET_DEFAULT },
     expedition: currentExpedition(null, 0),
     expeditionPostcards: [],
+    cityStamps: [],
   };
 }
 
@@ -362,6 +373,7 @@ export function hydrate(raw: any): GameState {
     },
     expedition,
     expeditionPostcards: collectExpeditionPostcards(loaded?.expeditionPostcards, roundsWon - expedition.startRounds),
+    cityStamps: readCityStamps(loaded?.cityStamps),
   };
   return rolloverDaily(merged);
 }
@@ -438,17 +450,22 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   const expeditionGold = isBoss
     ? expeditionRewards(expeditionRounds + 1) - expeditionRewards(expeditionRounds)
     : 0;
+  const stamp = ZONES[s.zoneId].landmark;
+  const newStamp = isBoss && stamp && !s.cityStamps.includes(stamp) ? stamp : undefined;
+  const cityStamps = newStamp ? [...s.cityStamps, newStamp] : s.cityStamps;
+  const passportGold = newStamp && cityStamps.length === PASSPORT_ZONES.length ? PASSPORT_REWARD : 0;
   const mob = base.mob;
   const goldMul = opts.goldMul ?? 1;
   const af = affixMods(s.mobAffix);
   const pMul = prestigeMultiplier(s.prestige);
   const killGold = Math.round(base.gold * goldMul * af.goldMul * pMul);
-  const gold = killGold + expeditionGold;
+  const gold = killGold + expeditionGold + passportGold;
   const xp = Math.round(base.xp * af.xpMul);
   const affixLabel = s.mobAffix ? `${AFFIX_BY_ID[s.mobAffix].emoji} ${AFFIX_BY_ID[s.mobAffix].label} ` : "";
   let newState: GameState = {
     ...s,
     expedition,
+    cityStamps,
     expeditionPostcards: isBoss
       ? collectExpeditionPostcards(s.expeditionPostcards, expeditionRounds + 1)
       : s.expeditionPostcards,
@@ -466,6 +483,11 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   };
   if (expeditionGold && !opts.silent) {
     newState.log = pushLog(newState.log, `🧭 Nagroda za wyprawę: +${expeditionGold}🪙`);
+  }
+  if (newStamp && !opts.silent) {
+    newState.log = pushLog(newState.log, passportGold
+      ? `🏅 Paszport Szczecina ukończony: +${passportGold}🪙`
+      : `📍 Pieczątka: ${ZONES[s.zoneId].name}`);
   }
 
   // Drop
@@ -506,6 +528,9 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
         const currentPower = current ? itemStat(current) : 0;
         const newPower = itemStat(item);
         if (newPower > currentPower) {
+          if (!opts.silent && newState.lastDrop) {
+            newState.lastDrop = { ...newState.lastDrop, autoEquipImpact: equipmentImpact(newState, item) };
+          }
           const inv = newState.inventory.filter((i) => i.id !== item.id);
           if (current) inv.push(current);
           newState = {
@@ -582,11 +607,15 @@ export function simulateOffline(state: GameState, seconds: number): { state: Gam
     const tickAt = start + (elapsed + 1) * 1000;
     const dps = passiveDps(cur, tickAt);
     if (dps <= 0) break;
-    // Do zabicia celu lub końca Wiru kolejne tyknięcia mają identyczne obrażenia.
+    // Grupujemy sekundy, dopóki zabicie, wygaśnięcie Wiru lub ulepszenie nie zmieni DPS.
     const buffTicks = Math.ceil((cur.skills.wir.activeUntil - tickAt) / 1000);
-    const ticks = Math.min(duration - elapsed, Math.max(1, Math.ceil(cur.mobHp / dps)),
-      buffTicks > 0 ? buffTicks : Infinity);
-    cur = dealDamageEx(cur, dps * ticks, { silent: true }).state;
+    const ticks = Math.min(
+      duration - elapsed,
+      Math.max(1, Math.ceil(cur.mobHp / dps)),
+      buffTicks > 0 ? buffTicks : Infinity,
+      findAffordableUpgrade(cur) ? 1 : Infinity,
+    );
+    cur = applyAutoUpgrade(dealDamageEx(cur, dps * ticks, { silent: true }).state, true);
     elapsed += ticks;
   }
   const xpGain = computeXpAccumulated(cur) - startXpAccumulated;
@@ -919,6 +948,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         daily: state.daily,
         expedition: state.expedition,
         expeditionPostcards: state.expeditionPostcards,
+        cityStamps: state.cityStamps,
         round: { points: 0, target: state.round.target },
         log: pushLog(state.log, `🥚 Odrodzenie #${state.prestige.resets + 1}! +${gained} pkt prestiżu (łącznie ${points})`),
       };
@@ -927,29 +957,37 @@ function baseReducer(state: GameState, action: Action): GameState {
   }
 }
 
+function findAffordableUpgrade(state: GameState): { item: Item; cost: number } | undefined {
+  if (!state.autoUpgrade) return;
+  let best: { item: Item; cost: number } | undefined;
+  for (const item of Object.values(state.equipped)) {
+    if (!item || item.level >= 10) continue;
+    const cost = upgradeCost(item);
+    if (cost <= state.gold && (!best || cost < best.cost)) best = { item, cost };
+  }
+  return best;
+}
+
 /** Auto-ulepsza założone przedmioty od najtańszego. Limit per akcję chroni przed wyczerpaniem złota. */
-function applyAutoUpgrade(state: GameState): GameState {
+function applyAutoUpgrade(state: GameState, silent = false): GameState {
   if (!state.autoUpgrade) return state;
   let cur = state;
   let upgrades = 0;
   const MAX_PER_TICK = 25;
   while (upgrades < MAX_PER_TICK) {
-    const equipped = Object.values(cur.equipped).filter((i): i is Item => !!i && i.level < 10);
-    if (equipped.length === 0) break;
-    const cheapest = equipped.reduce((a, b) => (upgradeCost(a) <= upgradeCost(b) ? a : b));
-    const cost = upgradeCost(cheapest);
-    if (cur.gold < cost) break;
-    const upgraded: Item = { ...cheapest, level: cheapest.level + 1 };
+    const upgrade = findAffordableUpgrade(cur);
+    if (!upgrade) break;
+    const upgraded: Item = { ...upgrade.item, level: upgrade.item.level + 1 };
     const newEq = { ...cur.equipped, [upgraded.slot]: upgraded };
     const newInv = cur.inventory.map((i) => (i.id === upgraded.id ? upgraded : i));
-    cur = { ...cur, gold: cur.gold - cost, equipped: newEq, inventory: newInv };
+    cur = { ...cur, gold: cur.gold - upgrade.cost, equipped: newEq, inventory: newInv };
     upgrades++;
   }
   if (upgrades === 0) return state;
   return {
     ...cur,
     totals: { ...cur.totals, upgrades: cur.totals.upgrades + upgrades },
-    log: pushLog(cur.log, `🔨 Auto-ulepszono ${upgrades}× założony sprzęt`),
+    log: silent ? cur.log : pushLog(cur.log, `🔨 Auto-ulepszono ${upgrades}× założony sprzęt`),
   };
 }
 

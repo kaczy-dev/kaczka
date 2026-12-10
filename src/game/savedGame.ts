@@ -26,7 +26,7 @@ const savedGame = z
     xp: counter.optional(),
     gold: counter.optional(),
     unspentPoints: counter.optional(),
-    stats: z.record(finite).optional(),
+    stats: z.record(z.string(), finite).optional(),
     zoneId: index(ZONES.length - 1).optional(),
     unlockedZone: index(MAX_ZONE_TIER).optional(),
     mobIndex: index(MOBS_PER_BOSS - 1).optional(),
@@ -38,12 +38,12 @@ const savedGame = z
       .refine((value) => Object.hasOwn(AFFIX_BY_ID, value))
       .nullish(),
     inventory: z.array(item).optional(),
-    equipped: z.record(item).optional(),
+    equipped: z.record(z.string(), item).optional(),
     shop: z.array(z.object({ id: z.string(), item, price: counter })).optional(),
     shopRefreshIn: finite.optional(),
     log: z.array(z.string()).optional(),
     lastDrop: z.object({ item, ts: finite }).nullish(),
-    totals: z.record(counter).optional(),
+    totals: z.record(z.string(), counter).optional(),
     prestige: z
       .object({ resets: counter.optional(), points: counter.optional() })
       .passthrough()

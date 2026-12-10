@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from "react";
-import { goldenWaveWindow, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
+import { goldenWaveWindow, SKILL_BY_ID, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
 import type { GameState } from "@/game/useGameState";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -76,10 +76,11 @@ function SkillTooltipBody({
 }
 
 export function SkillBar({ state, onCast }: Props) {
-  const opening = goldenWaveWindow(state);
+  const opening = state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
   const [now, setNow] = useState(() => Date.now());
   const [openId, setOpenId] = useState<SkillId | null>(null);
   const pressTimer = useRef<number | null>(null);
+  const inspected = useRef(false);
   const latestDeadline = SKILL_DEFS.reduce((latest, def) => {
     if (state.level < def.unlockLevel) return latest;
     const { activeUntil, cdUntil } = state.skills[def.id];
@@ -125,8 +126,9 @@ export function SkillBar({ state, onCast }: Props) {
   }, [openId]);
 
   const startPress = (id: SkillId) => {
+    inspected.current = false;
     if (pressTimer.current) window.clearTimeout(pressTimer.current);
-    pressTimer.current = window.setTimeout(() => setOpenId(id), 380);
+    pressTimer.current = window.setTimeout(() => { inspected.current = true; setOpenId(id); }, 380);
   };
   const endPress = () => {
     if (pressTimer.current) { window.clearTimeout(pressTimer.current); pressTimer.current = null; }
@@ -179,8 +181,15 @@ export function SkillBar({ state, onCast }: Props) {
               <TooltipTrigger asChild>
                 <button
                   type="button"
-                  onClick={() => !locked && onCast(def.id)}
-                  disabled={locked}
+                  onClick={event => {
+                    if (inspected.current && event.detail !== 0) {
+                      event.preventDefault();
+                    } else if (!locked) {
+                      onCast(def.id);
+                    }
+                    inspected.current = false;
+                  }}
+                  aria-disabled={locked}
                   aria-label={aria}
                   aria-keyshortcuts={def.hotkey.toLowerCase()}
                   className={cls}
@@ -191,12 +200,12 @@ export function SkillBar({ state, onCast }: Props) {
                 >
                   <span className="skill-icon" aria-hidden>{locked ? "🔒" : def.icon}</span>
                   <span className="skill-meta">
-                    <span className="skill-name">{def.name}</span>
+                    <span className="skill-name"><span className="sm:hidden">{{ furia: "Furia", fala: "Fala", wir: "Wir" }[def.id]}</span><span className="hidden sm:inline">{def.name}</span></span>
                     <span className="skill-sub">
                       {locked
                         ? `Lvl ${def.unlockLevel}`
                         : active
-                        ? `AKTYWNY ${activeLeft.toFixed(1)}s`
+                        ? <><span className="skill-active-label">AKTYWNY </span>{activeLeft.toFixed(1)}s</>
                         : cd
                         ? `${cdSec}s · ${readyPct}%`
                         : "Gotowe"}

@@ -14,7 +14,7 @@ export interface Zone {
   name: string;
   landmark?: "waly-chrobrego" | "park-kasprowicza" | "lucznicza" | "dworzec-niebuszewo" | "lasztownia" | "zamek" | "szmaragdowe" | "quistorp";
   place?: string;
-  waveWeakness?: "opening" | "finisher";
+  waveWeakness?: "opening" | "crossing" | "finisher";
   souvenirs?: Partial<Record<Slot, string[]>>;
   unlockLevel: number;
   baseHp: number;
@@ -37,7 +37,7 @@ export const ZONES: Zone[] = [
   },
   {
     id: 1, name: "Park Kasprowicza", landmark: "park-kasprowicza", unlockLevel: 5,
-    place: "Mostek nad Rusałką",
+    place: "Mostek nad Rusałką", waveWeakness: "finisher",
     baseHp: 80, baseGold: 9, baseXp: 14,
     mobs: [
       { name: "Bojowa Kaczka", emoji: "🦆", hpMul: 1, goldMul: 1, xpMul: 1 },
@@ -80,7 +80,7 @@ export const ZONES: Zone[] = [
   },
   {
     id: 5, name: "Dworzec Niebuszewo", landmark: "dworzec-niebuszewo", unlockLevel: 1,
-    place: "Pętla przy Orzeszkowej",
+    place: "Pętla przy Orzeszkowej", waveWeakness: "crossing",
     baseHp: 20, baseGold: 3, baseXp: 6,
     mobs: [
       { name: "Gołąb z pętli", emoji: "🐦", hpMul: 0.9, goldMul: 1, xpMul: 1 },

@@ -23,7 +23,17 @@ interface Feedback {
   kind: "hit" | "defeat";
 }
 
-export function CombatTargetArt({ state, mob, popKey }: { state: GameState; mob: Mob; popKey: number }) {
+export function CombatTargetArt({ state, mob, popKey, criticalHit }: { state: GameState; mob: Mob; popKey: number; criticalHit: number }) {
+  const portrait = useRef<HTMLSpanElement>(null);
+  useEffect(() => {
+    if (!criticalHit || document.documentElement.classList.contains("reduce-motion") ||
+      window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const flash = portrait.current?.animate([
+      { filter: "brightness(1.6) drop-shadow(0 0 3px #ffd891)" },
+      { filter: "none" },
+    ], { duration: 180, easing: "ease-out" });
+    return () => flash?.cancel();
+  }, [criticalHit]);
   const { zoneId, mobIndex, mobHp, lastSavedTs } = state;
   const bossKills = state.totals.bossKills;
   const boss = mobIndex === MOBS_PER_BOSS - 1;
@@ -52,7 +62,7 @@ export function CombatTargetArt({ state, mob, popKey }: { state: GameState; mob:
   const defeated = effect && current?.kind === "defeat" && !boss;
 
   return (
-    <span className="combat-target-art relative inline-block" aria-hidden="true">
+    <span ref={portrait} className="combat-target-art relative inline-block" aria-hidden="true">
       <span key={popKey} className="inline-block animate-pop">
         <span key={hit ? current.id : "idle"} className="combat-target-pose" data-boss-hit={hit ? effect : undefined}>
           <MobPortrait zone={ZONES[zoneId]} boss={boss} emoji={mob.emoji} />

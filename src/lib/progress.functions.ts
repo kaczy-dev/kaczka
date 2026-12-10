@@ -25,7 +25,7 @@ export const saveCloudProgress = createServerFn({ method: "POST" })
     z.object({
       userId: z.string().uuid(),
       expectedUpdatedAt: z.string().datetime({ offset: true }).nullable(),
-      progress: z.record(z.unknown()),
+      progress: z.record(z.string(), z.unknown()),
     }),
   )
   .handler(async ({ data, context }) => {

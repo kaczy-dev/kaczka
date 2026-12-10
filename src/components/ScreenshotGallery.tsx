@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { toast } from "sonner";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
-import { filterShots, shotFilename, type DateRange, type Shot } from "@/game/gallery";
+import { filterShots, shotFilename, suggestShotCaption, type DateRange, type Shot } from "@/game/gallery";
 
 function downloadShot(s: Shot) {
   const a = document.createElement("a");
@@ -11,29 +11,6 @@ function downloadShot(s: Shot) {
   document.body.appendChild(a);
   a.click();
   a.remove();
-}
-
-async function streamCaption(s: Shot, onText: (t: string) => void, signal: AbortSignal) {
-  const res = await fetch("/api/caption", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ image: s.src, level: s.level }),
-    signal,
-  });
-  if (!res.ok || !res.body) {
-    const msg = await res.json().catch(() => null);
-    throw new Error(msg?.error ?? (res.status === 402 ? "Brak kredytów AI." : res.status === 429 ? "Za dużo próśb — spróbuj za chwilę." : "Nie udało się stworzyć podpisu."));
-  }
-  const reader = res.body.getReader();
-  const dec = new TextDecoder();
-  let text = "";
-  for (;;) {
-    const { done, value } = await reader.read();
-    if (done) break;
-    text += dec.decode(value, { stream: true });
-    onText(text);
-  }
-  return text.trim();
 }
 
 const KEY = "kaczygang.screenshots.v1";
@@ -72,17 +49,13 @@ function compress(file: File): Promise<string> {
 }
 
 /** Osobista galeria zrzutów ekranu w Staty (zapis tylko w tej przeglądarce). */
-export function ScreenshotGallery({ level }: { level: number }) {
+export function ScreenshotGallery({ level, zoneId }: { level: number; zoneId: number }) {
   const [shots, setShots] = useState<Shot[]>([]);
   const [open, setOpen] = useState<Shot | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const [range, setRange] = useState<DateRange>("all");
   const [minLvl, setMinLvl] = useState("");
   const [maxLvl, setMaxLvl] = useState("");
-  const [aiBusy, setAiBusy] = useState<string | null>(null);
-  const [aiDraft, setAiDraft] = useState("");
-  const shotsRef = useRef<Shot[]>([]);
-  shotsRef.current = shots;
   const num = (v: string) => (v.trim() === "" || Number.isNaN(Number(v)) ? null : Number(v));
   const visible = filterShots(shots, range, num(minLvl), num(maxLvl));
   const filtered = range !== "all" || minLvl !== "" || maxLvl !== "";
@@ -114,7 +87,7 @@ export function ScreenshotGallery({ level }: { level: number }) {
       }
       try {
         const src = await compress(f);
-        next = [{ id: crypto.randomUUID(), src, caption: "", ts: Date.now(), level }, ...next];
+        next = [{ id: crypto.randomUUID(), src, caption: "", ts: Date.now(), level, zoneId }, ...next];
       } catch {
         toast.error(`${f.name}: nie udało się wczytać`);
       }
@@ -123,27 +96,12 @@ export function ScreenshotGallery({ level }: { level: number }) {
     if (input.current) input.current.value = "";
   };
 
-  const update = (id: string, caption: string) =>
-    persist(shots.map((s) => (s.id === id ? { ...s, caption: caption.slice(0, 80) } : s)));
-  const aiCaption = async (s: Shot) => {
-    if (aiBusy) return;
-    setAiBusy(s.id);
-    setAiDraft("");
-    const ctrl = new AbortController();
-    try {
-      const text = await streamCaption(s, setAiDraft, ctrl.signal);
-      if (!text) throw new Error("AI nie zwróciło podpisu.");
-      const next = shotsRef.current.map((x) => (x.id === s.id ? { ...x, caption: text.slice(0, 80) } : x));
-      persist(next);
-      setOpen((o) => (o?.id === s.id ? { ...o, caption: text.slice(0, 80) } : o));
-      toast.success("✨ Kronikarz gangu podpisał zdjęcie");
-    } catch (e) {
-      toast.error((e as Error).message);
-    } finally {
-      setAiBusy(null);
-      setAiDraft("");
+  function update(id: string, text: string) {
+    const caption = text.slice(0, 80);
+    if (persist(shots.map((s) => (s.id === id ? { ...s, caption } : s)))) {
+      setOpen(current => current?.id === id ? { ...current, caption } : current);
     }
-  };
+  }
   const remove = (id: string) => {
     persist(shots.filter((s) => s.id !== id));
     setOpen(null);
@@ -216,8 +174,7 @@ export function ScreenshotGallery({ level }: { level: number }) {
                 <img src={s.src} alt={s.caption || "Zrzut ekranu gry"} className="h-full w-full object-cover transition-transform hover:scale-105" />
               </button>
               <input
-                value={aiBusy === s.id ? aiDraft || "✨ Piszę…" : s.caption}
-                readOnly={aiBusy === s.id}
+                value={s.caption}
                 onChange={(e) => update(s.id, e.target.value)}
                 placeholder="Dodaj podpis…"
                 aria-label="Podpis zdjęcia"
@@ -226,7 +183,7 @@ export function ScreenshotGallery({ level }: { level: number }) {
               <div className="flex items-center justify-between gap-1 text-[11px] text-muted-foreground">
                 <span>Lvl {s.level} · {new Date(s.ts).toLocaleDateString("pl-PL")}</span>
                 <span className="flex gap-1">
-                  <button type="button" onClick={() => void aiCaption(s)} disabled={!!aiBusy} aria-label="Podpis AI" title="Podpis AI" className="rounded px-1 hover:bg-muted/60 disabled:opacity-40">✨</button>
+                  <button type="button" onClick={() => update(s.id, suggestShotCaption(s))} aria-label="Zaproponuj podpis" title="Zaproponuj podpis" className="rounded px-1 hover:bg-muted/60">✨</button>
                   <button type="button" onClick={() => downloadShot(s)} aria-label="Pobierz zdjęcie" title="Pobierz" className="rounded px-1 hover:bg-muted/60">⬇️</button>
                 </span>
               </div>
@@ -253,7 +210,7 @@ export function ScreenshotGallery({ level }: { level: number }) {
             <div className="flex items-center justify-between gap-2">
               <p className="text-sm">{open.caption || "Bez podpisu"} · Lvl {open.level}</p>
               <div className="flex flex-wrap gap-2">
-                <Button size="sm" variant="outline" disabled={!!aiBusy} onClick={() => void aiCaption(open)}>{aiBusy === open.id ? "✨ Piszę…" : "✨ Podpis AI"}</Button>
+                <Button size="sm" variant="outline" onClick={() => update(open.id, suggestShotCaption(open))}>✨ Zaproponuj podpis</Button>
                 <Button size="sm" variant="outline" onClick={() => downloadShot(open)}>⬇️ Pobierz</Button>
                 <Button size="sm" variant="outline" onClick={() => remove(open.id)}>Usuń</Button>
                 <Button size="sm" autoFocus onClick={() => setOpen(null)}>Zamknij</Button>

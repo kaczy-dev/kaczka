@@ -1,5 +1,7 @@
-.combat-target-pose { display: inline-block; }
-.battle-target-stage .combat-target-art { filter: drop-shadow(0 4px 8px #000b); }
+.combat-target-pose {
+  display: inline-block;
+  filter: drop-shadow(1px 0 0 #fdf2d9) drop-shadow(-1px 0 0 #fdf2d9) drop-shadow(0 1px 2px #10191c);
+}
 
 .combat-target-art [data-boss-event] {
   position: absolute;

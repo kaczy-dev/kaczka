@@ -2,13 +2,21 @@
 
 ## TODO
 
-- [ ] **Usunąć Lovable.** Kod wykonawczy i zależności zostały zastąpione. Przejrzeć pozostałe pliki i odwołania, a potem usunąć zbędne metadane po sprawdzeniu ich roli.
-- [ ] **Ukryć pliki środowiskowe.** Wyłączyć prawdziwe pliki `.env` ze śledzenia, zostawić lokalną konfigurację na dysku i trzymać sekrety w ustawieniach hostingu. Dodać wzór konfiguracji z pustymi wartościami i zweryfikować zawartość publikowanych plików.
-- [ ] **Przeprowadzić audyt bezpieczeństwa.** Sprawdzić zależności, obsługę sekretów, uprawnienia do zapisów i rankingu oraz zabezpieczenia tras serwerowych. Zapisać wyniki według priorytetu i potwierdzić poprawki testami.
-- [ ] **Ulepszyć UI i UX.** Sprawdzić pierwszą sesję na telefonach i dopracować miejsca, w których gracz gubi cel albo musi wykonać zbędny krok.
-- [ ] **Ulepszyć mechanikę i silnik gry.** Rozwijać różnice między bossami i porównywać wyniki walki na żywo z symulacją offline po każdej zmianie zasad.
-- [ ] **Rozbudować grywalizację.** Dodać cele lokalne powiązane ze szczecińskimi strefami, kolekcje i nagrody zachęcające do powrotu.
-- [ ] **Dopracować efekt dopaminy.** Wyraźnie zapowiadać najbliższą nagrodę i dawać krótką, satysfakcjonującą reakcję po wygranej rundzie, zdobyciu łupu lub ukończeniu kolekcji. Sprawdzić tempo i czytelność także przy wyciszonym dźwięku i ograniczonym ruchu.
+- [x] **Usunąć Lovable.** Kod wykonawczy i zależności zostały zastąpione. Usunięto dwa pozostałe pliki robocze z katalogu narzędzia.
+- [x] **Ukryć pliki środowiskowe.** Prawdziwe pliki `.env` i `.dev.vars` są ignorowane przez Git. W repozytorium jest wzór z pustymi wartościami.
+- [x] **Przeprowadzić audyt bezpieczeństwa kodu i lockfile.** Usunięto trzy płatne trasy AI, zaktualizowano zależności i przejrzano lokalne definicje uprawnień do zapisów oraz rankingu. Obserwacje z audytu są poniżej.
+- [x] **Ulepszyć UI i UX.** Zwiększono pole planszy na telefonie, zmniejszono sterowanie i usunięto osobny podgląd mapy z obu ekranów walki. Wskazówka strategii otwiera zakładkę Staty bez szukania jej na pasku.
+- [x] **Ulepszyć mechanikę i silnik gry.** Dodano osobne okno podatności dla Zawiadowcy oraz podatność Opiekuna Rusałki. Automatyczne ulepszenia zmieniają auto-DPS także w symulacji offline.
+- [x] **Rozbudować grywalizację.** Paszport Szczecina daje pieczątkę za pierwsze zwycięstwo w każdej z ośmiu stref i 300 złota za komplet. Paszport jest w Misjach i zachowuje się po odrodzeniu.
+- [x] **Dopracować reakcje na nagrody.** Wygrana rundy, nowa pieczątka, legendarny łup oraz odebranie misji dają krótkie powiadomienia z istniejącą regulacją dźwięku i ruchu. Podsumowanie wyprawy pokazuje następny próg i nagrodę.
+- [x] **Zastąpić funkcje AI lokalnymi regułami.** Trener i strateg korzystają z aktualnego zapisu. Galeria proponuje podpis ze strefy, poziomu i daty dodania zdjęcia.
+
+### Audyt bezpieczeństwa
+
+- **Wysoki priorytet.** Pierwszy audyt wykazał zgłoszenia dla Vite, Zod i zależności pośrednich. Zaktualizowano Vite do 7.3.8, Zod do 4.6.7 oraz zgodne poprawki w lockfile. Usunięto zbędną wtyczkę Cloudflare Vite. Nitro nadal przygotowuje paczki dla Cloudflare i Vercel. [Audyt Bun](https://bun.com/docs/pm/cli/audit)
+- **Wynik ponownego audytu.** Brak zgłoszeń dla zależności produkcyjnych w `bun audit --prod`. Pełny audyt nadal zgłasza umiarkowaną podatność starszego esbuild wymaganego przez narzędzie migracji Drizzle Kit.
+- **Średni priorytet.** Trzy trasy zewnętrznego AI przyjmowały żądania bez logowania. Zostały usunięte wraz z zależnościami SDK. Zrzuty, stan gry i strategia pozostają w przeglądarce przy użyciu nowych funkcji.
+- **Do sprawdzenia na wdrożeniu.** Kod synchronizacji łączy identyfikator z sesji z RLS ograniczającym odczyt i zapis do własnego wiersza. Oficjalny ranking ma osobne tabele i zapis przez funkcję SQL dla zalogowanych. Weryfikacja dwóch kont na produkcji wymaga działającego logowania i wdrożonych migracji. Starszy ranking publiczny przechowuje także wyniki deklarowane przez klientów. Jego wyniki nie są zwycięstwami oficjalnej Areny.
 
 ## Szczecińskie areny i rozwój oprawy
 
@@ -88,7 +96,7 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 - [x] Sprawdzić testem regresji powrót offline z niedzieli na poniedziałek. Runda trafia do nowego tygodnia, a ponowne wczytanie zachowuje saldo.
 - [x] Sprawdzić testem regresji zmianę konta podczas odczytu. Spóźniona odpowiedź poprzedniej sesji zostaje odrzucona, a zapis używa identyfikatora aktualnej sesji.
 - [x] Dodać workflow GitHub Actions do automatycznej instalacji z `bun.lockb`, kontroli typów, testów i buildu Cloudflare.
-- [ ] Potwierdzić pierwszy przebieg workflow w GitHub Actions po podłączeniu repozytorium. Błędy lintu dotyczące zachowania poprawiać oddzielnie od formatowania. Aktualizacje bibliotek wdrażać pojedynczo po przejściu kontroli.
+- [x] Potwierdzić pierwszy przebieg workflow w GitHub Actions po podłączeniu repozytorium. [Udany przebieg dla wydania 3c3168e](https://github.com/kaczy-dev/kaczka/actions/runs/48224934350)
 - **Odbiór.** Czysta kopia projektu buduje się powtarzalnie. Oba urządzenia wybierają oczekiwany zapis według reguł z `saveSync.ts`. Każde konto widzi swój postęp. Ten etap może ruszyć równolegle po udostępnieniu konfiguracji.
 
 ### 5. Rozbudować zawartość i ustalić zasady rankingu
@@ -105,8 +113,8 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 
 1. Obserwacja pierwszej sesji nowych graczy. Po pierwszym bossie sprawdzić, czy gracz potrafi wskazać następny cel. Zapisać czas, miejsce przerwania i to, czy skorzystał z podpowiedzi.
 2. Próba na fizycznym iPhonie i Androidzie. Porównać zimny start i czas od dotknięcia do trafienia na tym samym telefonie. Sprawdzić obrót, powiększony tekst i wznowienie po zablokowaniu ekranu.
-3. Weryfikacja workflow w GitHub Actions. Lokalna gałąź `codex/kaczka-local` ma za podstawę `origin/main` z prywatnego repozytorium `kaczy-dev/kaczka`. Workflow jest w lokalnych zmianach i czeka na pierwsze uruchomienie po ich wysłaniu.
-4. Wdrożenie migracji Supabase i próba dwóch urządzeń. Ponowny odczyt gotowości zwrócił `400 missing OAuth secret` dla Google OAuth oraz `404 PGRST202` dla funkcji `ranked_arena_standings`. Środowisko lokalne nie udostępnia `DATABASE_URL`. Po uzupełnieniu konfiguracji sprawdzić zapis online i offline, zmianę konta, powrót do `/ranked` i potwierdzony wynik Areny.
+3. Pierwszy workflow na `main` zakończył się pomyślnie. Zmiany po wydaniu `3c3168e` mają lokalną weryfikację.
+4. Wdrożenie migracji Supabase i próba dwóch urządzeń. Ostatni zapisany odczyt gotowości zwrócił `400 missing OAuth secret` dla Google OAuth oraz `404 PGRST202` dla funkcji `ranked_arena_standings`. Po uzupełnieniu konfiguracji sprawdzić zapis online i offline, zmianę konta, powrót do `/ranked` i potwierdzony wynik Areny.
 
 ### Protokół próby pierwszej sesji i telefonu
 

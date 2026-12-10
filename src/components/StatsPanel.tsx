@@ -150,7 +150,7 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
       )}
 
       <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Ładowanie galerii…</p>}>
-        <ScreenshotGallery level={state.level} />
+        <ScreenshotGallery level={state.level} zoneId={state.zoneId} />
       </Suspense>
 
       <EventsSummary />
@@ -174,8 +174,8 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
 
       <CsvExportPanel state={state} />
 
-      <DuckCoach state={state} dps={dps} clickDmg={clickDmg} />
-      <GoalStrategist state={state} dps={dps} clickDmg={clickDmg} />
+      <DuckCoach state={state} />
+      <GoalStrategist state={state} />
 
       <EventsJournal />
 

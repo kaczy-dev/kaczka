@@ -1,5 +1,13 @@
-export interface Shot { id: string; src: string; caption: string; ts: number; level: number }
+import { ZONES } from "./data";
+
+export interface Shot { id: string; src: string; caption: string; ts: number; level: number; zoneId?: number }
 export type DateRange = "all" | "today" | "7d" | "30d";
+
+export function suggestShotCaption(shot: Pick<Shot, "level" | "ts" | "zoneId">): string {
+  const place = shot.zoneId === undefined ? "Kaczygang" : ZONES[shot.zoneId]?.name || "Kaczygang";
+  const date = new Date(shot.ts).toLocaleDateString("pl-PL");
+  return `${place} · Poziom ${shot.level} · ${date} 🦆`;
+}
 
 export function filterShots(shots: Shot[], range: DateRange, minLvl: number | null, maxLvl: number | null, now = Date.now()): Shot[] {
   const day = 86_400_000;

@@ -346,12 +346,16 @@
   animation: reward-in 0.4s cubic-bezier(0.34, 1.56, 0.64, 1) forwards, reward-glow 1.5s ease-in-out infinite;
 }
 @keyframes reward-in {
-  0% { transform: translate(-50%, -30px) scale(0.7); opacity: 0; }
-  100% { transform: translate(-50%, 0) scale(1); opacity: 1; }
+  from { transform: translateY(-12px) scale(0.9); opacity: 0; }
+  to { transform: translateY(0) scale(1); opacity: 1; }
 }
 @keyframes reward-glow {
   0%, 100% { box-shadow: 0 0 24px oklch(0.82 0.15 85 / 0.5), inset 0 1px 0 oklch(0.95 0.05 62 / 0.3); }
   50% { box-shadow: 0 0 36px oklch(0.82 0.15 85 / 0.9), inset 0 1px 0 oklch(0.95 0.05 62 / 0.4); }
+}
+html.reduce-motion .reward-banner { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .reward-banner { animation: none; }
 }
 
 /* Boss aura */
@@ -1956,14 +1960,11 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
 }
 
 /* ============================================================
-   MOBILE QUICK ACTIONS (kontekstowy pasek nad bottom navem)
+   MOBILE QUICK ACTIONS (w panelach gry)
    ============================================================ */
 .mobile-quick-actions {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: calc(58px + env(safe-area-inset-bottom, 0px));
-  z-index: 49;
+  margin-bottom: .5rem;
+  border-radius: .6rem;
   display: flex;
   align-items: stretch;
   justify-content: space-around;
@@ -2034,7 +2035,7 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   .mobile-game-shell {
     /* A perspective ancestor confines position: fixed to the game's content. */
     perspective: none;
-    padding-bottom: calc(120px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
   }
 
   .mobile-game-shell,
