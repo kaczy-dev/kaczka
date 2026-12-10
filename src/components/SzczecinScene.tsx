@@ -54,16 +54,20 @@ interface SceneProps {
 export function SzczecinBackdrop({ zone, isBoss }: SceneProps) {
   if (!zone.landmark) return null;
   const scene = szczecinScenes[zone.landmark];
+  const compactSources = `${scene.thumb} 320w, ${scene.small} 640w, ${scene.medium} 960w`;
   return (
     <div className="szczecin-scene" data-landmark={zone.landmark} aria-hidden="true">
-      <img
-        src={scene.small}
-        srcSet={`${scene.thumb} 320w, ${scene.small} 640w, ${scene.medium} 960w, ${scene.large} 1280w`}
-        sizes="(max-width: 672px) 100vw, 672px"
-        alt=""
-        width={1280}
-        height={853}
-      />
+      <picture>
+        <source media="(max-width: 420px)" srcSet={compactSources} sizes="100vw" />
+        <img
+          src={scene.small}
+          srcSet={`${compactSources}, ${scene.large} 1280w`}
+          sizes="(max-width: 672px) 100vw, 672px"
+          alt=""
+          width={1280}
+          height={853}
+        />
+      </picture>
       <span className={scene.effect} />
       {isBoss && <span key={zone.landmark} className="boss-scene-entry" />}
     </div>

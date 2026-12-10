@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { MobPortrait } from "@/components/MobPortrait";
 import { MOBS_PER_BOSS, ZONES, type Mob } from "@/game/data";
 import type { GameState } from "@/game/useGameState";
+import { shouldReduceMotion } from "@/lib/reducedMotion";
 import "./boss-combat.css";
 
 const effects = {
@@ -26,8 +27,7 @@ interface Feedback {
 export function CombatTargetArt({ state, mob, popKey, criticalHit }: { state: GameState; mob: Mob; popKey: number; criticalHit: number }) {
   const portrait = useRef<HTMLSpanElement>(null);
   useEffect(() => {
-    if (!criticalHit || document.documentElement.classList.contains("reduce-motion") ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!criticalHit || shouldReduceMotion()) return;
     const flash = portrait.current?.animate([
       { filter: "brightness(1.6) drop-shadow(0 0 3px #ffd891)" },
       { filter: "none" },
@@ -44,7 +44,8 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit }: { state: Ga
   useEffect(() => {
     const before = previous.current;
     previous.current = { zoneId, boss, mobHp, bossKills, lastSavedTs };
-    if (before.zoneId !== zoneId || before.lastSavedTs !== lastSavedTs || !before.boss || !bossEffect(zoneId)) return;
+    if (before.zoneId !== zoneId || before.lastSavedTs !== lastSavedTs || !before.boss || !bossEffect(zoneId) ||
+      shouldReduceMotion()) return;
 
     const kind = bossKills > before.bossKills ? "defeat" : boss && mobHp < before.mobHp ? "hit" : null;
     if (kind) setFeedback({ id: ++sequence.current, zoneId, kind });

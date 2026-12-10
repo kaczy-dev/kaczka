@@ -14,6 +14,7 @@ import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
 import { useHotkeys } from "@/hooks/useHotkeys";
+import { useRestartableAnimation } from "@/hooks/useRestartableAnimation";
 import { useAutoRankSubmit } from "@/hooks/useAutoRankSubmit";
 import { SkillBar } from "@/components/SkillBar";
 import { FirstRoundHint } from "@/components/FirstRoundHint";
@@ -21,8 +22,9 @@ import { MobAffixChip } from "@/components/MobAffixChip";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
 import { ZoneAtlas } from "@/components/ZoneAtlas";
 import { CombatDamage } from "@/components/CombatDamage";
+import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { RoundProgress } from "@/components/RoundProgress";
-import { ExpeditionSummary } from "@/components/WeeklyExpedition";
+import { ExpeditionSummary } from "@/components/ExpeditionSummary";
 import { CombatRewardFeedback } from "@/components/CombatRewardFeedback";
 import { OfflineSummaryModal } from "@/components/OfflineSummaryModal";
 
@@ -46,7 +48,7 @@ function BattlePage() {
   const [floats, setFloats] = useState<FloatNum[]>([]);
   const [criticalHit, setCriticalHit] = useState(0);
   const [particles, setParticles] = useState<Particle[]>([]);
-  const [mobShake, setMobShake] = useState(false);
+  const [mobShake, restartMobShake] = useRestartableAnimation();
   const [playerHit, setPlayerHit] = useState(false);
   const [slashKey, setSlashKey] = useState(0);
   const [screenFlash, setScreenFlash] = useState(false);
@@ -70,7 +72,7 @@ function BattlePage() {
 
   // Animuj wejście celu także przy zmianie strefy.
   useEffect(() => {
-    setPopKey(k => k + 1);
+    if (!shouldReduceMotion()) setPopKey(k => k + 1);
   }, [state.mobIndex, state.zoneId]);
 
   useEffect(() => {
@@ -80,7 +82,7 @@ function BattlePage() {
     lastKillsRef.current = state.totals.kills;
     lastBossKillsRef.current = state.totals.bossKills;
     lastLoadRef.current = state.lastSavedTs;
-    if (killed && !loadedSave) {
+    if (killed && !loadedSave && !shouldReduceMotion()) {
       // Particle burst for kill
       const emojis = wasBoss ? ["💥","🪙","💎","🎁","✨","⭐"] : ["🪙","✨","🪶","💨"];
       const newParticles: Particle[] = Array.from({ length: wasBoss ? 18 : 10 }, (_, i) => ({
@@ -111,7 +113,7 @@ function BattlePage() {
   // Mob counter-attack visual every ~3s
   useEffect(() => {
     const id = setInterval(() => {
-      if (state.mobHp <= 0) return;
+      if (state.mobHp <= 0 || shouldReduceMotion()) return;
       setPlayerHit(true);
       setScreenFlash(true);
       const fid = Date.now() + Math.random();
@@ -130,23 +132,31 @@ function BattlePage() {
     if (comboTimer.current) window.clearTimeout(comboTimer.current);
     comboTimer.current = window.setTimeout(() => setCombo(0), 1500);
     const { dmg, crit } = performClick(newCombo);
-    if (crit) setCriticalHit(sequence => sequence + 1);
-
-    setMobShake(true);
-    setSlashKey(k => k + 1);
-    setTimeout(() => setMobShake(false), 250);
+    const animate = !shouldReduceMotion();
+    if (animate) {
+      if (crit) setCriticalHit(sequence => sequence + 1);
+      restartMobShake(250);
+      setSlashKey(k => k + 1);
+    }
     const id = Date.now() + Math.random();
-    setFloats(f => [...f.slice(-4), {
+    const hit: FloatNum = {
       id, value: dmg,
-      x: 30 + Math.random() * 40, y: 25,
+      x: animate ? 30 + Math.random() * 40 : 50, y: 25,
       kind: crit ? "crit" : "hit",
-    }]);
-    if (newCombo > 0 && newCombo % 5 === 0) {
+    };
+    const comboMilestone = newCombo % 5 === 0;
+    setFloats(previous => {
+      const recent = animate ? previous.slice(-4) : previous.filter(float => float.kind === "combo" && !comboMilestone);
+      return [...recent, hit];
+    });
+    if (comboMilestone) {
       const cid = id + 1;
       setFloats(f => [...f, { id: cid, value: 0, x: 50, y: 10, kind: "combo", text: `${newCombo}× COMBO!` }]);
       setTimeout(() => setFloats(f => f.filter(x => x.id !== cid)), 1100);
     }
-    setTimeout(() => setFloats(f => f.filter(x => x.id !== id)), 1000);
+    setTimeout(() => setFloats(previous =>
+      previous.some(float => float.id === id) ? previous.filter(float => float.id !== id) : previous
+    ), 1000);
   }
 
   // Hotkeys for full keyboard play
@@ -301,18 +311,18 @@ function BattlePage() {
                   { label: "Klików do K.O.", value: `${Math.max(1, Math.ceil(state.mobHp / Math.max(1, clickDmg)))}`, accent: "destructive" },
                 ]}
               >
-                <div className={`relative h-7 rounded-full overflow-hidden border border-border/80 hp-track ${hpPct < 25 && state.mobHp > 0 ? "hp-alert" : ""}`}>
-                  <div
+                <span aria-hidden="true" className={`relative block h-7 rounded-full overflow-hidden border border-border/80 hp-track ${hpPct < 25 && state.mobHp > 0 ? "hp-alert" : ""}`}>
+                  <span
                     className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out ${
                       isBoss ? "hp-bar-boss" : "hp-bar-normal"
                     } ${hpPct < 25 ? "hp-bar-low" : ""}`}
                     style={{ width: `${hpPct}%` }}
                   />
-                  <div className="absolute inset-0 hp-shine pointer-events-none rounded-full" />
-                  <div className="absolute inset-0 grid place-items-center">
+                  <span className="absolute inset-0 hp-shine pointer-events-none rounded-full" />
+                  <span className="absolute inset-0 grid place-items-center">
                     <span className="enemy-hp-value tabular-nums">{state.mobHp.toLocaleString()} / {state.mobMaxHp.toLocaleString()} HP</span>
-                  </div>
-                </div>
+                  </span>
+                </span>
               </BarTooltip>
               {hpPct < 25 && state.mobHp > 0 && (
                 <div className="absolute left-1/2 -translate-x-1/2 -top-2 hp-warn-label text-[11px] font-display tracking-widest px-3 py-0.5 rounded-full pointer-events-none z-10">

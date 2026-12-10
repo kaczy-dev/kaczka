@@ -1,5 +1,5 @@
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
-import { lazy, Suspense, useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { lazy, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { hasPublicSupabaseConfig } from "@/integrations/supabase/publicConfig";
 import { useGameState, equipmentImpact, lootUpgrade } from "@/game/useGameState";
@@ -10,8 +10,7 @@ import { ACHIEVEMENTS } from "@/game/achievements";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoundProgress } from "@/components/RoundProgress";
-import { ExpeditionSummary, WeeklyExpedition } from "@/components/WeeklyExpedition";
-import { CityPassport } from "@/components/CityPassport";
+import { ExpeditionSummary } from "@/components/ExpeditionSummary";
 import { CombatRewardFeedback } from "@/components/CombatRewardFeedback";
 import { OfflineSummaryModal } from "@/components/OfflineSummaryModal";
 import { Card } from "@/components/ui/card";
@@ -21,6 +20,7 @@ import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
 import { MobileQuickActions } from "@/components/MobileQuickActions";
 import { useHotkeys } from "@/hooks/useHotkeys";
+import { useRestartableAnimation } from "@/hooks/useRestartableAnimation";
 import { useNarrator } from "@/hooks/useNarrator";
 import { NarratorCaptions } from "@/components/NarratorCaptions";
 import { SkillBar } from "@/components/SkillBar";
@@ -28,10 +28,10 @@ import { FirstRoundHint } from "@/components/FirstRoundHint";
 import { MobAffixChip } from "@/components/MobAffixChip";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
 import { CombatDamage } from "@/components/CombatDamage";
+import { shouldReduceMotion } from "@/lib/reducedMotion";
 
 import { trackEvent } from "@/game/events";
 import { playHit, playDefeat } from "@/game/audio";
-import { DailyQuests } from "@/components/DailyQuests";
 import { questProgress } from "@/game/quests";
 import arenaBg from "@/assets/arena-gold.jpg";
 import { SzczecinBackdrop } from "@/components/SzczecinScene";
@@ -45,6 +45,7 @@ const Leaderboard = lazy(() =>
   import("@/components/Leaderboard").then(({ Leaderboard }) => ({ default: Leaderboard })),
 );
 const StatsPanel = lazy(() => import("@/components/StatsPanel"));
+const QuestsPanel = lazy(() => import("@/components/QuestsPanel"));
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>): { panel?: "quests" } =>
@@ -199,8 +200,8 @@ function KaczygangPage() {
   useNarrator(state.log);
   const [floats, setFloats] = useState<FloatingNum[]>([]);
   const [criticalHit, setCriticalHit] = useState(0);
-  const [shake, setShake] = useState(false);
-  const [heroAttack, setHeroAttack] = useState(false);
+  const [shake, restartShake] = useRestartableAnimation();
+  const [heroAttack, restartHeroAttack] = useRestartableAnimation();
   const [deathFx, setDeathFx] = useState<{ id: number; emoji: string; boss: boolean } | null>(null);
   const [popKey, setPopKey] = useState(0);
   const { panel } = Route.useSearch();
@@ -241,7 +242,9 @@ function KaczygangPage() {
   const currentMob = isBoss ? zone.boss : zone.mobs[state.mobIndex % zone.mobs.length];
   const xpNeed = xpForLevel(state.level);
 
-  useEffect(() => { setPopKey(k => k + 1); }, [state.mobIndex, state.zoneId]);
+  useEffect(() => {
+    if (!shouldReduceMotion()) setPopKey(k => k + 1);
+  }, [state.mobIndex, state.zoneId]);
 
   const lastDropIdRef = useRef<string | null>(null);
   useEffect(() => {
@@ -264,19 +267,22 @@ function KaczygangPage() {
   function handleClick() {
     const defeatedMob = currentMob;
     const { dmg, crit } = performClick();
-    if (crit) setCriticalHit(sequence => sequence + 1);
+    const animate = !shouldReduceMotion();
     const defeated = dmg >= state.mobHp;
     playHit(crit);
     if (defeated) playDefeat(isBoss);
-    setHeroAttack(false);
-    requestAnimationFrame(() => setHeroAttack(true));
-    setTimeout(() => setHeroAttack(false), 460);
-    setShake(true);
-    setTimeout(() => setShake(false), crit ? 380 : 250);
+    if (animate) {
+      if (crit) setCriticalHit(sequence => sequence + 1);
+      restartHeroAttack(460);
+      restartShake(crit ? 380 : 250);
+    }
     const id = Date.now() + Math.random();
-    setFloats(f => [...f.slice(-3), { id, value: dmg, x: 30 + Math.random() * 40, crit }]);
-    setTimeout(() => setFloats(f => f.filter(x => x.id !== id)), 1000);
-    if (defeated && (!isBoss || !bossEffect(zone.id))) {
+    const hit = { id, value: dmg, x: animate ? 30 + Math.random() * 40 : 50, crit };
+    setFloats(previous => animate ? [...previous.slice(-3), hit] : [hit]);
+    setTimeout(() => setFloats(previous =>
+      previous.some(float => float.id === id) ? previous.filter(float => float.id !== id) : previous
+    ), 1000);
+    if (animate && defeated && (!isBoss || !bossEffect(zone.id))) {
       setDeathFx({ id, emoji: defeatedMob.emoji, boss: isBoss });
       setTimeout(() => setDeathFx(current => current?.id === id ? null : current), 620);
     }
@@ -460,18 +466,18 @@ function KaczygangPage() {
                 { label: "Szansa krytu", value: `${Math.round(critChance * 100)}% × ${critMult.toFixed(1)}`, accent: "destructive" },
               ]}
             >
-              <div className={`relative h-6 rounded-full overflow-hidden border border-border/80 hp-track ${(state.mobHp / state.mobMaxHp) * 100 < 25 && state.mobHp > 0 ? "hp-alert" : ""}`}>
-                <div
+              <span aria-hidden="true" className={`relative block h-6 rounded-full overflow-hidden border border-border/80 hp-track ${(state.mobHp / state.mobMaxHp) * 100 < 25 && state.mobHp > 0 ? "hp-alert" : ""}`}>
+                <span
                   className={`absolute inset-y-0 left-0 rounded-full transition-[width] duration-300 ease-out ${
                     isBoss ? "hp-bar-boss" : "hp-bar-normal"
                   } ${(state.mobHp / state.mobMaxHp) * 100 < 25 ? "hp-bar-low" : ""}`}
                   style={{ width: `${(state.mobHp / state.mobMaxHp) * 100}%` }}
                 />
-                <div className="absolute inset-0 hp-shine pointer-events-none rounded-full" />
-                <div className="absolute inset-0 grid place-items-center">
+                <span className="absolute inset-0 hp-shine pointer-events-none rounded-full" />
+                <span className="absolute inset-0 grid place-items-center">
                   <span className="enemy-hp-value tabular-nums">{state.mobHp.toLocaleString()} / {state.mobMaxHp.toLocaleString()} HP</span>
-                </div>
-              </div>
+                </span>
+              </span>
             </BarTooltip>
             {(state.mobHp / state.mobMaxHp) * 100 < 25 && state.mobHp > 0 && (
               <div className="absolute left-1/2 -translate-x-1/2 -top-3 hp-warn-label text-[10px] font-display tracking-widest px-2 py-0.5 rounded-full pointer-events-none z-10">
@@ -535,12 +541,16 @@ function KaczygangPage() {
                     <Link to="/battle" hash="arena-attack">Wróć do walki na Arenie</Link>
                   </Button>
                 )}
-                <WeeklyExpedition expedition={state.expedition} roundsWon={state.totals.roundsWon} postcards={state.expeditionPostcards} />
-                <CityPassport state={state} onTravel={(zoneId) => {
-                  dispatch({ type: "selectZone", zoneId });
-                  returnToCombat();
-                }} />
-                <DailyQuests state={state} onClaim={(questId) => dispatch({ type: "claimQuest", questId })} />
+                <Suspense fallback={<p role="status" className="min-h-[40dvh] text-sm text-muted-foreground">Ładowanie misji…</p>}>
+                  <QuestsPanel
+                    state={state}
+                    onTravel={(zoneId) => {
+                      dispatch({ type: "selectZone", zoneId });
+                      returnToCombat();
+                    }}
+                    onClaim={(questId) => dispatch({ type: "claimQuest", questId })}
+                  />
+                </Suspense>
               </div>
             </TabsContent>
             <TabsContent value="stats">
@@ -634,6 +644,8 @@ function KaczygangPage() {
   );
 }
 
+const INVENTORY_BATCH_SIZE = 24;
+
 function InventoryPanel({ state, dispatch, onEquip }: {
   state: ReturnType<typeof useGameState>["state"];
   dispatch: ReturnType<typeof useGameState>["dispatch"];
@@ -646,6 +658,22 @@ function InventoryPanel({ state, dispatch, onEquip }: {
   const [slotFilter, setSlotFilter] = useState<"all" | Slot>("all");
   const [sortBy, setSortBy] = useState<"power-desc" | "power-asc" | "tier" | "level">("power-desc");
   const [expandedId, setExpandedId] = useState<string | null>(null);
+  const [visibleCount, setVisibleCount] = useState(INVENTORY_BATCH_SIZE);
+  const [firstRevealedId, setFirstRevealedId] = useState<string | null>(null);
+  const firstRevealedButton = useRef<HTMLButtonElement>(null);
+  const allTiersButton = useRef<HTMLButtonElement>(null);
+  const comparisonId = useId();
+
+  useEffect(() => {
+    const button = firstRevealedButton.current;
+    button?.focus({ preventScroll: true });
+    button?.scrollIntoView({ block: "center" });
+  }, [firstRevealedId]);
+
+  function resetBatch() {
+    setVisibleCount(INVENTORY_BATCH_SIZE);
+    setFirstRevealedId(null);
+  }
 
   const filtered = useMemo(() => {
     let list = state.inventory as Item[];
@@ -660,6 +688,9 @@ function InventoryPanel({ state, dispatch, onEquip }: {
     });
     return list;
   }, [state.inventory, tierFilter, slotFilter, sortBy]);
+  const shown = filtered.slice(0, visibleCount);
+  const nextCount = Math.min(INVENTORY_BATCH_SIZE, filtered.length - shown.length);
+  const filtersActive = tierFilter !== "all" || slotFilter !== "all";
 
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
@@ -724,7 +755,7 @@ function InventoryPanel({ state, dispatch, onEquip }: {
 
         {state.inventory.length > 0 && (
           <div className="inv-toolbar">
-            <div className="inv-toolbar-group" role="group" aria-label="Filtr tier">
+            <div className="inv-toolbar-group" role="group" aria-label="Rzadkość przedmiotu">
               {([
                 { v: "all", l: "Wszystko" },
                 { v: "common", l: "Pospolite" },
@@ -733,39 +764,65 @@ function InventoryPanel({ state, dispatch, onEquip }: {
                 { v: "duck", l: "Legendarne" },
               ] as const).map(o => (
                 <button key={o.v} type="button"
-                  className={`inv-chip ${tierFilter === o.v ? "inv-chip-active" : ""}`}
-                  onClick={() => setTierFilter(o.v as any)}>
+                  ref={o.v === "all" ? allTiersButton : undefined}
+                  className="inv-chip"
+                  aria-pressed={tierFilter === o.v}
+                  onClick={() => {
+                    if (o.v === tierFilter) return;
+                    setTierFilter(o.v);
+                    resetBatch();
+                  }}>
                   {o.l}
                 </button>
               ))}
             </div>
-            <div className="inv-toolbar-group" role="group" aria-label="Filtr slot">
+            <div className="inv-toolbar-group" role="group" aria-label="Typ przedmiotu">
               {([
-                { v: "all", l: "🎯" },
-                { v: "weapon", l: "⚔️" },
-                { v: "helmet", l: "🪖" },
-                { v: "armor", l: "🛡️" },
-                { v: "amulet", l: "📿" },
+                { v: "all", icon: "🎯", label: "Wszystkie typy" },
+                { v: "weapon", icon: SLOT_INFO.weapon.emoji, label: SLOT_INFO.weapon.label },
+                { v: "helmet", icon: SLOT_INFO.helmet.emoji, label: SLOT_INFO.helmet.label },
+                { v: "armor", icon: SLOT_INFO.armor.emoji, label: SLOT_INFO.armor.label },
+                { v: "amulet", icon: SLOT_INFO.amulet.emoji, label: SLOT_INFO.amulet.label },
               ] as const).map(o => (
                 <button key={o.v} type="button"
-                  className={`inv-chip ${slotFilter === o.v ? "inv-chip-active" : ""}`}
-                  onClick={() => setSlotFilter(o.v as any)}>
-                  {o.l}
+                  className="inv-chip"
+                  aria-label={o.label}
+                  aria-pressed={slotFilter === o.v}
+                  title={o.label}
+                  onClick={() => {
+                    if (o.v === slotFilter) return;
+                    setSlotFilter(o.v);
+                    resetBatch();
+                  }}>
+                  <span aria-hidden>{o.icon}</span>
                 </button>
               ))}
             </div>
             <div className="inv-toolbar-spacer" />
             <select
               value={sortBy}
-              onChange={(e) => setSortBy(e.target.value as any)}
+              onChange={(e) => {
+                setSortBy(e.target.value as typeof sortBy);
+                resetBatch();
+              }}
               className="inv-chip"
               aria-label="Sortuj"
             >
-              <option value="power-desc">Moc ↓</option>
-              <option value="power-asc">Moc ↑</option>
-              <option value="tier">Tier</option>
-              <option value="level">Poziom +</option>
+              <option value="power-desc">Najmocniejsze</option>
+              <option value="power-asc">Najsłabsze</option>
+              <option value="tier">Najrzadsze</option>
+              <option value="level">Najbardziej ulepszone</option>
             </select>
+            {filtersActive && (
+              <button type="button" className="inv-chip" onClick={() => {
+                setTierFilter("all");
+                setSlotFilter("all");
+                resetBatch();
+                allTiersButton.current?.focus({ preventScroll: true });
+              }}>
+                Wyczyść filtry
+              </button>
+            )}
           </div>
         )}
 
@@ -774,7 +831,7 @@ function InventoryPanel({ state, dispatch, onEquip }: {
           <p className="text-sm text-muted-foreground italic">Brak przedmiotów pasujących do filtrów.</p>
         )}
         <div className="space-y-2">
-          {filtered.map((it: Item) => {
+          {shown.map((it) => {
             const equipped = state.equipped[it.slot] as Item | null | undefined;
             const cur = itemStat(it);
             const eqStat = equipped ? itemStat(equipped) : 0;
@@ -850,7 +907,9 @@ function InventoryPanel({ state, dispatch, onEquip }: {
                 </div>
                 <div className="inventory-item-actions grid w-full grid-cols-[auto_1fr_1fr_auto] items-center gap-1.5 sm:flex sm:w-auto">
                   <Button size="sm" variant="ghost" className="h-11 w-11 sm:h-8 sm:w-8 p-0 text-xs"
+                    ref={it.id === firstRevealedId ? firstRevealedButton : undefined}
                     aria-expanded={isExpanded}
+                    aria-controls={isExpanded ? comparisonId : undefined}
                     aria-label={isExpanded ? "Zwiń porównanie" : "Rozwiń porównanie"}
                     onClick={() => setExpandedId(isExpanded ? null : it.id)}>
                     {isExpanded ? "▲" : "▼"}
@@ -869,8 +928,8 @@ function InventoryPanel({ state, dispatch, onEquip }: {
                     onClick={() => dispatch({ type: "sell", itemId: it.id })}>💰</Button>
                 </div>
               </div>
-              <div className={`cmp-panel tier-${it.tier} ${isExpanded ? "cmp-panel-open" : ""}`}>
-                <div className="cmp-panel-inner">
+              <div id={isExpanded ? comparisonId : undefined} className={`cmp-panel tier-${it.tier} ${isExpanded ? "cmp-panel-open" : ""}`}>
+                {isExpanded && <div className="cmp-panel-inner">
                   <div className="cmp-head">
                     <span className="cmp-label">Statystyka</span>
                     <span className="cmp-val text-muted-foreground">
@@ -931,12 +990,25 @@ function InventoryPanel({ state, dispatch, onEquip }: {
                       <span className="text-muted-foreground ml-auto">koszt: {upCost}🪙</span>
                     </div>
                   )}
-                </div>
+                </div>}
               </div>
               </div>
             );
           })}
         </div>
+        {nextCount > 0 && (
+          <div className="mt-3 flex flex-wrap items-center justify-between gap-2">
+            <p className="text-xs tabular-nums text-muted-foreground" aria-live="polite">
+              Wyświetlono {shown.length} z {filtered.length}
+            </p>
+            <Button className="min-h-11" variant="outline" onClick={() => {
+              setFirstRevealedId(filtered[shown.length].id);
+              setVisibleCount(shown.length + nextCount);
+            }}>
+              Pokaż kolejne {nextCount}
+            </Button>
+          </div>
+        )}
       </div>
     </Card>
   );

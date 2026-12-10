@@ -11,20 +11,6 @@ interface Props {
   roundsWon: number;
 }
 
-export function ExpeditionSummary({ expedition, roundsWon }: Props) {
-  const progress = roundsWon - expedition.startRounds;
-  const next = EXPEDITION_MILESTONES.find((goal) => progress < goal.rounds);
-
-  return (
-    <>
-      <span className="font-semibold">🧭 Wyprawa tygodniowa</span>
-      <span className="tabular-nums text-gold">
-        {next ? `${progress}/${next.rounds} rund · +${next.gold} złota` : "Ukończona"}
-      </span>
-    </>
-  );
-}
-
 const stops = EXPEDITION_MILESTONES.map(goal => ({
   ...goal,
   zone: ZONES.find(zone => zone.landmark === goal.postcard)!,

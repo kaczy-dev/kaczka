@@ -7,6 +7,12 @@
   border-radius: inherit;
 }
 
+.szczecin-scene picture {
+  display: block;
+  width: 100%;
+  height: 100%;
+}
+
 .szczecin-scene img {
   width: 100%;
   height: 100%;
@@ -545,3 +551,12 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
 .atlas-zone-copy strong { font-size: .85rem; overflow-wrap: anywhere; }
 .atlas-zone-copy > span, .atlas-lock { color: var(--muted-foreground); font-size: .73rem; }
 .atlas-zone-copy > .atlas-stamped { color: var(--primary); }
+.atlas-zone-copy > .atlas-current-label {
+  color: var(--primary);
+  font-weight: 650;
+}
+.atlas-row:focus-visible {
+  border-radius: .55rem;
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}

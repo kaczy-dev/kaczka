@@ -5,6 +5,7 @@ import { TIER_INFO, SLOT_INFO } from "@/game/data";
 import { Button } from "@/components/ui/button";
 import { equipmentImpact, lootUpgrade, type GameState } from "@/game/useGameState";
 import { bossEffect } from "@/components/CombatTargetArt";
+import { shouldReduceMotion } from "@/lib/reducedMotion";
 
 interface Props {
   drop: GameState["lastDrop"];
@@ -38,8 +39,7 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
     previous.current = { bossKills, zoneId, lastSavedTs };
     if (!pendingDrop || bossKills <= before.bossKills || zoneId !== before.zoneId ||
       lastSavedTs !== before.lastSavedTs || !bossEffect(zoneId) ||
-      window.matchMedia("(prefers-reduced-motion: reduce)").matches ||
-      document.documentElement.classList.contains("reduce-motion")) {
+      shouldReduceMotion()) {
       setDelayedItem(null);
       return;
     }

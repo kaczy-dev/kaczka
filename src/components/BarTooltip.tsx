@@ -18,6 +18,7 @@ function fmt(n: number) {
 
 export function BarTooltip({ title, current, max, remainingLabel, extraRows, children }: Props) {
   const [open, setOpen] = useState(false);
+  const [hovered, setHovered] = useState(false);
   const pct = max > 0 ? (current / max) * 100 : 0;
   const remaining = Math.max(0, max - current);
 
@@ -29,21 +30,34 @@ export function BarTooltip({ title, current, max, remainingLabel, extraRows, chi
     "text-foreground";
 
   return (
-    <Popover open={open} onOpenChange={setOpen}>
+    <Popover open={open || hovered} onOpenChange={value => {
+      setOpen(value);
+      if (!value) setHovered(false);
+    }}>
       <PopoverTrigger asChild>
-        <div
-          onMouseEnter={() => setOpen(true)}
-          onMouseLeave={() => setOpen(false)}
-          onTouchStart={() => setOpen((o) => !o)}
-          className="cursor-help"
+        <button
+          type="button"
+          aria-label={`${title} · ${fmt(current)} / ${fmt(max)}`}
+          onPointerEnter={event => {
+            if (event.pointerType === "mouse" && !open) setHovered(true);
+          }}
+          onPointerLeave={() => setHovered(false)}
+          onClick={event => {
+            if (!hovered || open) return;
+            event.preventDefault();
+            setOpen(true);
+            setHovered(false);
+          }}
+          className="block w-full min-w-0 cursor-help rounded-full text-left focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
         >
           {children}
-        </div>
+        </button>
       </PopoverTrigger>
       <PopoverContent
         side="top"
         align="center"
         sideOffset={8}
+        aria-label={title}
         onOpenAutoFocus={(e) => e.preventDefault()}
         className="w-60 p-3 text-sm bg-popover/95 backdrop-blur border-border shadow-xl"
       >

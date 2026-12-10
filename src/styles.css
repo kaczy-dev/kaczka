@@ -622,12 +622,17 @@ html.reduce-motion .reward-banner { animation: none; }
   border: 1px solid oklch(0.75 0.20 25 / 0.8);
 }
 
-/* === XP smooth fill: drop CSS transition since JS RAF drives it === */
-.xp-fill {
-  transition: none !important;
-}
-
 /* === XP level-up flash & burst === */
+@keyframes xp-level-fill {
+  0% { width: var(--xp-from); }
+  34%, 44% { width: 100%; }
+  45% { width: 0%; }
+  100% { width: var(--xp-target); }
+}
+.xp-flash .xp-fill {
+  transition: none;
+  animation: xp-level-fill 1.07s ease-out both, hp-flow 3.5s ease-in-out infinite;
+}
 @keyframes xp-flash-glow {
   0%, 100% { box-shadow: 0 0 0 0 oklch(0.85 0.18 95 / 0); }
   50% {
@@ -655,6 +660,22 @@ html.reduce-motion .reward-banner { animation: none; }
   mix-blend-mode: screen;
   animation: xp-burst-sweep 0.9s ease-out;
   border-radius: inherit;
+}
+.reduce-motion :is(.xp-fill, .xp-flash),
+.reduce-motion .xp-fill::after {
+  animation: none;
+  transition: none;
+}
+.reduce-motion .xp-levelup-burst { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .xp-fill,
+  .xp-flash,
+  .xp-flash .xp-fill,
+  .xp-fill::after {
+    animation: none;
+    transition: none;
+  }
+  .xp-levelup-burst { display: none; }
 }
 
 /* === A11y: Large text — bumps base font size, cascades via rem === */
@@ -2111,12 +2132,23 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
 .inv-chip:hover:not(:disabled) {
   border-color: oklch(0.78 0.16 88 / 0.5);
 }
-.inv-chip-active {
+.inv-chip[aria-pressed="true"] {
   background: linear-gradient(180deg,
     oklch(0.78 0.16 88 / 0.28) 0%,
     oklch(0.78 0.16 88 / 0.10) 100%);
   border-color: oklch(0.78 0.16 88 / 0.7);
   color: oklch(0.97 0.05 62);
+}
+.inv-chip:focus-visible {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+@media (width < 640px), (pointer: coarse) {
+  .inv-chip {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+  }
 }
 .inv-toolbar-spacer { flex: 1; }
 
