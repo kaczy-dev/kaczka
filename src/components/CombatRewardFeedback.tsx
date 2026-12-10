@@ -1,6 +1,6 @@
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { PASSPORT_REWARD, PASSPORT_ZONES } from "@/game/cityPassport";
+import { nextPassportZone, PASSPORT_REWARD, PASSPORT_ZONES } from "@/game/cityPassport";
 import { ZONES, zoneTier } from "@/game/data";
 import { EXPEDITION_MILESTONES } from "@/game/expedition";
 import { lootUpgrade, type GameState } from "@/game/useGameState";
@@ -33,9 +33,8 @@ export function CombatRewardFeedback({ state, onTravel }: { state: GameState; on
       const progress = rounds - state.expedition.startRounds;
       const milestone = EXPEDITION_MILESTONES.find(stop => stop.rounds === progress);
       const completed = newStamp && state.cityStamps.length === PASSPORT_ZONES.length;
-      const next = newStamp ? PASSPORT_ZONES.find(zone =>
-        zone.id !== state.zoneId && zoneTier(zone) <= state.unlockedZone && !state.cityStamps.includes(zone.landmark)
-      ) : undefined;
+      const missing = newStamp ? nextPassportZone(state.cityStamps) : undefined;
+      const next = missing && zoneTier(missing) <= state.unlockedZone ? missing : undefined;
       const details = [
         newStamp && `Pieczątka · ${ZONES[state.zoneId].name}`,
         completed && `Paszport · +${PASSPORT_REWARD} złota`,
