@@ -554,6 +554,20 @@ html.reduce-motion .reward-banner { animation: none; }
   50% { opacity: 1; transform: scale(1.15); }
 }
 
+@media (max-height: 430px) {
+  .drop-card { animation: drop-overlay-in .2s ease-out; }
+}
+.reduce-motion :is(.drop-overlay, .drop-card, .drop-item-icon, .drop-beams, .drop-confetti, .drop-sparks) {
+  animation: none;
+}
+.reduce-motion :is(.drop-beams, .drop-confetti, .drop-sparks) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  :is(.drop-overlay, .drop-card, .drop-item-icon, .drop-beams, .drop-confetti, .drop-sparks) {
+    animation: none;
+  }
+  :is(.drop-beams, .drop-confetti, .drop-sparks) { display: none; }
+}
+
 /* === Low-HP alert: shake + alarm glow + scanning red sweep === */
 @keyframes hp-shake {
   0%, 100% { transform: translateX(0); }
