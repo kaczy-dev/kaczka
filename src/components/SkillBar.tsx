@@ -1,3 +1,4 @@
+import { createCombatGesture } from "@/hooks/useCombatInput";
 import { useEffect, useRef, useState } from "react";
 import { goldenWaveWindow, SKILL_BY_ID, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
 import type { GameState } from "@/game/useGameState";
@@ -80,7 +81,7 @@ export function SkillBar({ state, onCast }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const [openId, setOpenId] = useState<SkillId | null>(null);
   const pressTimer = useRef<number | null>(null);
-  const inspected = useRef(false);
+  const [gesture] = useState(createCombatGesture);
   const latestDeadline = SKILL_DEFS.reduce((latest, def) => {
     if (state.level < def.unlockLevel) return latest;
     const { activeUntil, cdUntil } = state.skills[def.id];
@@ -125,10 +126,28 @@ export function SkillBar({ state, onCast }: Props) {
     };
   }, [openId]);
 
-  const startPress = (id: SkillId) => {
-    inspected.current = false;
+  useEffect(() => {
+    const cancel = () => {
+      gesture.onPointerCancel();
+      if (pressTimer.current) window.clearTimeout(pressTimer.current);
+      setOpenId(null);
+    };
+    document.addEventListener("visibilitychange", cancel);
+    window.addEventListener("orientationchange", cancel);
+    return () => {
+      document.removeEventListener("visibilitychange", cancel);
+      window.removeEventListener("orientationchange", cancel);
+      if (pressTimer.current) window.clearTimeout(pressTimer.current);
+    };
+  }, [gesture]);
+
+  const startPress = (id: SkillId, button: HTMLButtonElement) => {
     if (pressTimer.current) window.clearTimeout(pressTimer.current);
-    pressTimer.current = window.setTimeout(() => { inspected.current = true; setOpenId(id); }, 380);
+    pressTimer.current = window.setTimeout(() => {
+      gesture.onPointerCancel();
+      button.focus({ preventScroll: true });
+      setOpenId(id);
+    }, 380);
   };
   const endPress = () => {
     if (pressTimer.current) { window.clearTimeout(pressTimer.current); pressTimer.current = null; }
@@ -136,12 +155,6 @@ export function SkillBar({ state, onCast }: Props) {
 
   return (
     <TooltipProvider delayDuration={150}>
-      {opening && (
-        <p className="boss-weakness" data-active={opening.active} role="status">
-          <strong>{opening.active ? "Boss odsłonięty" : "Słaby punkt bossa"}</strong>
-          <span>Złota Fala zadaje 16× obrażenia kliku {opening.condition}.</span>
-        </p>
-      )}
       <div className="skill-bar grid grid-cols-3 gap-2 mb-2" role="toolbar" aria-label="Umiejętności">
         {SKILL_DEFS.map((def) => {
           const rt = state.skills[def.id];
@@ -175,28 +188,43 @@ export function SkillBar({ state, onCast }: Props) {
           return (
             <Tooltip
               key={def.id}
-              open={openId === def.id ? true : undefined}
-              onOpenChange={(o) => { if (!o && openId === def.id) setOpenId(null); }}
+              open={openId === def.id}
+              onOpenChange={open => setOpenId(current => open ? def.id : current === def.id ? null : current)}
             >
               <TooltipTrigger asChild>
                 <button
                   type="button"
                   onClick={event => {
-                    if (inspected.current && event.detail !== 0) {
+                    if (!gesture.acceptClick(event.detail)) {
                       event.preventDefault();
-                    } else if (!locked) {
-                      onCast(def.id);
+                      return;
                     }
-                    inspected.current = false;
+                    if (locked || cd || active) {
+                      event.preventDefault();
+                      setOpenId(def.id);
+                      return;
+                    }
+                    onCast(def.id);
                   }}
-                  aria-disabled={locked}
+                  aria-disabled={locked || cd || active}
                   aria-label={aria}
                   aria-keyshortcuts={def.hotkey.toLowerCase()}
                   className={cls}
-                  onTouchStart={() => startPress(def.id)}
-                  onTouchEnd={endPress}
-                  onTouchMove={endPress}
-                  onTouchCancel={endPress}
+                  onPointerDown={event => {
+                    gesture.onPointerDown(event);
+                    if (event.pointerType === "touch") startPress(def.id, event.currentTarget);
+                  }}
+                  onPointerMove={event => {
+                    if (gesture.onPointerMove(event)) endPress();
+                  }}
+                  onPointerUp={event => {
+                    gesture.onPointerUp(event);
+                    endPress();
+                  }}
+                  onPointerCancel={() => {
+                    gesture.onPointerCancel();
+                    endPress();
+                  }}
                 >
                   <span className="skill-icon" aria-hidden>{locked ? "🔒" : def.icon}</span>
                   <span className="skill-meta">
@@ -207,7 +235,7 @@ export function SkillBar({ state, onCast }: Props) {
                         : active
                         ? <><span className="skill-active-label">AKTYWNY </span>{activeLeft.toFixed(1)}s</>
                         : cd
-                        ? `${cdSec}s · ${readyPct}%`
+                        ? <>{cdSec}s<span className="hidden sm:inline"> · {readyPct}%</span></>
                         : "Gotowe"}
                     </span>
                   </span>
@@ -244,6 +272,12 @@ export function SkillBar({ state, onCast }: Props) {
           );
         })}
       </div>
+      {opening && (
+        <p className="boss-weakness" data-active={opening.active} role="status">
+          <strong>{opening.active ? "Boss odsłonięty" : "Słaby punkt bossa"}</strong>
+          <span>Złota Fala zadaje 16× obrażenia kliku {opening.condition}.</span>
+        </p>
+      )}
     </TooltipProvider>
   );
 }

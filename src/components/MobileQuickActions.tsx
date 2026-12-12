@@ -1,10 +1,10 @@
-import type { GameState } from "@/game/useGameState";
+import type { GameState, useGameState } from "@/game/useGameState";
 import type { Item, Tier } from "@/game/data";
 
 interface Props {
   tab: string;
   state: GameState;
-  dispatch: (a: any) => void;
+  dispatch: ReturnType<typeof useGameState>["dispatch"];
   setTab: (v: string) => void;
   onCombat: () => void;
 }
@@ -33,12 +33,12 @@ export function MobileQuickActions({ tab, state, dispatch, setTab, onCombat }: P
       { label: "Auto-eq", icon: "🪄", onClick: () => dispatch({ type: "toggleAutoEquipBetter" }), active: state.autoEquipBetter },
     ];
   } else if (tab === "shop") {
-    const canAfford = state.shop.some((o: any) => state.gold >= o.price);
+    const canAfford = state.shop.some(offer => state.gold >= offer.price);
     actions = [
       { label: "Odśwież", icon: "🔄", onClick: () => dispatch({ type: "refreshShop" }), disabled: state.gold < 25 },
       { label: "Kup co się da", icon: "🛒", onClick: () => dispatch({ type: "buyAll" }), disabled: !canAfford },
       { label: "Auto-eq", icon: "🪄", onClick: () => dispatch({ type: "toggleAutoEquipBetter" }), active: state.autoEquipBetter },
-      { label: "→ Eq", icon: "🎒", onClick: () => setTab("inv") },
+      { label: "Sprzęt", icon: "🎒", onClick: () => setTab("inv") },
     ];
   } else if (tab === "stats") {
     const noPts = state.unspentPoints <= 0;
@@ -62,7 +62,8 @@ export function MobileQuickActions({ tab, state, dispatch, setTab, onCombat }: P
       </button>
       {actions.map((a, i) => (
         <button
-          key={i}
+          key={tab + i}
+          aria-pressed={a.active}
           type="button"
           onClick={a.onClick}
           disabled={a.disabled}

@@ -1,11 +1,11 @@
 import { useEffect, useReducer, useState } from "react";
-import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
+import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
 import { SKILL_BY_ID, emptySkills, activeMultipliers, goldenWaveWindow, isReady, type SkillId, type SkillsState } from "./skills";
 import { emptyDaily, rollDailyQuests, todayKey, isQuestComplete, isYesterday, templateFor, type DailyState } from "./quests";
 import { trackEvent } from "./events";
-import { readSavedGame, SAVE_VERSION } from "./savedGame";
+import { readRoundHistory, readSavedGame, ROUND_HISTORY_LIMIT, SAVE_VERSION, type RoundReward } from "./savedGame";
 import { collectExpeditionPostcards, currentExpedition, expeditionRewards, expeditionWeek, type ExpeditionPostcard, type ExpeditionState } from "./expedition";
 import { PASSPORT_REWARD, PASSPORT_ZONES, readCityStamps } from "./cityPassport";
 
@@ -96,6 +96,8 @@ export interface GameState {
 
   log: string[];
   lastDrop: { item: Item; ts: number; autoEquipImpact?: ReturnType<typeof equipmentImpact> } | null;
+  roundHistory: RoundReward[];
+  lastRoundRewardIsLive: boolean;
 
   // v2 additions
   totals: LifetimeTotals;
@@ -183,13 +185,15 @@ function rollShop(zoneId: number): ShopOffer[] {
   });
 }
 
-export function clickDamage(s: GameState): number {
+type CombatStats = Pick<GameState, "stats" | "equipped" | "prestige">;
+
+export function clickDamage(s: CombatStats): number {
   const wep = s.equipped.weapon;
   const wepDmg = wep ? itemStat(wep) : 0;
   return Math.max(1, Math.round((s.stats.strength * 2 + wepDmg) * prestigeMultiplier(s.prestige)));
 }
 
-export function autoDps(s: GameState): number {
+export function autoDps(s: CombatStats): number {
   let dps = s.stats.dexterity;
   for (const slot of ["helmet", "armor", "amulet"] as Slot[]) {
     const it = s.equipped[slot];
@@ -198,7 +202,7 @@ export function autoDps(s: GameState): number {
   return Math.round(dps * prestigeMultiplier(s.prestige));
 }
 
-export function equipmentImpact(state: GameState, item: Item) {
+export function equipmentImpact(state: CombatStats, item: Item) {
   const isWeapon = item.slot === "weapon";
   const stat = isWeapon ? clickDamage : autoDps;
   const before = stat(state);
@@ -213,10 +217,9 @@ export function equipmentImpact(state: GameState, item: Item) {
 
 export function lootUpgrade(state: GameState, drop: GameState["lastDrop"]) {
   if (!drop || state.offlineSummary || drop.autoEquipImpact) return null;
-  const { item } = drop;
-  return state.inventory.some(entry => entry.id === item.id) && equipmentImpact(state, item).delta > 0
-    ? drop
-    : null;
+  const item = state.inventory.find(entry => entry.id === drop.item.id);
+  if (!item || equipmentImpact(state, item).delta <= 0) return null;
+  return item === drop.item ? drop : { ...drop, item };
 }
 
 function passiveDps(state: GameState, at: number) {
@@ -230,12 +233,17 @@ export function critMult(s: GameState): number {
   return Math.min(5, 2 + s.stats.strength * 0.03);
 }
 
+export const COMBO_WINDOW_MS = 1500;
+
+export function comboBonus(combo: number) {
+  return Math.min(3, Math.floor(combo / 5));
+}
+
 export function rollAttack(state: GameState, combo: number, now: number, roll: number) {
   const mults = activeMultipliers(state.skills, now);
   const base = Math.round(clickDamage(state) * mults.clickDmgMul);
   const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus);
-  const comboBonus = Math.min(3, Math.floor(combo / 5));
-  const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus * base;
+  const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus(combo) * base;
   return { dmg, crit };
 }
 
@@ -274,6 +282,8 @@ function initialState(): GameState {
     shop: rollShop(0), shopRefreshIn: 15,
     log: ["Witaj w Kaczygangu! Klikaj kacze moby."],
     lastDrop: null,
+    roundHistory: [],
+    lastRoundRewardIsLive: false,
     totals: emptyTotals(),
     achievements: [],
     autoSellCommon: false,
@@ -341,7 +351,7 @@ export function migrateSave(raw: any): any {
 
 /** Migrate older saves to current shape. */
 export function hydrate(raw: any): GameState {
-  const loaded = migrateSave(raw);
+  const { lastRoundReward: legacyRoundReward, ...loaded } = migrateSave(raw);
   const base = initialState();
   const roundsWon = loaded?.totals?.roundsWon ?? 0;
   const expedition = currentExpedition(loaded?.expedition, roundsWon);
@@ -359,6 +369,8 @@ export function hydrate(raw: any): GameState {
     lastSavedTs: typeof loaded?.lastSavedTs === "number" ? loaded.lastSavedTs : null,
     offlineSummary: null,
     skills: { ...emptySkills(), ...(loaded?.skills ?? {}) },
+    roundHistory: readRoundHistory(loaded?.roundHistory, legacyRoundReward, roundsWon),
+    lastRoundRewardIsLive: false,
     version: SAVE_VERSION,
     mobAffix: loaded?.mobAffix ?? null,
     prestige: { ...emptyPrestige(), ...(loaded?.prestige ?? {}), history: Array.isArray(loaded?.prestige?.history) ? loaded.prestige.history : [] },
@@ -557,6 +569,17 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   const round = s.round;
   if (isBoss) {
     newState.round = { ...round, points: 0 };
+    const reward: RoundReward = {
+      round: newState.totals.roundsWon + 1,
+      zoneId: s.zoneId,
+      gold: killGold,
+      xp,
+      expeditionGold,
+      passportGold,
+      gilded: s.mobAffix === GILDED_BOSS_AFFIX.id,
+    };
+    newState.roundHistory = [reward, ...s.roundHistory].slice(0, ROUND_HISTORY_LIMIT);
+    newState.lastRoundRewardIsLive = !opts.silent;
     newState.totals = {
       ...newState.totals,
       roundsWon: newState.totals.roundsWon + 1,
@@ -949,6 +972,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         expedition: state.expedition,
         expeditionPostcards: state.expeditionPostcards,
         cityStamps: state.cityStamps,
+        roundHistory: state.roundHistory,
         round: { points: 0, target: state.round.target },
         log: pushLog(state.log, `🥚 Odrodzenie #${state.prestige.resets + 1}! +${gained} pkt prestiżu (łącznie ${points})`),
       };
@@ -1058,7 +1082,7 @@ export function useGameState() {
   useEffect(() => {
     if (!loaded) return;
     try {
-      const toSave = { ...state, lastSavedTs: Date.now(), offlineSummary: null };
+      const toSave = { ...state, lastRoundRewardIsLive: undefined, lastSavedTs: Date.now(), offlineSummary: null };
       localStorage.setItem(SAVE_KEY, JSON.stringify(toSave));
     } catch {}
   }, [loaded, state]);

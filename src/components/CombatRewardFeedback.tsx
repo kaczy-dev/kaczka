@@ -1,8 +1,8 @@
+import { useMobileCombat } from "@/hooks/use-mobile";
 import { useEffect, useRef } from "react";
 import { toast } from "sonner";
-import { nextPassportZone, PASSPORT_REWARD, PASSPORT_ZONES } from "@/game/cityPassport";
+import { nextPassportZone } from "@/game/cityPassport";
 import { ZONES, zoneTier } from "@/game/data";
-import { EXPEDITION_MILESTONES } from "@/game/expedition";
 import { lootUpgrade, type GameState } from "@/game/useGameState";
 
 const REWARD_TOAST = "combat-reward";
@@ -10,7 +10,8 @@ const REWARD_TOAST = "combat-reward";
 export function CombatRewardFeedback({ state, onTravel }: { state: GameState; onTravel: (zoneId: number) => void }) {
   const previous = useRef(state);
   const pendingVictory = useRef<(() => void) | null>(null);
-  const lootOpen = !!lootUpgrade(state, state.lastDrop);
+  const mobile = useMobileCombat();
+  const lootOpen = !mobile && !!lootUpgrade(state, state.lastDrop);
   useEffect(() => () => {
     pendingVictory.current = null;
     toast.dismiss(REWARD_TOAST);
@@ -21,7 +22,6 @@ export function CombatRewardFeedback({ state, onTravel }: { state: GameState; on
     previous.current = state;
     if (before.lastSavedTs !== state.lastSavedTs || state.offlineSummary) return;
 
-    const rounds = state.totals.roundsWon;
     const newStamp = state.cityStamps.length > before.cityStamps.length;
     const drop = state.lastDrop?.item.id !== before.lastDrop?.item.id ? state.lastDrop : null;
     const legendary = drop?.item.tier === "duck";
@@ -29,23 +29,37 @@ export function CombatRewardFeedback({ state, onTravel }: { state: GameState; on
     const equipMessage = autoEquipImpact
       ? `Założono ${drop.item.name} · ${autoEquipImpact.label} +${autoEquipImpact.delta}`
       : null;
-    if (rounds > before.totals.roundsWon) {
-      const progress = rounds - state.expedition.startRounds;
-      const milestone = EXPEDITION_MILESTONES.find(stop => stop.rounds === progress);
-      const completed = newStamp && state.cityStamps.length === PASSPORT_ZONES.length;
+    const reward = state.roundHistory[0];
+    if (reward && state.lastRoundRewardIsLive && state.totals.roundsWon > before.totals.roundsWon) {
+      const completed = reward.passportGold > 0;
       const missing = newStamp ? nextPassportZone(state.cityStamps) : undefined;
       const next = missing && zoneTier(missing) <= state.unlockedZone ? missing : undefined;
       const details = [
-        newStamp && `Pieczątka · ${ZONES[state.zoneId].name}`,
-        completed && `Paszport · +${PASSPORT_REWARD} złota`,
-        milestone && `Wyprawa · +${milestone.gold} złota`,
+        newStamp && `Pieczątka · ${ZONES[reward.zoneId].name}`,
+        completed && `Paszport · +${reward.passportGold} złota`,
+        reward.expeditionGold > 0 && `Wyprawa · +${reward.expeditionGold} złota`,
         equipMessage ?? (drop && `${legendary ? "Legendarny łup" : "Łup"} · ${drop.item.name}`),
         next && `Kolejna pieczątka · ${next.name}`,
       ].filter(Boolean).join(" · ");
       const showVictory = () => toast.success(completed ? "Paszport Szczecina ukończony!" : "Runda wygrana!", {
         id: REWARD_TOAST,
-        duration: next ? 14000 : completed ? 5000 : 2300,
-        description: details || undefined,
+        duration: next ? (mobile ? 6500 : 14000) : completed ? 5000 : 3500,
+        description: (
+          <div>
+            <div className="font-semibold tabular-nums">
+              {reward.gilded && "Pozłacany boss · "}+{reward.gold.toLocaleString("pl-PL")} złota · +{reward.xp.toLocaleString("pl-PL")} XP
+            </div>
+            {!mobile && details && <div>{details}</div>}
+            {mobile && (
+              <div>{[
+                reward.expeditionGold > 0 && `Wyprawa +${reward.expeditionGold} 🪙`,
+                completed && `Paszport +${reward.passportGold} 🪙`,
+                equipMessage,
+                newStamp && (next ? `📍 ${next.name}` : "Nowa pieczątka"),
+              ].filter(Boolean).join(" · ")}</div>
+            )}
+          </div>
+        ),
         closeButton: !!next,
         action: next ? {
           label: "Walcz tam",
@@ -62,7 +76,7 @@ export function CombatRewardFeedback({ state, onTravel }: { state: GameState; on
       state.daily.quests.some(quest => quest.claimed && before.daily.quests.some(old => old.id === quest.id && !old.claimed))) {
       toast.success("Nagroda za misję odebrana", { id: "combat-reward", duration: 1900 });
     }
-  }, [state, onTravel, lootOpen]);
+  }, [state, onTravel, lootOpen, mobile]);
 
   useEffect(() => {
     if (lootOpen || state.offlineSummary) return;

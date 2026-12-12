@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { MobPortrait } from "@/components/MobPortrait";
-import { MOBS_PER_BOSS, ZONES, type Mob } from "@/game/data";
+import { MOBS_PER_BOSS, ZONES, type Mob, type Zone } from "@/game/data";
 import type { GameState } from "@/game/useGameState";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import "./boss-combat.css";
@@ -11,11 +11,14 @@ const effects = {
   lucznicza: "arrow",
   szmaragdowe: "emerald",
   quistorp: "crown",
-} as const;
+  "dworzec-niebuszewo": "signal",
+  lasztownia: "sparks",
+  zamek: "feathers",
+} as const satisfies Record<NonNullable<Zone["landmark"]>, string>;
 
 export function bossEffect(zoneId: number) {
   const landmark = ZONES[zoneId].landmark;
-  return landmark && landmark in effects ? effects[landmark as keyof typeof effects] : undefined;
+  return landmark && effects[landmark];
 }
 
 interface Feedback {

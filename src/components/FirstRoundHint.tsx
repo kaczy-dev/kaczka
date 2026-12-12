@@ -1,7 +1,7 @@
 import { Button } from "@/components/ui/button";
+import { lootUpgrade, type GameState } from "@/game/useGameState";
 import { itemStat } from "@/game/data";
 import { SKILL_BY_ID } from "@/game/skills";
-import type { GameState } from "@/game/useGameState";
 
 export function FirstRoundHint({
   state,
@@ -10,7 +10,7 @@ export function FirstRoundHint({
   state: GameState;
   onEquip: (itemId: string) => void;
 }) {
-  if (state.totals.roundsWon > 0) return null;
+  if (state.totals.roundsWon > 0 || lootUpgrade(state, state.lastDrop)) return null;
 
   const improvement = state.inventory.find((item) => {
     const equipped = state.equipped[item.slot];

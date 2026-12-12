@@ -32,6 +32,26 @@
   background: radial-gradient(ellipse at 50% 25%, #fff1aab8, #df963b38 36%, transparent 65%);
 }
 
+[data-boss-effect="signal"][data-boss-event="hit"] {
+  background:
+    radial-gradient(circle at 23% 32%, #fff8cc 2%, #ffa33c99 4%, transparent 12%),
+    radial-gradient(circle at 77% 32%, #fff8cc 2%, #ffa33c99 4%, transparent 12%);
+}
+[data-boss-effect="sparks"][data-boss-event="hit"] {
+  background: repeating-conic-gradient(from 6deg, #ffdb79 0 3deg, transparent 4deg 37deg);
+  mask-image: radial-gradient(transparent 35%, black 47%, transparent 65%);
+}
+[data-boss-effect="feathers"][data-boss-event="hit"] {
+  background:
+    linear-gradient(40deg, transparent 41%, #ffefb5 43%, transparent 45%) left / 50% 100% no-repeat,
+    linear-gradient(-40deg, transparent 41%, #ffefb5 43%, transparent 45%) right / 50% 100% no-repeat;
+}
+
+[data-boss-hit="signal"] { animation: boss-ripple-hit .24s ease-out; }
+[data-boss-hit="sparks"] { animation: boss-lantern-hit .27s ease-out; transform-origin: 50% 90%; }
+[data-boss-hit="feathers"] { animation: boss-wing-hit .28s ease-out; }
+@keyframes boss-wing-hit { 40% { transform: translateY(-10%) rotate(5deg); } }
+
 [data-boss-hit="lantern"] { animation: boss-lantern-hit .27s ease-out; }
 [data-boss-hit="ripple"] { animation: boss-ripple-hit .28s ease-out; }
 [data-boss-hit="arrow"] { animation: boss-arrow-hit .24s ease-out; }
@@ -52,6 +72,14 @@
 [data-boss-effect="arrow"][data-boss-event="defeat"] { animation: boss-arrow-defeat .61s ease-in both; }
 [data-boss-effect="emerald"][data-boss-event="defeat"] { animation: boss-ripple-defeat .61s ease-in both; }
 [data-boss-effect="crown"][data-boss-event="defeat"] { animation: boss-lantern-defeat .61s ease-in both; }
+
+[data-boss-effect="signal"][data-boss-event="defeat"] { animation: boss-arrow-defeat .61s ease-in both; }
+[data-boss-effect="sparks"][data-boss-event="defeat"] { animation: boss-lantern-defeat .61s ease-in both; }
+[data-boss-effect="feathers"][data-boss-event="defeat"] { animation: boss-wing-defeat .61s ease-in both; }
+@keyframes boss-wing-defeat {
+  from { opacity: 1; transform: translateX(-50%); }
+  to { opacity: 0; transform: translate(-32%, -48%) rotate(12deg) scale(.65); }
+}
 
 @keyframes boss-hit-accent {
   from { opacity: .8; transform: scale(.8); }
