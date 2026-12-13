@@ -67,6 +67,7 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit }: { state: Ga
 
   return (
     <span ref={portrait} className="combat-target-art relative inline-block" aria-hidden="true">
+      <span className="target-pulse" />
       <span key={popKey} className="inline-block animate-pop">
         <span key={hit ? current.id : "idle"} className="combat-target-pose" data-boss-hit={hit ? effect : undefined}>
           <MobPortrait zone={ZONES[zoneId]} boss={boss} emoji={mob.emoji} />

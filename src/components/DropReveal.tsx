@@ -8,12 +8,13 @@ import { equipmentImpact, lootUpgrade, type GameState } from "@/game/useGameStat
 import { bossEffect } from "@/components/CombatTargetArt";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 
-interface Props {
+export interface DropProps {
   drop: GameState["lastDrop"];
   state: GameState;
   onClose: () => void;
   onEquip: (id: string) => void;
   attackButtonRef: RefObject<HTMLButtonElement | null>;
+  showEquipToast?: boolean;
 }
 
 const TIER_LABEL = {
@@ -26,7 +27,7 @@ const TIER_LABEL = {
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackButtonRef }: Props) {
+export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackButtonRef, showEquipToast = true }: DropProps) {
   const mobile = useMobileCombat();
   const pendingDrop = lootUpgrade(state, latestDrop);
   const pendingId = pendingDrop?.item.id;
@@ -40,7 +41,7 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
   useLayoutEffect(() => {
     const before = previous.current;
     previous.current = { bossKills, zoneId, lastSavedTs };
-    if (!pendingId || bossKills <= before.bossKills || zoneId !== before.zoneId ||
+    if (mobile || !pendingId || bossKills <= before.bossKills || zoneId !== before.zoneId ||
       lastSavedTs !== before.lastSavedTs || !bossEffect(zoneId) ||
       shouldReduceMotion()) {
       setDelayedItem(null);
@@ -50,7 +51,7 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
     setDelayedItem(pendingId);
     const timer = window.setTimeout(() => setDelayedItem(null), 420);
     return () => window.clearTimeout(timer);
-  }, [pendingId, bossKills, zoneId, lastSavedTs]);
+  }, [pendingId, bossKills, zoneId, lastSavedTs, mobile]);
 
   const drop = pendingId === delayedItem ? null : pendingDrop;
 
@@ -131,7 +132,9 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
   function equip() {
     onEquip(item.id);
     closeAndResume();
-    toast.success(`Założono ${item.name}`, { description: `${label} · ${before} → ${after}`, duration: 2400 });
+    if (showEquipToast) {
+      toast.success(`Założono ${item.name}`, { description: `${label} · ${before} → ${after}`, duration: 2400 });
+    }
   }
 
   if (mobile) {

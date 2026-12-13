@@ -1,4 +1,6 @@
+import { Zap, Waves, Tornado, LockKeyhole } from "lucide-react";
 import { createCombatGesture } from "@/hooks/useCombatInput";
+import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { useEffect, useRef, useState } from "react";
 import { goldenWaveWindow, SKILL_BY_ID, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
 import type { GameState } from "@/game/useGameState";
@@ -79,6 +81,22 @@ function SkillTooltipBody({
 export function SkillBar({ state, onCast }: Props) {
   const opening = state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
   const [now, setNow] = useState(() => Date.now());
+  const bar = useRef<HTMLDivElement>(null);
+  const previousTime = useRef(now);
+  useEffect(() => {
+    const before = previousTime.current;
+    previousTime.current = now;
+    if (now === before || now - before > 500 || document.hidden || shouldReduceMotion()) return;
+    for (const { id } of SKILL_DEFS) {
+      const { cdUntil } = state.skills[id];
+      if (before < cdUntil && cdUntil <= now) {
+        bar.current?.querySelector(`[data-skill="${id}"].skill-ready .skill-icon`)?.animate(
+          [{ transform: "scale(.85)" }, { transform: "scale(1.22)" }, { transform: "scale(1)" }],
+          { duration: 300, easing: "ease-out" },
+        );
+      }
+    }
+  }, [now, state.skills]);
   const [openId, setOpenId] = useState<SkillId | null>(null);
   const pressTimer = useRef<number | null>(null);
   const [gesture] = useState(createCombatGesture);
@@ -155,7 +173,7 @@ export function SkillBar({ state, onCast }: Props) {
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div className="skill-bar grid grid-cols-3 gap-2 mb-2" role="toolbar" aria-label="Umiejętności">
+      <div ref={bar} className="skill-bar grid grid-cols-3 gap-2 mb-2" role="toolbar" aria-label="Umiejętności">
         {SKILL_DEFS.map((def) => {
           const rt = state.skills[def.id];
           const locked = state.level < def.unlockLevel;
@@ -170,6 +188,7 @@ export function SkillBar({ state, onCast }: Props) {
             : 0;
           const cdSec = (cdLeft / 1000).toFixed(cdLeft < 3000 ? 1 : 0);
 
+          const Icon = locked ? LockKeyhole : { furia: Zap, fala: Waves, wir: Tornado }[def.id];
           const cls =
             "skill-btn " +
             (locked ? "skill-locked " : "") +
@@ -209,7 +228,7 @@ export function SkillBar({ state, onCast }: Props) {
                   aria-disabled={locked || cd || active}
                   aria-label={aria}
                   aria-keyshortcuts={def.hotkey.toLowerCase()}
-                  className={cls}
+                  className={cls} data-skill={def.id}
                   onPointerDown={event => {
                     gesture.onPointerDown(event);
                     if (event.pointerType === "touch") startPress(def.id, event.currentTarget);
@@ -226,7 +245,7 @@ export function SkillBar({ state, onCast }: Props) {
                     endPress();
                   }}
                 >
-                  <span className="skill-icon" aria-hidden>{locked ? "🔒" : def.icon}</span>
+                  <span className="skill-icon" aria-hidden><Icon size={18} /></span>
                   <span className="skill-meta">
                     <span className="skill-name"><span className="sm:hidden">{{ furia: "Furia", fala: "Fala", wir: "Wir" }[def.id]}</span><span className="hidden sm:inline">{def.name}</span></span>
                     <span className="skill-sub">

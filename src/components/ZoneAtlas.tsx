@@ -1,5 +1,5 @@
 import { ArrowRight, LockKeyhole, Map, MapPin } from "lucide-react";
-import { useRef } from "react";
+import { memo, useEffect, useRef, useState } from "react";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -7,7 +7,7 @@ import { ZONES, ZONES_BY_LEVEL, zoneTier } from "@/game/data";
 import { nextPassportZone, PASSPORT_ZONES } from "@/game/cityPassport";
 import type { GameState } from "@/game/useGameState";
 
-export function ZoneAtlas({
+export const ZoneAtlas = memo(function ZoneAtlas({
   currentZoneId,
   unlockedZone,
   cityStamps,
@@ -18,11 +18,24 @@ export function ZoneAtlas({
   cityStamps: GameState["cityStamps"];
   onSelect: (zoneId: number) => void;
 }) {
-  const listRef = useRef<HTMLUListElement>(null);
+  const [list, setList] = useState<HTMLUListElement | null>(null);
   const currentRowRef = useRef<HTMLLIElement>(null);
   const currentLandmark = ZONES[currentZoneId].landmark;
   const next = currentLandmark && cityStamps.includes(currentLandmark) ? nextPassportZone(cityStamps) : undefined;
   const suggestedZone = next && zoneTier(next) <= unlockedZone ? next : undefined;
+
+  useEffect(() => {
+    if (!list) return;
+    const observer = new ResizeObserver(() => {
+      const focused = document.activeElement;
+      const row = focused instanceof HTMLElement && list.contains(focused)
+        ? focused.closest<HTMLElement>(".atlas-row")
+        : currentRowRef.current;
+      if (row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
+    });
+    observer.observe(list);
+    return () => observer.disconnect();
+  }, [list]);
 
   return (
     <Dialog>
@@ -35,12 +48,10 @@ export function ZoneAtlas({
       <DialogContent
         className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-xl grid-rows-[auto_minmax(0,1fr)] rounded-xl p-3 sm:p-5 [&>button]:right-1 [&>button]:top-1 [&>button]:grid [&>button]:size-[44px] [&>button]:place-items-center"
         onOpenAutoFocus={event => {
-          const list = listRef.current;
           const row = currentRowRef.current;
-          if (!list || !row) return;
+          if (!row) return;
           event.preventDefault();
           row.focus({ preventScroll: true });
-          list.scrollTop = Math.max(0, row.offsetTop - (list.clientHeight - row.offsetHeight) / 2);
         }}
       >
         <header>
@@ -65,7 +76,7 @@ export function ZoneAtlas({
             </DialogClose>
           )}
         </header>
-        <ul ref={listRef} aria-label="Strefy Szczecina" tabIndex={0} className="relative grid min-h-0 gap-2 overflow-y-auto overscroll-contain p-1 sm:grid-cols-2">
+        <ul ref={setList} aria-label="Strefy Szczecina" tabIndex={0} className="relative grid min-h-0 gap-2 overflow-y-auto overscroll-contain p-1 sm:grid-cols-2">
           {ZONES_BY_LEVEL.map(zone => {
             const current = zone.id === currentZoneId;
             const locked = zoneTier(zone) > unlockedZone;
@@ -107,4 +118,4 @@ export function ZoneAtlas({
       </DialogContent>
     </Dialog>
   );
-}
+});

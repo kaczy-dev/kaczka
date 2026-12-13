@@ -3,6 +3,17 @@ import { createCombatGesture } from "../useCombatInput";
 
 const point = { clientX: 120, clientY: 210 };
 
+it("rozlicza dotyk przy puszczeniu i ignoruje wtórny click", () => {
+  const gesture = createCombatGesture();
+  const touch = { ...point, pointerId: 7 };
+  gesture.onPointerDown(touch);
+  expect(gesture.onPointerUp({ ...touch, pointerId: 8 })).toBe(false);
+  expect(gesture.onPointerUp(touch) && gesture.acceptClick(1)).toBe(true);
+  expect(gesture.acceptClick(1)).toBe(false);
+  expect(gesture.onPointerUp(touch)).toBe(false);
+  expect(gesture.acceptClick(0)).toBe(true);
+});
+
 it("przyjmuje po jednym kliknięciu na każdy z dziesięciu dotyków", () => {
   const gesture = createCombatGesture();
   for (let i = 0; i < 10; i++) {
@@ -17,10 +28,11 @@ it("anuluje atak po przewinięciu lub przerwaniu dotyku i obsługuje klawiaturę
   const gesture = createCombatGesture();
   gesture.onPointerDown(point);
   gesture.onPointerMove({ ...point, clientY: 240 });
-  gesture.onPointerUp(point);
+  expect(gesture.onPointerUp(point)).toBe(false);
   expect(gesture.acceptClick(1)).toBe(false);
   gesture.onPointerDown(point);
   gesture.onPointerCancel();
+  expect(gesture.onPointerUp(point)).toBe(false);
   expect(gesture.acceptClick(1)).toBe(false);
   expect(gesture.acceptClick(0)).toBe(true);
 });

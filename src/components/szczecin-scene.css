@@ -320,12 +320,12 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   border-radius: 0;
 }
 .map-dialog-full img { flex: 1 1 0; max-height: none; }
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .arena-diorama .arena-stage { padding-block: 4px 6px !important; }
   .arena-stage .mob-target { margin-bottom: .25rem; }
 }
 
-@media (max-width: 639px), (orientation: landscape) and (max-height: 480px) {
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
   [data-city-arena] .arena-heading {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -612,7 +612,7 @@ html.left-handed .combo-meter { order: 1; }
   outline: 2px solid #ffc475;
   outline-offset: 1px;
 }
-@media (max-width: 639px), (orientation: landscape) and (max-height: 480px) {
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
   .combat-damage {
     left: 4px;
     translate: 50% 0;
@@ -635,10 +635,9 @@ html.left-handed .combo-meter { order: 1; }
   .arena-stage .mob-name, .battle-target-stage .battle-target-name { font-size: 1rem; }
   .battle-card .battle-hp { padding-inline: .85rem; }
 }
-@media (max-width: 639px) and (orientation: portrait) {
+@media (max-width: 767px) and (orientation: portrait) {
   .battle-combat { display: flex; flex-direction: column; }
   .battle-controls { display: contents; }
-  .battle-hp { order: -1; }
   .battle-attack { margin-top: .4rem; }
 }
 @media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) {
@@ -694,13 +693,13 @@ html.left-handed .combo-meter { order: 1; }
   .szczecin-scene[data-landmark="quistorp"] { --mobile-scene-y: 44%; }
 }
 
-@media (max-width: 359px), (max-height: 480px) and (max-width: 639px) {
+@media (max-width: 359px), (max-height: 480px) and (max-width: 767px) {
   .combat-actions .attack-power { display: none; }
   .combat-actions .btn-attack { font-size: .95rem; }
   .combat-damage { font-size: 13px; }
   .combat-damage-label { font-size: 10px; }
 }
-@media (max-width: 639px) and (max-height: 680px) and (orientation: portrait) {
+@media (max-width: 767px) and (max-height: 680px) and (orientation: portrait) {
   .battle-header, .battle-xp { margin-bottom: .2rem; }
   .mobile-battle-shell .battle-target-stage, .arena-diorama[data-city-arena] .arena-stage {
     min-height: clamp(165px, 30dvh, 204px);
@@ -710,13 +709,13 @@ html.left-handed .combo-meter { order: 1; }
   .boss-portrait { width: 76px; height: 76px; }
 }
 
-@media (orientation: landscape) and (max-width: 639px) and (max-height: 480px) {
+@media (orientation: landscape) and (max-width: 767px) and (max-height: 480px) {
   [data-city-arena] .boss-portrait { width: 68px; height: 68px; }
   [data-city-arena] :is(.mob-stage, .battle-target-stage > button) { margin-inline-start: 25%; }
   .combat-damage { padding-inline: 3px; }
   .arena-stage .combat-damage { top: 57%; }
 }
-@media (max-width: 639px), (max-height: 480px) {
+@media (max-width: 767px), (max-height: 480px) {
   [data-city-arena] .hp-alert { animation: none; }
   [data-city-arena] .hp-alert::after { display: none; }
 }

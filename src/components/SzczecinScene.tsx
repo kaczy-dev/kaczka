@@ -1,3 +1,5 @@
+import { memo, useEffect, useRef, useState } from "react";
+import { shouldReduceMotion } from "@/lib/reducedMotion";
 import waterfrontThumb from "@/assets/waly-chrobrego-320.webp";
 import waterfrontSmall from "@/assets/waly-chrobrego-640.webp";
 import waterfrontMedium from "@/assets/waly-chrobrego-960.webp";
@@ -32,6 +34,8 @@ import towerMedium from "@/assets/quistorp-960.webp";
 import towerLarge from "@/assets/quistorp-1280.webp";
 import type { Zone } from "@/game/data";
 import "./szczecin-scene.css";
+import "./mobile-combat.css";
+import "./desktop-combat.css";
 
 type Landmark = NonNullable<Zone["landmark"]>;
 
@@ -51,25 +55,65 @@ interface SceneProps {
   isBoss: boolean;
 }
 
-export function SzczecinBackdrop({ zone, isBoss }: SceneProps) {
-  if (!zone.landmark) return null;
-  const scene = szczecinScenes[zone.landmark];
+function Panorama({ landmark, pending, onReady }: {
+  landmark: Landmark;
+  pending: boolean;
+  onReady: (landmark: Landmark) => void;
+}) {
+  const image = useRef<HTMLImageElement>(null);
+  const [fallback, setFallback] = useState(false);
+  const scene = szczecinScenes[landmark];
   const compactSources = `${scene.thumb} 320w, ${scene.small} 640w, ${scene.medium} 960w`;
+  useEffect(() => {
+    const element = image.current;
+    if (!pending || !element) return;
+    let cancelled = false;
+    let fade: Animation | undefined;
+    async function reveal(img: HTMLImageElement) {
+      try {
+        await img.decode();
+      } catch {
+        if (!cancelled && !fallback) setFallback(true);
+        return;
+      }
+      if (cancelled) return;
+      if (!shouldReduceMotion()) {
+        fade = img.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 220, fill: "both" });
+        await fade.finished.catch(() => {});
+      }
+      if (!cancelled) onReady(landmark);
+    }
+    void reveal(element);
+    return () => {
+      cancelled = true;
+      fade?.cancel();
+    };
+  }, [pending, landmark, onReady, fallback]);
+  return (
+    <picture style={pending ? { position: "absolute", inset: 0 } : undefined}>
+      {!fallback && <source media="(max-width: 420px)" srcSet={compactSources} sizes="100vw" />}
+      <img ref={image} style={{ opacity: pending ? 0 : 1 }}
+        src={scene.small}
+        srcSet={fallback ? undefined : `${compactSources}, ${scene.large} 1280w`}
+        onError={() => setFallback(true)}
+        sizes="(max-width: 672px) 100vw, 672px"
+        alt="" width={1280} height={853}
+      />
+    </picture>
+  );
+}
+
+export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss }: SceneProps) {
+  const [shown, setShown] = useState(zone.landmark);
+  if (!zone.landmark) return null;
+  const layers = shown && shown !== zone.landmark ? [shown, zone.landmark] : [zone.landmark];
   return (
     <div className="szczecin-scene" data-landmark={zone.landmark} aria-hidden="true">
-      <picture>
-        <source media="(max-width: 420px)" srcSet={compactSources} sizes="100vw" />
-        <img
-          src={scene.small}
-          srcSet={`${compactSources}, ${scene.large} 1280w`}
-          sizes="(max-width: 672px) 100vw, 672px"
-          alt=""
-          width={1280}
-          height={853}
-        />
-      </picture>
-      <span className={scene.effect} />
+      {layers.map(landmark => (
+        <Panorama key={landmark} landmark={landmark} pending={landmark !== shown} onReady={setShown} />
+      ))}
+      <span className={szczecinScenes[zone.landmark].effect} />
       {isBoss && <span key={zone.landmark} className="boss-scene-entry" />}
     </div>
   );
-}
+});

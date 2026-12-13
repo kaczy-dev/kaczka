@@ -1,10 +1,10 @@
-import { useEffect, useReducer, useState } from "react";
+import { useEffect, useReducer, useRef, useState } from "react";
 import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
 import { SKILL_BY_ID, emptySkills, activeMultipliers, goldenWaveWindow, isReady, type SkillId, type SkillsState } from "./skills";
 import { emptyDaily, rollDailyQuests, todayKey, isQuestComplete, isYesterday, templateFor, type DailyState } from "./quests";
-import { trackEvent } from "./events";
+import { formatDuration, trackEvent } from "./events";
 import { readRoundHistory, readSavedGame, ROUND_HISTORY_LIMIT, SAVE_VERSION, type RoundReward } from "./savedGame";
 import { collectExpeditionPostcards, currentExpedition, expeditionRewards, expeditionWeek, type ExpeditionPostcard, type ExpeditionState } from "./expedition";
 import { PASSPORT_REWARD, PASSPORT_ZONES, readCityStamps } from "./cityPassport";
@@ -163,7 +163,7 @@ const SAVE_KEY = "kaczygang.save.v1";
 export { SAVE_VERSION };
 
 const COMMON_SELL_BONUS = 1.5;
-function sellPrice(item: Item): number {
+export function sellPrice(item: Item): number {
   return Math.max(2, Math.round(itemStat(item) * COMMON_SELL_BONUS));
 }
 
@@ -1026,72 +1026,96 @@ export function createInitialState(): GameState {
   return initialState();
 }
 
+export function resumeGame(state: GameState, now: number): GameState {
+  const elapsed = Math.min(8 * 3600, Math.floor((now - (state.lastSavedTs ?? now)) / 1000));
+  const resumed = { ...state, lastSavedTs: now, lastRoundRewardIsLive: false };
+  if (elapsed <= 0 || autoDps(state) <= 0) return resumed;
+
+  const { state: simulated, gain } = simulateOffline(state, elapsed);
+  return {
+    ...simulated,
+    lastSavedTs: now,
+    lastRoundRewardIsLive: false,
+    offlineSummary: elapsed > 30 ? { seconds: elapsed, ...gain } : state.offlineSummary,
+    log: elapsed > 30
+      ? pushLog(simulated.log, "💤 Powrót do gry po " + formatDuration(elapsed))
+      : simulated.log,
+  };
+}
+
+function readLocalGame(): GameState | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    const parsed = raw ? readSavedGame(JSON.parse(raw)) : null;
+    return parsed ? hydrate(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function useGameState() {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [loaded, setLoaded] = useState(false);
+  const paused = useRef(true);
+  const checkpoint = useRef<GameState | null>(null);
 
-  // Load + offline simulation
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) {
-        const parsed = readSavedGame(JSON.parse(raw));
-        if (!parsed) throw new Error("Invalid saved game");
-        const hydrated = hydrate(parsed);
-        const now = Date.now();
-        const last = hydrated.lastSavedTs ?? now;
-        const elapsed = Math.max(0, Math.min(8 * 3600, Math.floor((now - last) / 1000)));
-        if (elapsed > 30 && autoDps(hydrated) > 0) {
-          const { state: simulated, gain } = simulateOffline(hydrated, elapsed);
-          // Zdarzenia: legendarne dropy zdobyte pod nieobecność gracza.
-          const offlineLegendaries = simulated.totals.legendaryDrops - hydrated.totals.legendaryDrops;
-          for (let i = 0; i < offlineLegendaries; i++) {
-            trackEvent("drop_legendary", 0, "zdobyte offline");
-          }
-          dispatch({
-            type: "load",
-            state: {
-              ...simulated,
-              lastSavedTs: now,
-              offlineSummary: { seconds: elapsed, ...gain },
-              log: [`💤 Wracasz po przerwie — symulacja ${Math.floor(elapsed / 60)} min`, ...simulated.log].slice(0, 30),
-            },
-          });
-        } else {
-          dispatch({ type: "load", state: { ...hydrated, lastSavedTs: now } });
-        }
+    let timer: number | undefined;
+    function pause() {
+      paused.current = true;
+      window.clearInterval(timer);
+    }
+    function resume() {
+      if (document.hidden || !paused.current) return;
+      paused.current = false;
+      const saved = readLocalGame();
+      const local = checkpoint.current;
+      // Zachowaj otwarte podsumowanie tylko dla tego samego zapisu.
+      const source = local && (!saved || saved.lastSavedTs === local.lastSavedTs) ? local : saved;
+      if (source) {
+        const next = resumeGame(source, Date.now());
+        const legendary = next.totals.legendaryDrops - source.totals.legendaryDrops;
+        for (let i = 0; i < legendary; i++) trackEvent("drop_legendary", 0, "zdobyte offline");
+        dispatch({ type: "load", state: next });
       }
-    } catch {}
-    setLoaded(true);
-  }, []);
-
-  // Zapis z chmury (inne urządzenie) okazał się bardziej zaawansowany — wczytaj go.
-  useEffect(() => {
-    const onReplaced = () => {
-      try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        const save = raw ? readSavedGame(JSON.parse(raw)) : null;
-        if (save) dispatch({ type: "load", state: { ...hydrate(save), lastSavedTs: Date.now(), offlineSummary: null } });
-      } catch {}
-    };
+      setLoaded(true);
+      timer = window.setInterval(() => {
+        if (document.hidden) pause();
+        else dispatch({ type: "tick", dt: 1 });
+      }, 1000);
+    }
+    function onVisibilityChange() {
+      if (document.hidden) pause();
+      else resume();
+    }
+    function onReplaced() {
+      if (paused.current) return;
+      const save = readLocalGame();
+      if (save) dispatch({ type: "load", state: { ...save, lastSavedTs: Date.now() } });
+    }
+    resume();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", pause);
+    window.addEventListener("pageshow", resume);
     window.addEventListener("kaczygang:save-replaced", onReplaced);
-    return () => window.removeEventListener("kaczygang:save-replaced", onReplaced);
+    return () => {
+      pause();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", pause);
+      window.removeEventListener("pageshow", resume);
+      window.removeEventListener("kaczygang:save-replaced", onReplaced);
+    };
   }, []);
 
-  // Save (with timestamp)
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || paused.current) return;
+    const snapshot = { ...state, lastSavedTs: Date.now() };
+    checkpoint.current = snapshot;
     try {
-      const toSave = { ...state, lastRoundRewardIsLive: undefined, lastSavedTs: Date.now(), offlineSummary: null };
+      const toSave = { ...snapshot, lastRoundRewardIsLive: undefined, offlineSummary: null };
       localStorage.setItem(SAVE_KEY, JSON.stringify(toSave));
     } catch {}
   }, [loaded, state]);
-
-  // Tick
-  useEffect(() => {
-    const id = setInterval(() => dispatch({ type: "tick", dt: 1 }), 1000);
-    return () => clearInterval(id);
-  }, []);
 
   /** Wykonaj klik z rzutem krytycznym — zwraca info dla UI. */
   function performClick(combo = 0): { dmg: number; crit: boolean } {
@@ -1103,6 +1127,7 @@ export function useGameState() {
   return {
     state,
     dispatch,
+    loaded,
     performClick,
     clickDmg: clickDamage(state),
     dps: autoDps(state),

@@ -1,3 +1,5 @@
+import { Swords, Castle, Coins } from "lucide-react";
+import { MobileNavigation } from "@/components/MobileNavigation";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { lazy, memo, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
@@ -16,7 +18,6 @@ import { CombatRewardFeedback } from "@/components/CombatRewardFeedback";
 import { OfflineSummaryModal } from "@/components/OfflineSummaryModal";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
 import { MobileQuickActions } from "@/components/MobileQuickActions";
@@ -88,13 +89,11 @@ function SwipeableTabs({
   tab,
   setTab,
   order,
-  onProgress,
   children,
 }: {
   tab: string;
   setTab: (v: string) => void;
   order: readonly string[];
-  onProgress?: (p: number) => void;
   children: React.ReactNode;
 }) {
   const startX = useRef<number | null>(null);
@@ -109,8 +108,7 @@ function SwipeableTabs({
     locked.current = null;
     distance.current = 0;
     setDx(0);
-    onProgress?.(0);
-  }, [onProgress]);
+  }, []);
 
   useEffect(() => {
     resetGesture();
@@ -146,11 +144,6 @@ function SwipeableTabs({
       distance.current = next;
       if (shouldReduceMotion()) return;
       setDx(next);
-      if (onProgress) {
-        const width = window.innerWidth || 360;
-        const p = Math.max(-1, Math.min(1, next / (width * 0.4)));
-        onProgress(p);
-      }
     }
   };
   const onEnd = () => {
@@ -175,7 +168,7 @@ function SwipeableTabs({
       onTouchEnd={onEnd}
       onTouchCancel={resetGesture}
     >
-      <div className="game-panel-swipe sm:!transform-none" style={{ transform: `translate3d(${dx}px,0,0)`, transition: dx ? "none" : "transform 160ms ease-out" }}>
+      <div className="game-panel-swipe md:!transform-none" style={{ transform: `translate3d(${dx}px,0,0)`, transition: dx ? "none" : "transform 160ms ease-out" }}>
         {children}
       </div>
     </div>
@@ -184,7 +177,7 @@ function SwipeableTabs({
 
 
 function KaczygangPage() {
-  const { state, dispatch, performClick, clickDmg, dps, critChance, critMult } = useGameState();
+  const { state, dispatch, loaded, performClick, clickDmg, dps, critChance, critMult } = useGameState();
   useAutoRankSubmit(state);
   useNarrator(state.log);
   const [criticalHit, setCriticalHit] = useState(0);
@@ -194,7 +187,6 @@ function KaczygangPage() {
   const [popKey, setPopKey] = useState(0);
   const { panel } = Route.useSearch();
   const [tab, setTab] = useState<string>(panel ?? "inv");
-  const [swipeProgress, setSwipeProgress] = useState(0);
   const navigate = useNavigate();
   const attackBtnRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -222,11 +214,19 @@ function KaczygangPage() {
   }, [panel, openMobilePanel]);
 
   const returnToCombat = useCallback(() => {
-    attackBtnRef.current?.focus({ preventScroll: true });
-    attackBtnRef.current?.closest(".arena-diorama")?.scrollIntoView({ block: "start" });
+    const attack = attackBtnRef.current;
+    if (!attack) return;
+    attack.focus({ preventScroll: true });
+    const arena = attack.closest(".arena-diorama");
+    arena?.scrollIntoView({ block: "start" });
+    if (compactCombat()) {
+      attack.closest(".home-combat")?.querySelector(".skill-bar")
+        ?.scrollIntoView({ block: "nearest" });
+    }
   }, []);
 
   const zone = ZONES[state.zoneId];
+  const selectZone = useCallback((zoneId: number) => dispatch({ type: "selectZone", zoneId }), [dispatch]);
   const isBoss = state.mobIndex === MOBS_PER_BOSS - 1;
   const currentMob = isBoss ? zone.boss : zone.mobs[state.mobIndex % zone.mobs.length];
   const xpNeed = xpForLevel(state.level);
@@ -317,10 +317,6 @@ function KaczygangPage() {
 
   return (
     <main id="main-content" className="game-shell mobile-game-shell min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto">
-      <CombatRewardFeedback state={state} onTravel={(zoneId) => {
-        dispatch({ type: "selectZone", zoneId });
-        returnToCombat();
-      }} />
       {/* Header */}
       <header ref={headerRef} className="glass-header mb-3">
         <div className="flex items-center justify-between gap-3">
@@ -337,7 +333,7 @@ function KaczygangPage() {
               <span className="level-chip-num tabular-nums">{state.level}</span>
             </span>
             <span className="gold-chip text-xs sm:text-sm" aria-label={`Złoto: ${state.gold}`}>
-              <span className="coin" aria-hidden>🪙</span>
+              <span className="coin" aria-hidden><Coins size={16} /></span>
               <span className="tabular-nums">{state.gold}</span>
             </span>
           </div>
@@ -357,7 +353,7 @@ function KaczygangPage() {
       </header>
 
       {/* Arena */}
-      <Card className="arena-diorama relative overflow-hidden p-4 mb-3 bg-card/80 backdrop-blur panel-frame" data-city-arena={zone.landmark}>
+      <Card id="game-combat" className="arena-diorama relative overflow-hidden p-4 mb-3 bg-card/80 backdrop-blur panel-frame" data-city-arena={zone.landmark}>
         {!zone.landmark && (
           <div
             className="arena-diorama-bg absolute inset-0 pointer-events-none bg-cover bg-center"
@@ -405,7 +401,7 @@ function KaczygangPage() {
                 currentZoneId={state.zoneId}
                 cityStamps={state.cityStamps}
                 unlockedZone={state.unlockedZone}
-                onSelect={(zoneId) => dispatch({ type: "selectZone", zoneId })}
+                onSelect={selectZone}
               />
             </div>
           </div>
@@ -419,7 +415,7 @@ function KaczygangPage() {
         </div>
 
         <div className="arena-stage relative flex flex-col items-center py-6 select-none">
-          <SzczecinBackdrop zone={zone} isBoss={isBoss} />
+          {loaded && <SzczecinBackdrop zone={zone} isBoss={isBoss} />}
           {zone.landmark === "lucznicza" && <LuczniczaCorner />}
           {burst && <CombatDamage key={burst.time} value={burst.value} kind={burst.crit ? "crit" : "hit"} count={burst.count} />}
           <div className={`mob-stage relative ${shake ? "is-hit" : ""}`}>
@@ -461,23 +457,26 @@ function KaczygangPage() {
                 { label: "Szansa krytu", value: `${Math.round(critChance * 100)}% × ${critMult.toFixed(1)}`, accent: "destructive" },
               ]}
             >
-              <EnemyHealth current={state.mobHp} max={state.mobMaxHp} boss={isBoss} />
+              <EnemyHealth key={[state.lastSavedTs, state.zoneId, state.totals.kills].join("-")} current={state.mobHp} max={state.mobMaxHp} boss={isBoss} />
             </BarTooltip>
           </div>
         </div>
 
         <div className="combat-actions mb-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2 lefty-swap">
           <Button ref={attackBtnRef} {...attackInput} size="lg" className="btn-attack min-h-12 touch-manipulation w-full font-display text-lg tracking-wider">
-            <span aria-hidden className="attack-icon">⚔️</span> ATAKUJ <span className="attack-power tabular-nums">· {combatNumber(clickDmg)}</span>
+            <span aria-hidden className="attack-icon"><Swords size={21} /></span> ATAKUJ <span className="attack-power tabular-nums">· {combatNumber(clickDmg)}</span>
           </Button>
           <Button asChild size="lg" variant="outline" className="min-h-12 px-3 sm:px-8 font-display tracking-wider">
-            <Link to="/battle">🏟️ ARENA</Link>
+            <Link to="/battle"><Castle aria-hidden size={18} /> Arena</Link>
           </Button>
         </div>
         <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
-        <DropReveal
+        <CombatRewardFeedback
+          onTravel={zoneId => {
+            dispatch({ type: "selectZone", zoneId });
+            returnToCombat();
+          }}
           state={state}
-          drop={state.offlineSummary ? null : state.lastDrop}
           onClose={dismissDrop}
           onEquip={(id) => dispatch({ type: "equip", itemId: id })}
           attackButtonRef={attackBtnRef}
@@ -486,11 +485,11 @@ function KaczygangPage() {
           dispatch({ type: "equip", itemId });
           returnToCombat();
         }} />
-        <div className="mt-2"><StrategyHud onOpenStats={() => openMobilePanel("stats")} /></div>
+        <div className="combat-strategy"><StrategyHud onOpenStats={() => openMobilePanel("stats")} /></div>
 
         <button
           type="button"
-          className="mt-2 flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-2 rounded-md border border-border/70 bg-background/70 px-2 py-1 text-left text-xs hover:bg-background"
+          className="expedition-link mt-2 flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-2 rounded-md border border-border/70 bg-background/70 px-2 py-1 text-left text-xs hover:bg-background"
           aria-controls="game-panels"
           onClick={() => openMobilePanel("quests")}
         >
@@ -503,10 +502,10 @@ function KaczygangPage() {
 
       {/* Tabs */}
       <div id="game-panels" ref={panelsRef} tabIndex={-1} role="region" aria-label="Panele gry" className="game-panels">
-        <MobileQuickActions tab={tab} state={state} dispatch={dispatch} setTab={openMobilePanel} onCombat={returnToCombat} />
+        <MobileQuickActions tab={tab} state={state} dispatch={dispatch} setTab={openMobilePanel} />
         <Tabs value={tab} onValueChange={setTab} className="w-full">
-          <TabsList className="hidden sm:grid grid-cols-7 w-full">
-            <TabsTrigger value="inv" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Eq</TabsTrigger>
+          <TabsList className="hidden md:grid grid-cols-7 w-full">
+            <TabsTrigger value="inv" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Sprzęt</TabsTrigger>
             <TabsTrigger value="shop" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Sklep</TabsTrigger>
             <TabsTrigger value="quests" className="text-[11px] sm:text-sm px-1.5 sm:px-3">
               📜 Misje {questsReady > 0 && <span className="ml-0.5 sm:ml-1 text-gold">●</span>}
@@ -517,7 +516,7 @@ function KaczygangPage() {
             <TabsTrigger value="log" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Log</TabsTrigger>
           </TabsList>
 
-          <SwipeableTabs tab={tab} setTab={openMobilePanel} order={TAB_ORDER} onProgress={setSwipeProgress}>
+          <SwipeableTabs tab={tab} setTab={openMobilePanel} order={TAB_ORDER}>
             <TabsContent value="inv">
               <InventoryPanel
                 inventory={state.inventory}
@@ -567,63 +566,14 @@ function KaczygangPage() {
         </Tabs>
       </div>
 
-      {/* Mobile Bottom Navigation */}
-      <nav className="mobile-bottom-nav" aria-label="Sekcje gry">
-        {(() => {
-          const items = [
-            { value: "inv", icon: "🎒", label: "Sprzęt" },
-            { value: "shop", icon: "🏪", label: "Sklep" },
-            { value: "quests", icon: "📜", label: "Misje", dot: questsReady > 0 },
-            { value: "stats", icon: "📊", label: "Staty", dot: state.unspentPoints > 0 },
-            { value: "ach", icon: "🏆", label: "Trofea" },
-            { value: "rank", icon: "🏅", label: "Ranking" },
-            { value: "log", icon: "📜", label: "Log" },
-          ];
-          const idx = items.findIndex((t) => t.value === tab);
-          // Swiping left (dx<0, progress<0) advances to next tab → indicator moves right
-          const offset = -swipeProgress;
-          const maxIdx = items.length - 1;
-          const indicatorIdx = Math.max(0, Math.min(maxIdx, idx + offset));
-          const widthPct = 100 / items.length;
-          const intensity = Math.min(1, Math.abs(swipeProgress));
-          return (
-            <>
-              <span
-                className="mobile-nav-indicator"
-                aria-hidden
-                style={{
-                  width: `${widthPct}%`,
-                  transform: `translateX(${indicatorIdx * 100}%)`,
-                  transition: swipeProgress === 0 ? "transform 200ms ease-out, opacity 200ms ease-out" : "none",
-                  opacity: 0.55 + intensity * 0.45,
-                }}
-              />
-              {items.map((t, i) => {
-                const distance = Math.abs(i - indicatorIdx);
-                const previewing = swipeProgress !== 0 && distance < 1 && i !== idx;
-                return (
-                  <button
-                    key={t.value}
-                    type="button"
-                    aria-pressed={tab === t.value}
-                    aria-label={t.dot ? t.label + (t.value === "quests" ? " · nagroda do odebrania" : " · punkty do wydania") : t.label}
-                    aria-controls="game-panels"
-                    onClick={() => openMobilePanel(t.value)}
-                    className={`mobile-nav-btn ${tab === t.value ? "mobile-nav-active" : ""} ${previewing ? "mobile-nav-preview" : ""}`}
-                    style={previewing ? { opacity: 0.7 + (1 - distance) * 0.3 } : undefined}
-                  >
-                    <span className="mobile-nav-icon" aria-hidden>{t.icon}</span>
-                    <span className="mobile-nav-label">{t.label}</span>
-                    {t.dot && <span className="mobile-nav-dot" />}
-                  </button>
-                );
-              })}
-            </>
-          );
-        })()}
-      </nav>
-
-
+      <MobileNavigation
+        tab={tab}
+        attackRef={attackBtnRef}
+        onCombat={returnToCombat}
+        onPanel={openMobilePanel}
+        questsReady={questsReady}
+        points={state.unspentPoints}
+      />
 
       <OfflineSummaryModal
         state={state}

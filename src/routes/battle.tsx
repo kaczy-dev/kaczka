@@ -1,3 +1,5 @@
+import { useMobileCombat } from "@/hooks/use-mobile";
+import { Coins, Swords } from "lucide-react";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -10,7 +12,6 @@ import swampArena from "@/assets/arena-gold.jpg";
 import { SzczecinBackdrop } from "@/components/SzczecinScene";
 import { LuczniczaCorner } from "@/components/LuczniczaCorner";
 import duckHero from "@/assets/duck-hero-gold.webp";
-import { DropReveal } from "@/components/DropReveal";
 import { BarTooltip } from "@/components/BarTooltip";
 import { XpBar } from "@/components/XpBar";
 import { useHotkeys } from "@/hooks/useHotkeys";
@@ -42,7 +43,7 @@ export const Route = createFileRoute("/battle")({
 interface Particle { id: number; angle: number; dist: number; emoji: string }
 
 function BattlePage() {
-  const { state, dispatch, performClick, clickDmg, dps, critChance, critMult } = useGameState();
+  const { state, dispatch, loaded, performClick, clickDmg, dps, critChance, critMult } = useGameState();
   useAutoRankSubmit(state);
   const navigate = useNavigate();
   const [counterDamage, setCounterDamage] = useState(0);
@@ -71,10 +72,12 @@ function BattlePage() {
   const dismissDrop = useCallback(() => dispatch({ type: "dismissDrop" }), [dispatch]);
 
   const zone = ZONES[state.zoneId];
+  const selectZone = useCallback((zoneId: number) => dispatch({ type: "selectZone", zoneId }), [dispatch]);
   const isBoss = state.mobIndex === MOBS_PER_BOSS - 1;
   const currentMob = isBoss ? zone.boss : zone.mobs[state.mobIndex % zone.mobs.length];
   const xpNeed = xpForLevel(state.level);
   const bonus = comboBonus(combo);
+  const mobile = useMobileCombat();
 
   useEffect(() => {
     function resetCombat() {
@@ -105,7 +108,7 @@ function BattlePage() {
     lastKillsRef.current = state.totals.kills;
     lastBossKillsRef.current = state.totals.bossKills;
     lastLoadRef.current = state.lastSavedTs;
-    if (killed && !loadedSave && !shouldReduceMotion()) {
+    if (killed && !loadedSave && !mobile && !shouldReduceMotion()) {
       // Particle burst for kill
       const emojis = wasBoss ? ["💥","🪙","💎","🎁","✨","⭐"] : ["🪙","✨","🪶","💨"];
       const newParticles: Particle[] = Array.from({ length: wasBoss ? 18 : 10 }, (_, i) => ({
@@ -116,7 +119,7 @@ function BattlePage() {
       }));
       setParticles(newParticles);
     }
-  }, [state.lastSavedTs, state.totals.kills, state.totals.bossKills]);
+  }, [state.lastSavedTs, state.totals.kills, state.totals.bossKills, mobile]);
 
   useEffect(() => {
     if (!particles.length) return;
@@ -184,6 +187,25 @@ function BattlePage() {
     showDamage(dmg, crit);
   }
 
+  const health = (
+    <div className="battle-hp relative px-4 pb-4">
+      <BarTooltip
+        title={`HP: ${currentMob.name}`}
+        current={state.mobHp}
+        max={state.mobMaxHp}
+        remainingLabel="Do pokonania"
+        extraRows={[
+          { label: "Typ", value: isBoss ? "👑 Boss" : "Mob", accent: isBoss ? "destructive" : "muted" },
+          { label: "Klik", value: `${clickDmg} dmg`, accent: "primary" },
+          { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
+          { label: "Klików do K.O.", value: `${Math.max(1, Math.ceil(state.mobHp / Math.max(1, clickDmg)))}`, accent: "destructive" },
+        ]}
+      >
+        <EnemyHealth key={[state.lastSavedTs, state.zoneId, state.totals.kills].join("-")} current={state.mobHp} max={state.mobMaxHp} boss={isBoss} />
+      </BarTooltip>
+    </div>
+  );
+
   // Hotkeys for full keyboard play
   useHotkeys({
     " ": () => attack(),
@@ -198,20 +220,16 @@ function BattlePage() {
 
   return (
     <main id="main-content" className={`mobile-battle-shell min-h-screen px-3 py-4 max-w-2xl mx-auto relative ${screenFlash ? "screen-flash" : ""}`}>
-      <CombatRewardFeedback state={state} onTravel={(zoneId) => {
-        dispatch({ type: "selectZone", zoneId });
-        attackBtnRef.current?.focus();
-      }} />
       {/* Top bar */}
       <header className="battle-header flex items-center justify-between gap-2 mb-3">
         <Link to="/" className="inline-flex min-h-11 items-center text-sm text-muted-foreground hover:text-primary transition-colors">
           ← Wróć
         </Link>
         <h1 className="font-display text-xl sm:text-2xl text-primary tracking-wider drop-shadow-[0_0_12px_oklch(0.72_0.13_135/0.6)]">
-          ⚔️ ARENA
+          ARENA
         </h1>
         <Badge variant="secondary" className="text-xs sm:text-base px-2 sm:px-3 py-1 gold-badge">
-          <span className="text-gold mr-1">🪙</span>{state.gold}
+          <span className="text-gold mr-1"><Coins aria-hidden size={16} /></span>{state.gold}
         </Badge>
       </header>
 
@@ -250,7 +268,7 @@ function BattlePage() {
 
         <div className="arena-heading">
         <div className="battle-readings battle-location relative px-4 pt-2 pb-2 flex items-center justify-between text-xs">
-          <ZoneAtlas currentZoneId={zone.id} cityStamps={state.cityStamps} unlockedZone={state.unlockedZone} onSelect={zoneId => dispatch({ type: "selectZone", zoneId })} />
+          <ZoneAtlas currentZoneId={zone.id} cityStamps={state.cityStamps} unlockedZone={state.unlockedZone} onSelect={selectZone} />
           <span className="battle-mob-count">Mob {state.mobIndex + 1}/{MOBS_PER_BOSS}</span>
           <span className="battle-auto-dps">Auto: <b className="text-primary">{dps}</b> dps</span>
         </div>
@@ -261,7 +279,7 @@ function BattlePage() {
         </div>
         <div className="battle-combat">
           <div className="battle-target-stage relative min-h-40 sm:min-h-64 flex flex-col items-center justify-center">
-            <SzczecinBackdrop zone={zone} isBoss={isBoss} />
+            {loaded && <SzczecinBackdrop zone={zone} isBoss={isBoss} />}
             {zone.landmark === "lucznicza" && <LuczniczaCorner />}
             {/* particles */}
             {particles.map(p => (
@@ -303,30 +321,15 @@ function BattlePage() {
             <div className={`battle-target-name relative mt-2 font-display text-xl ${isBoss ? "is-boss" : ""}`}>
               {isBoss && "👑 "}{currentMob.name}
             </div>
+            {mobile && health}
             {state.mobAffix && <MobAffixChip affix={state.mobAffix} className="relative mt-1" />}
           </div>
 
 
           <div className="battle-controls relative">
-            {/* Mob HP bar */}
-            <div className="battle-hp relative px-4 pb-4">
-              <BarTooltip
-                title={`HP: ${currentMob.name}`}
-                current={state.mobHp}
-                max={state.mobMaxHp}
-                remainingLabel="Do pokonania"
-                extraRows={[
-                  { label: "Typ", value: isBoss ? "👑 Boss" : "Mob", accent: isBoss ? "destructive" : "muted" },
-                  { label: "Klik", value: `${clickDmg} dmg`, accent: "primary" },
-                  { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
-                  { label: "Klików do K.O.", value: `${Math.max(1, Math.ceil(state.mobHp / Math.max(1, clickDmg)))}`, accent: "destructive" },
-                ]}
-              >
-                <EnemyHealth current={state.mobHp} max={state.mobMaxHp} boss={isBoss} />
-              </BarTooltip>
-            </div>
+            {!mobile && health}
             <div className="battle-attack relative px-3 pb-3">
-              <div className="combo-meter tabular-nums" data-tier={bonus}>
+              <div className="combo-meter tabular-nums" data-tier={bonus} style={{ visibility: combo ? "visible" : "hidden" }}>
                 <span className="combo-count">{combo}×</span>
                 <span className="combo-label">{bonus ? "+" + bonus * 100 + "%" : "Combo"}</span>
                 {combo > 0 && (
@@ -340,7 +343,7 @@ function BattlePage() {
                 size="lg"
                 className="w-full touch-manipulation font-display text-xl sm:text-2xl tracking-widest h-14 sm:h-16 attack-btn"
               >
-                ⚔️ ATAKUJ
+                <Swords aria-hidden size={21} /> ATAKUJ
               </Button>
             </div>
             <div className="battle-skills px-3">
@@ -348,9 +351,12 @@ function BattlePage() {
             </div>
           </div>
         </div>
-        <DropReveal
+        <CombatRewardFeedback
+          onTravel={zoneId => {
+            dispatch({ type: "selectZone", zoneId });
+            attackBtnRef.current?.focus();
+          }}
           state={state}
-          drop={state.offlineSummary ? null : state.lastDrop}
           onClose={dismissDrop}
           onEquip={(id) => dispatch({ type: "equip", itemId: id })}
           attackButtonRef={attackBtnRef}

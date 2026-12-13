@@ -1,3 +1,4 @@
+import { memo } from "react";
 import { Info } from "lucide-react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { ROUND_POINTS_ELITE_BONUS, ROUND_POINTS_PER_MOB, type GameState, type RoundState } from "@/game/useGameState";
@@ -14,7 +15,7 @@ interface Props extends RoundState {
 
 const formatNumber = new Intl.NumberFormat("pl-PL");
 
-export function RoundProgress({ points, target, isBoss, round, landmark, mobAffix, history }: Props) {
+export const RoundProgress = memo(function RoundProgress({ points, target, isBoss, round, landmark, mobAffix, history }: Props) {
   const progress = Math.min(points, target);
   const percent = isBoss ? 100 : (progress / target) * 100;
   const phase = roundPhase(percent, isBoss, landmark);
@@ -98,4 +99,4 @@ export function RoundProgress({ points, target, isBoss, round, landmark, mobAffi
       </PopoverContent>
     </Popover>
   );
-}
+});
