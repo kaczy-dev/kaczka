@@ -6,7 +6,7 @@ import { DropReveal, type DropProps } from "./DropReveal";
 import { bossEffect } from "./CombatTargetArt";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { toast } from "sonner";
-import { nextPassportZone } from "@/game/cityPassport";
+import { firstVictoryDestination, nextPassportZone } from "@/game/cityPassport";
 import { ZONES, zoneTier } from "@/game/data";
 import { equipmentImpact, lootUpgrade, type GameState } from "@/game/useGameState";
 
@@ -140,7 +140,28 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
   }, [lootOpen, state.offlineSummary]);
 
   const drop = state.offlineSummary ? null : state.lastDrop;
-  if (!mobile || !victory) return <DropReveal state={state} drop={drop} {...actions} />;
+  const firstGoal = firstVictoryDestination(state.totals.roundsWon, state.cityStamps, state.unlockedZone);
+  if (!mobile || !victory) {
+    return (
+      <>
+        <DropReveal state={state} drop={drop} {...actions} />
+        {firstGoal && !state.offlineSummary && (
+          <section aria-label="Następny cel" className="first-victory-goal">
+            <div className="min-w-0">
+              <span>Następna pieczątka</span>
+              <strong>{firstGoal.name}</strong>
+              {firstGoal.id === state.zoneId && <p>Pokonaj bossa w tej strefie.</p>}
+            </div>
+            {firstGoal.id !== state.zoneId && (
+              <button type="button" className="first-victory-travel" onClick={() => onTravel(firstGoal.id)}>
+                Walcz tam
+              </button>
+            )}
+          </section>
+        )}
+      </>
+    );
+  }
   if (!revealed) return null;
   const { reward, newStamp, next, message } = victory;
   const total = reward.gold + reward.expeditionGold + reward.passportGold;

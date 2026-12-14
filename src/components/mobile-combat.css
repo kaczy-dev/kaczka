@@ -282,6 +282,30 @@
 .result-travel-destination { display: grid; text-align: start; padding-block: 5px; }
 .result-travel-destination small { color: #9dc6d8; font-size: .75rem; }
 .result-travel .result-travel-action { color: #ffda7c; flex-shrink: 0; }
+.first-victory-goal {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px 12px;
+  align-items: center;
+  justify-content: space-between;
+  margin-block: 8px;
+  padding: 8px 10px;
+  border: 1px solid #377563;
+  border-radius: 12px;
+  background: #102b38;
+  color: #e7f8ff;
+  font-size: .875rem;
+}
+.first-victory-goal strong { display: block; overflow-wrap: anywhere; }
+.first-victory-goal span, .first-victory-goal p { color: #9dc6d8; font-size: .8125rem; }
+.first-victory-travel {
+  min-height: 44px;
+  padding-inline: 10px;
+  border: 1px solid #51767e;
+  border-radius: 8px;
+  color: #ffda7c;
+}
+html.high-contrast .first-victory-goal { background: var(--background); color: var(--foreground); }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.reduce-motion) .game-menu[data-state="open"] { animation: menu-open 180ms ease-out; }
   html:not(.reduce-motion) .game-menu[data-state="closed"] { animation: menu-close 140ms ease-in; }

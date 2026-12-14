@@ -63,4 +63,15 @@ describe("powrót do gry", () => {
     expect(next.mobHp).toBe(state.mobHp);
     expect(resumeGame(next, now)).toEqual(next);
   });
+
+  it("pokazuje cel na powrót po pierwszej wygranej bez DPS i kończy tę wskazówkę po drugiej", () => {
+    const state = setup();
+    state.stats.dexterity = 0;
+    state.totals.clicks = 12;
+    state.totals.roundsWon = 1;
+    const now = state.lastSavedTs + 60000;
+    expect(resumeGame(state, now).offlineSummary?.manual).toBe(true);
+    state.totals.roundsWon = 2;
+    expect(resumeGame(state, now).offlineSummary).toBeNull();
+  });
 });

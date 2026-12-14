@@ -1032,7 +1032,7 @@ export function resumeGame(state: GameState, now: number): GameState {
   const resumed = { ...state, lastSavedTs: now, lastRoundRewardIsLive: false };
   if (elapsed <= 0) return resumed;
   if (autoDps(state) <= 0) {
-    if (elapsed <= 30 || state.totals.clicks === 0 || state.totals.roundsWon > 0) return resumed;
+    if (elapsed <= 30 || state.totals.clicks === 0 || state.totals.roundsWon > 1) return resumed;
     return {
       ...resumed,
       offlineSummary: { manual: true, seconds: elapsed, gold: 0, xp: 0, kills: 0, bossKills: 0, expeditionGold: 0 },

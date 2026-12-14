@@ -11,6 +11,7 @@ import { formatDuration } from "@/game/events";
 import { EXPEDITION_MILESTONES } from "@/game/expedition";
 import { questProgress, todayKey } from "@/game/quests";
 import { MOBS_PER_BOSS, ZONES } from "@/game/data";
+import { firstVictoryDestination } from "@/game/cityPassport";
 import type { GameState } from "@/game/useGameState";
 
 export function OfflineSummaryModal({
@@ -18,11 +19,13 @@ export function OfflineSummaryModal({
   onClose,
   onOpenQuests,
   onReturnToCombat,
+  onTravel,
 }: {
   state: GameState;
   onClose: () => void;
   onOpenQuests: () => void;
   onReturnToCombat: () => void;
+  onTravel: (zoneId: number) => void;
 }) {
   const openedQuests = useRef(false);
   const summary = state.offlineSummary;
@@ -37,6 +40,8 @@ export function OfflineSummaryModal({
   const remaining = milestone ? milestone.rounds - weeklyRounds : 0;
   const roundsLabel = remaining === 1 ? "jedną rundę" : `${remaining} ${remaining < 5 ? "rundy" : "rund"}`;
   const pointsLeft = Math.max(0, state.round.target - state.round.points);
+  const destination = firstVictoryDestination(state.totals.roundsWon, state.cityStamps, state.unlockedZone);
+  const travel = destination && destination.id !== state.zoneId ? destination : undefined;
   let nextGoal = "Pokonaj następnego bossa, aby zdobyć kolejny przedmiot.";
   if (readyQuest) {
     nextGoal = "Odbierz gotową nagrodę w zakładce Misje.";
@@ -44,6 +49,8 @@ export function OfflineSummaryModal({
     if (state.mobIndex === MOBS_PER_BOSS - 1) nextGoal = `Pokonaj pierwszego bossa: ${ZONES[state.zoneId].boss.name}.`;
     else if (pointsLeft > 0) nextGoal = `Do pierwszego bossa brakuje ${pointsLeft.toLocaleString("pl-PL")} pkt. Pokonuj przeciwników, by je zdobyć.`;
     else nextGoal = "Pokonaj obecnego przeciwnika, żeby pojawił się pierwszy boss.";
+  } else if (destination) {
+    nextGoal = `Następna pieczątka: ${destination.name}. Pokonaj tam bossa, żeby dodać ją do paszportu.`;
   } else if (milestone) {
     nextGoal = `Wygraj jeszcze ${roundsLabel}, aby zdobyć ${milestone.gold} złota w wyprawie.`;
   }
@@ -72,7 +79,9 @@ export function OfflineSummaryModal({
         <DialogTitle className="font-display text-xl text-primary">{summary.manual ? "Witaj z powrotem" : "Postęp offline"}</DialogTitle>
         <DialogDescription>
           {summary.manual
-            ? "Zapis jest gotowy. Dokończ pierwszą rundę od miejsca, w którym ją przerwano."
+            ? state.totals.roundsWon === 0
+              ? "Zapis jest gotowy. Dokończ pierwszą rundę od miejsca, w którym ją przerwano."
+              : "Pierwsza wygrana jest zapisana. Wybierz się po kolejną nagrodę."
             : `Twoja kaczka walczyła podczas nieobecności przez ${formatDuration(summary.seconds)}.`}
         </DialogDescription>
         {!summary.manual && <dl className="grid grid-cols-2 gap-2 text-sm">
@@ -98,9 +107,9 @@ export function OfflineSummaryModal({
             onClick={readyQuest ? () => {
               openedQuests.current = true;
               onOpenQuests();
-            } : undefined}
+            } : travel ? () => onTravel(travel.id) : undefined}
           >
-            {readyQuest ? "Przejdź do misji" : "Wróć do gry"}
+            {readyQuest ? "Przejdź do misji" : travel ? "Walcz tam" : "Wróć do gry"}
           </Button>
         </DialogClose>
       </DialogContent>
