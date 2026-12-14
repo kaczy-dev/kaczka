@@ -1,6 +1,5 @@
 import { Button } from "@/components/ui/button";
-import { lootUpgrade, type GameState } from "@/game/useGameState";
-import { itemStat } from "@/game/data";
+import { equipmentImpact, lootUpgrade, type GameState } from "@/game/useGameState";
 import { SKILL_BY_ID } from "@/game/skills";
 
 export function FirstRoundHint({
@@ -12,18 +11,15 @@ export function FirstRoundHint({
 }) {
   if (state.totals.roundsWon > 0 || lootUpgrade(state, state.lastDrop)) return null;
 
-  const improvement = state.inventory.find((item) => {
-    const equipped = state.equipped[item.slot];
-    return itemStat(item) > (equipped ? itemStat(equipped) : 0);
-  });
+  const improvement = state.inventory.find(item => equipmentImpact(state, item).delta > 0);
 
   if (improvement) {
-    const effect =
-      improvement.slot === "weapon" ? "obrażenia od kliknięcia" : "obrażenia automatyczne";
+    const { label, before, after } = equipmentImpact(state, improvement);
     return (
       <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/40 bg-background/85 px-2 py-1.5 text-xs">
         <p className="min-w-0 flex-1 basis-32">
-          <strong>{improvement.name}</strong> zwiększa {effect}.
+          <strong className="block">{improvement.name}</strong>
+          <span className="tabular-nums">{label} {before} → <b className="text-primary">{after}</b></span>
         </p>
         <Button
           size="sm"

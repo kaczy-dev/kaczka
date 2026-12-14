@@ -157,7 +157,7 @@
   html.large-text .arena-heading .zone-atlas-trigger { font-size: .79rem; padding: 2px; gap: 4px; }
   html.large-text .arena-heading .zone-atlas-trigger span { overflow-wrap: anywhere; }
   html.large-text .arena-heading .round-track-label { font-size: .69rem; }
-  html.large-text .arena-heading .round-track-note { display: none; }
+  html.large-text .arena-heading .round-track-note:not(.round-track-first-guide) { display: none; }
   html.large-text [data-city-arena] :is(.mob-target,.battle-target-stage > button) { font-size: 64px !important; min-height: 64px; }
   html.large-text [data-city-arena] :is(.mob-name,.battle-target-name) { font-size: 1.05rem; }
   [data-city-arena] .affix-chip { background-color: #122338; }
@@ -279,6 +279,9 @@
   margin-top: 8px; border-top: 1px solid #426577; color: #ffda7c; gap: 6px;
 }
 .result-travel span { color: #d7edff; }
+.result-travel-destination { display: grid; text-align: start; padding-block: 5px; }
+.result-travel-destination small { color: #9dc6d8; font-size: .75rem; }
+.result-travel .result-travel-action { color: #ffda7c; flex-shrink: 0; }
 @media (prefers-reduced-motion: no-preference) {
   html:not(.reduce-motion) .game-menu[data-state="open"] { animation: menu-open 180ms ease-out; }
   html:not(.reduce-motion) .game-menu[data-state="closed"] { animation: menu-close 140ms ease-in; }

@@ -182,7 +182,11 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
       )}
       {next && (
         <button className="result-travel" onClick={() => { dismiss(); onTravel(next.id); }}>
-          <span>{next.name}</span> Walcz tam
+          <span className="result-travel-destination">
+            <small>Następna pieczątka</small>
+            <span>{next.name}</span>
+          </span>
+          <span className="result-travel-action">Walcz tam</span>
         </button>
       )}
     </section>

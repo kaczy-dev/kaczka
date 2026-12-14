@@ -24,6 +24,8 @@ export const RoundProgress = memo(function RoundProgress({ points, target, isBos
   const gildedBonus = `+${Math.round((GILDED_BOSS_AFFIX.hpMul - 1) * 100)}% HP · ×${GILDED_BOSS_AFFIX.goldMul} złota`;
   const remaining = target - progress;
   const bossName = gilded ? "Pozłacany boss" : "Walka z bossem";
+  const firstRoundGuide = round === 1 && !isBoss && remaining > 0;
+  const roundNote = firstRoundGuide ? `Zwykły wróg +${ROUND_POINTS_PER_MOB} pkt` : `Runda ${round} · ${phase}`;
 
   return (
     <Popover>
@@ -38,12 +40,12 @@ export const RoundProgress = memo(function RoundProgress({ points, target, isBos
           aria-valuenow={isBoss ? target : progress}
           aria-valuetext={isBoss
             ? `${bossName}. Pokonaj bossa, aby wygrać rundę.`
-            : `${progress} z ${target} punktów. ${phase}${gildedPreview ? `. Nadchodzi pozłacany boss. ${GILDED_BOSS_AFFIX.desc}` : ""}`}
+            : `${progress} z ${target} punktów. ${firstRoundGuide ? `Pokonaj przeciwnika, aby zdobyć ${ROUND_POINTS_PER_MOB} punktów lub więcej.` : phase}${gildedPreview ? `. Nadchodzi pozłacany boss. ${GILDED_BOSS_AFFIX.desc}` : ""}`}
         >
           <div className="round-track-fill" style={{ width: `${percent}%` }} />
           <span className="round-track-label">
             <span>{isBoss ? `${gilded ? "🪙" : "💀"} ${bossName}` : `${progress} / ${target} pkt do bossa`}</span>
-            <span className="round-track-note">Runda {round} · {phase}</span>
+            <span className={firstRoundGuide ? "round-track-note round-track-first-guide" : "round-track-note"}>{roundNote}</span>
             {gildedPreview && <span className="round-track-note round-track-gilded-note">🪙 Pozłacany boss · {gildedBonus}</span>}
           </span>
           {ROUND_MARKS.map(mark => (

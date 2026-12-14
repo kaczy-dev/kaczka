@@ -62,6 +62,7 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 
 - [x] Objąć pomiarem aktywnej sesji ekran główny i Arenę. Test w Edge potwierdził ciągły pomiar po zmianie trasy, pominięcie czasu w tle i wznowienie pomiaru po powrocie.
 - [ ] W próbie z nowymi graczami śledzić pierwszą walkę, pierwszego bossa, założenie lub ulepszenie przedmiotu i odkrycie następnej nagrody. Zapisać czas oraz miejsce przerwania gry.
+- [x] Powtórzyć ścieżkę od świeżego zapisu w Playwright przy szerokości 320 px. Przy ustalonym losowaniu skrypt założył pierwszy przedmiot po 15 atakach, użył Furii dwa razy, wygrał rundę po 137 atakach i przeszedł do Dworca Niebuszewo. To próba automatyczna, więc punkt o obserwacji graczy pozostaje otwarty.
 - **Odbiór.** Przejście na Arenę nie gubi ani nie dubluje aktywnych minut. Dla każdej badanej sesji da się wskazać ostatni osiągnięty krok. Obecne zdarzenia są lokalne. Pomiar powrotów całej populacji w 1. i 7. dniu wymaga osobnej decyzji o zbieraniu danych.
 
 ### 2. Dopracować drogę od pierwszego bossa do kolejnej sesji
@@ -73,6 +74,7 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 - [x] Gdy nagroda dzienna jest gotowa, pokazać w podsumowaniu offline przycisk otwierający zakładkę Misje z obu ekranów walki.
 - [x] Połączyć podsumowanie tygodniowej wyprawy na Arenie z albumem i kolejnym progiem nagrody w zakładce Misje. Dodać powrót z Misji do przycisku ataku.
 - [x] Pokazać przed pierwszym bossem krótką wskazówkę o użyciu Furii Dzioba lub przycisk założenia przedmiotu, który poprawia statystyki. Oba ekrany walki przeszły próbę w Edge przy szerokości 320 px.
+- [x] Wyjaśnić na pasku pierwszej rundy, ile punktów daje zwykły przeciwnik. Wskazówka sprzętu pokazuje realne obrażenia lub DPS przed i po założeniu. Karta wyniku wskazuje kolejną pieczątkę, a wyprawa podaje liczbę rund do nagrody. W Edge przy szerokości 320 px sprawdzono wskazówkę z powiększonym tekstem, założenie broni jednym stuknięciem i ponowne przejście od świeżego zapisu do Dworca Niebuszewo.
 - **Odbiór.** Nowy gracz potrafi samodzielnie pokonać bossa, ocenić łup i wskazać następny cel. Ponowne otwarcie podsumowania nie wypłaca nagrody drugi raz. Porównać przebieg pierwszej sesji z próbą bazową.
 
 ### 3. Sprawdzić mobilną rozgrywkę na urządzeniach
@@ -87,6 +89,7 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 - [x] Wstrzymać animacje tła przy otwartym oknie i w ukrytej karcie przeglądarki. W Edge sprawdzono wstrzymanie i wznowienie tła pod panoramą, atlasem oraz oknem łupu.
 - [x] Wstrzymać aktywny czas gry w tle i rozliczać automatyczną walkę po wznowieniu do 8 godzin. Po przerwie do 30 sekund gra wraca bez nowego okna. W WebKit i Edge sprawdzono na obu ekranach walki symulowane ukrycie karty, pojedynczą nagrodę za bossa i wznowienie licznika mimo powtórzonych zdarzeń.
 - [ ] Przejść ścieżkę walka → boss → łup → ulepszenie → powrót do walki w Safari na iPhonie i w Chrome na Androidzie. Uwzględnić powiększony tekst, obrót telefonu oraz wznowienie po zablokowaniu ekranu.
+- [x] Sprawdzić systemowe uśpienie i wznowienie w Chrome 149 na emulatorze Pixel 4a. Na ekranie głównym i Arenie pojedyncze dotknięcie dało jeden atak. Licznik aktywnej gry nie zmienił się pomiędzy zdarzeniami ukrycia i pokazania karty przez około 5 sekund. Po wznowieniu naliczono automatyczne obrażenia, również przy powtórzonych zdarzeniach widoczności na Arenie.
 - [x] Powiększyć mobilną planszę, uprościć nagłówek i sterowanie oraz reagować na dotyk przed zdarzeniem click. Edge i WebKit na obu ekranach zaliczyły po 10 naprzemiennych stuknięć, przewijanie bez ataku i próbę z ograniczeniem ruchu.
 - [x] Zmierzyć dodanie liczby obrażeń do DOM w Edge (Pixel 5, procesor spowolniony 4×, Łucznicza, mediana 7 prób). Ostatni pomiar przed i po przebudowie dał 110 → 78 ms na ekranie głównym i 91 → 71 ms na Arenie. Czas do następnej klatki wyniósł odpowiednio 132 → 125 ms i 119 → 105 ms. Wyniki emulacji zależą od obciążenia komputera.
 - [ ] Zmierzyć zimny start i czas od dotknięcia do widocznego trafienia na słabszym urządzeniu. Wykresy i galeria już ładują się na żądanie. Kolejną optymalizację wybrać na podstawie pomiaru pobierania grafik i renderowania animacji.
