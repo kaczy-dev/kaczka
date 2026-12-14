@@ -364,7 +364,7 @@ function BattlePage() {
         <div className="battle-expedition relative px-3 pb-2">
           <Link
             to="/"
-            search={{ panel: "quests" }}
+            search={{ panel: "quests", section: "expedition" }}
             className="flex min-h-11 flex-wrap items-center justify-between gap-x-2 rounded-md border border-border/70 bg-background/70 px-2 text-xs hover:bg-background"
           >
             <ExpeditionSummary expedition={state.expedition} roundsWon={state.totals.roundsWon} />

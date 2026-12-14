@@ -1,5 +1,10 @@
+import { useRef, useState } from "react";
 import { sellPrice, type GameState, type useGameState } from "@/game/useGameState";
 import type { Item, Tier } from "@/game/data";
+import {
+  AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
+  AlertDialogFooter, AlertDialogHeader, AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 
 interface Props {
   tab: string;
@@ -26,15 +31,19 @@ function saleSummary(items: Item[]) {
 }
 
 export function MobileQuickActions({ tab, state, dispatch, setTab }: Props) {
+  const [sale, setSale] = useState<"common" | "rare" | null>(null);
+  const group = useRef<HTMLDivElement>(null);
+  const trigger = useRef<HTMLButtonElement | null>(null);
+  const common = tab === "inv" ? state.inventory.filter(item => item.tier === "common") : [];
+  const rareOrLess = tab === "inv" ? state.inventory.filter(item => TIER_ORDER.indexOf(item.tier) <= 1) : [];
+  const selectedItems = sale === "common" ? common : rareOrLess;
   let actions: QuickAction[] = [];
 
   if (tab === "inv") {
-    const common = state.inventory.filter((i: Item) => i.tier === "common");
-    const rareOrLess = state.inventory.filter((i: Item) => TIER_ORDER.indexOf(i.tier) <= 1);
     actions = [
       { label: "Załóż najlepsze", icon: "✨", onClick: () => dispatch({ type: "equipBestPerSlot" }), title: "Załóż najlepsze w każdy slot" },
-      { label: "Sprzedaj pospolite", detail: saleSummary(common), icon: "💰", onClick: () => dispatch({ type: "sellAllCommon" }), disabled: common.length === 0 },
-      { label: "Sprzedaj pospolite i rzadkie", detail: saleSummary(rareOrLess), icon: "🧹", onClick: () => dispatch({ type: "sellTierAtMost", maxTier: "rare" }), disabled: rareOrLess.length === 0 },
+      { label: "Sprzedaj pospolite", detail: saleSummary(common), icon: "💰", onClick: () => setSale("common"), disabled: common.length === 0 },
+      { label: "Sprzedaj pospolite i rzadkie", detail: saleSummary(rareOrLess), icon: "🧹", onClick: () => setSale("rare"), disabled: rareOrLess.length === 0 },
       { label: "Autozakładanie", icon: "🪄", onClick: () => dispatch({ type: "toggleAutoEquipBetter" }), active: state.autoEquipBetter },
     ];
   } else if (tab === "shop") {
@@ -61,13 +70,16 @@ export function MobileQuickActions({ tab, state, dispatch, setTab }: Props) {
 
   if (!actions.length) return null;
   return (
-    <div className="mobile-quick-actions" role="group" aria-label="Szybkie akcje">
+    <div ref={group} tabIndex={-1} className="mobile-quick-actions" role="group" aria-label="Szybkie akcje">
       {actions.map((a, i) => (
         <button
           key={tab + i}
           aria-pressed={a.active}
           type="button"
-          onClick={a.onClick}
+          onClick={event => {
+            trigger.current = event.currentTarget;
+            a.onClick();
+          }}
           disabled={a.disabled}
           title={a.title ?? a.label}
           className={`mobile-quick-btn ${a.active ? "mobile-quick-active" : ""}`}
@@ -79,6 +91,29 @@ export function MobileQuickActions({ tab, state, dispatch, setTab }: Props) {
           </span>
         </button>
       ))}
+      <AlertDialog open={sale !== null && tab === "inv"} onOpenChange={open => {
+        if (!open) setSale(null);
+      }}>
+        <AlertDialogContent className="mobile-sale-dialog" onCloseAutoFocus={event => {
+          event.preventDefault();
+          const button = trigger.current;
+          (button?.isConnected && !button.disabled ? button : group.current)?.focus({ preventScroll: true });
+        }}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sprzedać przedmioty?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {sale === "common" ? "Pospolite" : "Pospolite i rzadkie"} · {saleSummary(selectedItems)}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="grid grid-cols-2 gap-2">
+            <AlertDialogCancel className="m-0 min-h-11">Anuluj</AlertDialogCancel>
+            <AlertDialogAction className="min-h-11" disabled={!selectedItems.length} onClick={() => {
+              if (!sale || !selectedItems.length) return;
+              dispatch(sale === "common" ? { type: "sellAllCommon" } : { type: "sellTierAtMost", maxTier: "rare" });
+            }}>Sprzedaj</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </div>
   );
 }

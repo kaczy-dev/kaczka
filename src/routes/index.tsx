@@ -52,8 +52,10 @@ const StatsPanel = lazy(() => import("@/components/StatsPanel"));
 const QuestsPanel = lazy(() => import("@/components/QuestsPanel"));
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { panel?: "quests" } =>
-    search.panel === "quests" ? { panel: "quests" } : {},
+  validateSearch: (search: Record<string, unknown>): { panel?: "quests"; section?: "expedition" } => {
+    if (search.panel !== "quests") return {};
+    return search.section === "expedition" ? { panel: "quests", section: "expedition" } : { panel: "quests" };
+  },
   head: () => ({
     meta: [
       { title: "Kaczygang — Idle RPG kaczek" },
@@ -185,7 +187,8 @@ function KaczygangPage() {
   const [heroAttack, restartHeroAttack] = useRestartableAnimation();
   const [deathFx, setDeathFx] = useState<{ id: number; emoji: string; boss: boolean } | null>(null);
   const [popKey, setPopKey] = useState(0);
-  const { panel } = Route.useSearch();
+  const { panel, section } = Route.useSearch();
+  const [questSection, setQuestSection] = useState<"daily" | "expedition">(section ?? "daily");
   const [tab, setTab] = useState<string>(panel ?? "inv");
   const navigate = useNavigate();
   const attackBtnRef = useRef<HTMLButtonElement>(null);
@@ -203,15 +206,16 @@ function KaczygangPage() {
     return () => observer.disconnect();
   }, []);
 
-  const openMobilePanel = useCallback((value: string) => {
+  const openMobilePanel = useCallback((value: string, destination: "daily" | "expedition" = "daily") => {
+    if (value === "quests") setQuestSection(destination);
     setTab(value);
     panelsRef.current?.focus({ preventScroll: true });
     panelsRef.current?.scrollIntoView({ block: "start" });
   }, []);
 
   useEffect(() => {
-    if (panel === "quests") openMobilePanel(panel);
-  }, [panel, openMobilePanel]);
+    if (panel === "quests") openMobilePanel(panel, section);
+  }, [panel, section, openMobilePanel]);
 
   const returnToCombat = useCallback(() => {
     const attack = attackBtnRef.current;
@@ -491,7 +495,7 @@ function KaczygangPage() {
           type="button"
           className="expedition-link mt-2 flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-2 rounded-md border border-border/70 bg-background/70 px-2 py-1 text-left text-xs hover:bg-background"
           aria-controls="game-panels"
-          onClick={() => openMobilePanel("quests")}
+          onClick={() => openMobilePanel("quests", "expedition")}
         >
           <ExpeditionSummary expedition={state.expedition} roundsWon={state.totals.roundsWon} />
         </button>
@@ -539,6 +543,9 @@ function KaczygangPage() {
                 <Suspense fallback={<p role="status" className="min-h-[40dvh] text-sm text-muted-foreground">Ładowanie misji…</p>}>
                   <QuestsPanel
                     state={state}
+                    section={questSection}
+                    onSectionChange={setQuestSection}
+                    readyCount={questsReady}
                     onTravel={(zoneId) => {
                       dispatch({ type: "selectZone", zoneId });
                       returnToCombat();
@@ -685,7 +692,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
       <div>
         <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
           <h3 className="font-display text-base">Plecak ({state.inventory.length})</h3>
-          <div className="flex flex-wrap gap-1.5">
+          <div className="desktop-sale-actions flex flex-wrap gap-1.5">
             {commonCount > 0 && (
               <Button size="sm" variant="outline" className="h-7 px-2 text-xs"
                 onClick={() => dispatch({ type: "sellAllCommon" })} title="Skrót: S">
@@ -806,6 +813,9 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
             const deltaCls = delta > 0 ? "stat-cmp-better" : delta < 0 ? "stat-cmp-worse" : "stat-cmp-same";
             const isExpanded = expandedId === it.id;
             const { label: impactLabel, before: baseTotal, after: newTotal, delta: impactDelta } = equipmentImpact(state, it);
+            const upgradedTotal = it.level < 10
+              ? equipmentImpact(state, { ...it, level: it.level + 1 }).after
+              : newTotal;
             const impactClass = impactDelta > 0 ? "stat-cmp-better" : impactDelta < 0 ? "stat-cmp-worse" : "stat-cmp-same";
             const impactPct = baseTotal > 0 ? (impactDelta / baseTotal) * 100 : 0;
             const tierMul = TIER_INFO[it.tier].mul;
@@ -831,7 +841,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                     {SLOT_INFO[it.slot].label} · iLvl {it.itemLevel} · +{cur}
                   </div>
                   {!isEquipped && (
-                    <div className="text-xs mt-1 flex flex-wrap items-center gap-1.5" title={rec?.tip}>
+                    <div className="inventory-impact text-xs mt-1 flex flex-wrap items-center gap-1.5" title={rec?.tip}>
                       <span className="text-muted-foreground">{impactLabel}</span>
                       <span className="font-mono">{baseTotal}</span>
                       <span>→</span>
@@ -842,11 +852,17 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                       {rec && <span className={`stat-rec ${rec.cls}`} title={rec.tip}>{rec.label}</span>}
                     </div>
                   )}
+                  {it.level < 10 && (
+                    <p className="inventory-upgrade-preview text-xs mt-1">
+                      <span>{isEquipped ? "Po ulepszeniu" : "Po ulepszeniu i założeniu"}</span>
+                      <strong>{isEquipped ? newTotal : baseTotal} → {upgradedTotal} {it.slot === "weapon" ? "obr./klik" : "DPS"}</strong>
+                    </p>
+                  )}
                   {isEquipped && (
                     <div className="text-xs mt-1 flex flex-wrap items-center gap-1.5">
                       <span className="stat-rec rec-equipped">✓ Założony</span>
                       {canUpgrade && (
-                        <span className="text-muted-foreground" title={`Po ulepszeniu +${nextStat - cur}`}>
+                        <span className="inventory-upgrade-stat text-muted-foreground" title={`Po ulepszeniu +${nextStat - cur}`}>
                           +1 → <span className="font-mono font-semibold stat-cmp-better">{nextStat}</span>
                         </span>
                       )}

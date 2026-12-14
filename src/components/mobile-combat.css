@@ -401,3 +401,77 @@ body:has([aria-modal="true"]) .round-result-shortcut { visibility: hidden; }
   }
   .mobile-game-shell #game-combat { scroll-margin-top: 8px; }
 }
+
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  .game-panels .desktop-sale-actions { display: none; }
+}
+.mobile-sale-dialog {
+  width: min(calc(100% - 24px), 26rem);
+  max-height: calc(100dvh - 24px);
+  overflow-y: auto;
+  border-radius: 18px;
+  padding: 18px;
+  background: #122338;
+  color: #eff8ff;
+  border-color: #37526c;
+}
+.mobile-sale-dialog p { color: #bdd3ea; }
+html.reduce-motion .mobile-sale-dialog { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .mobile-sale-dialog { animation: none; }
+}
+
+.inventory-upgrade-preview { display: none; }
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  .inventory-impact {
+    padding: 6px 8px;
+    background: #0c2032;
+    border-radius: 8px;
+  }
+  .inventory-upgrade-preview {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    column-gap: 8px;
+    color: #b7cce1;
+  }
+  .inventory-upgrade-preview strong {
+    color: #c9f8eb;
+    font-variant-numeric: tabular-nums;
+  }
+}
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  .inventory-upgrade-stat { display: none; }
+}
+
+.game-panels .quest-sections {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  height: auto;
+  width: 100%;
+  gap: 5px;
+  padding: 5px;
+  background: #102135;
+  border: 1px solid #37526c;
+  border-radius: 12px;
+}
+.game-panels .quest-sections [role="tab"] {
+  min-height: 44px;
+  white-space: normal;
+  color: #b7cce1;
+}
+.game-panels .quest-sections [role="tab"][data-state="active"] {
+  color: #ffda7c;
+  background: #254760;
+}
+.quest-ready-count {
+  margin-inline-start: 5px;
+  padding-inline: 5px;
+  border-radius: 6px;
+  color: #0c2622;
+  background: #75e2cd;
+  font-variant-numeric: tabular-nums;
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .mobile-game-shell .game-panels .quest-sections[role="tablist"] { display: grid; }
+}
