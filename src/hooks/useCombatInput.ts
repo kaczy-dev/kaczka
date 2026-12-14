@@ -83,8 +83,8 @@ export function useAttackButton(attack: () => void) {
 }
 
 export function useDamageBurst(zone: number, kills: number) {
-  const [burst, setBurst] = useState<{ value: number; crit: boolean; time: number; count: number }>();
-  useEffect(() => setBurst(undefined), [zone, kills]);
+  const [burst, setBurst] = useState<{ value: number; crit: boolean; time: number; count: number; targetKills: number }>();
+  useEffect(() => setBurst(undefined), [zone]);
   useEffect(() => {
     const clear = () => setBurst(undefined);
     document.addEventListener("visibilitychange", clear);
@@ -99,8 +99,10 @@ export function useDamageBurst(zone: number, kills: number) {
   function showDamage(value: number, crit: boolean) {
     const time = performance.now();
     setBurst(previous => {
-      if (!previous || time - previous.time > 280) return { value, crit, time, count: 1 };
-      return { value: previous.value + value, crit: previous.crit || crit, time, count: previous.count + 1 };
+      if (!previous || previous.targetKills !== kills || time - previous.time > 280) {
+        return { value, crit, time, count: 1, targetKills: kills };
+      }
+      return { value: previous.value + value, crit: previous.crit || crit, time, count: previous.count + 1, targetKills: kills };
     });
   }
   return { burst, showDamage };

@@ -42,6 +42,30 @@ export const Route = createFileRoute("/battle")({
 
 interface Particle { id: number; angle: number; dist: number; emoji: string }
 
+function HeroPortrait() {
+  const frame = useRef<HTMLSpanElement>(null);
+  const [visible, setVisible] = useState(false);
+
+  useEffect(() => {
+    const element = frame.current;
+    if (!element) return;
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return;
+      setVisible(true);
+      observer.disconnect();
+    }, { rootMargin: "0px 0px 32px 0px" });
+    observer.observe(element);
+    return () => observer.disconnect();
+  }, []);
+
+  return (
+    <span ref={frame} className="relative block size-[72px]" aria-hidden="true">
+      {visible && <img src={duckHero} alt="" width={72} height={72}
+        className="size-full object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)]" />}
+    </span>
+  );
+}
+
 function BattlePage() {
   const { state, dispatch, loaded, performClick, clickDmg, dps, critChance, critMult } = useGameState();
   useAutoRankSubmit(state);
@@ -377,15 +401,7 @@ function BattlePage() {
         <div className="relative flex items-center gap-3 p-3">
           <div className={`relative shrink-0 ${playerHit ? "animate-player-hit" : ""}`}>
             <div className="absolute -inset-2 rounded-full bg-primary/20 blur-xl" />
-            <img
-              src={duckHero}
-              alt="Kaczy Bohater"
-              loading="lazy"
-              width={72}
-              height={72}
-              className="relative w-18 h-18 object-contain drop-shadow-[0_4px_12px_rgba(0,0,0,0.6)]"
-              style={{ width: 72, height: 72 }}
-            />
+            <HeroPortrait />
             {playerHit && <span className="absolute -top-2 -right-2 text-2xl animate-float-up">💥</span>}
           </div>
           <div className="flex-1 min-w-0">

@@ -110,13 +110,16 @@ const MUSIC_NOTES = [196, 220, 262, 294, 330, 294, 262, 220];
 
 export function startMusic() {
   if (musicTimer !== null || typeof window === "undefined") return;
+  if (loadVolumes().music === 0) return;
   if (!ensureCtx()) return;
   let step = 0;
   const tick = () => {
-    if (loadVolumes().music > 0) {
-      tone("music", MUSIC_NOTES[step % MUSIC_NOTES.length], 1.1, "sine", 0, 0.5);
-      if (step % 4 === 0) tone("music", 98, 2.2, "triangle", 0, 0.4);
+    if (loadVolumes().music === 0) {
+      stopMusic();
+      return;
     }
+    tone("music", MUSIC_NOTES[step % MUSIC_NOTES.length], 1.1, "sine", 0, 0.5);
+    if (step % 4 === 0) tone("music", 98, 2.2, "triangle", 0, 0.4);
     step += 1;
   };
   // Unlock audio in the user gesture, then start the music on the first timer tick.

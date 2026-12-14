@@ -279,7 +279,7 @@ function KaczygangPage() {
     if (defeated) playDefeat(isBoss);
     if (animate) {
       if (crit) setCriticalHit(sequence => sequence + 1);
-      restartHeroAttack(460);
+      if (!zone.landmark) restartHeroAttack(460);
       if (!isBoss || !bossEffect(zone.id) || !compactCombat()) restartShake(crit ? 380 : 250);
     }
     const id = Date.now() + Math.random();
@@ -365,7 +365,7 @@ function KaczygangPage() {
             aria-hidden
           />
         )}
-        <div className="arena-diorama-depth" aria-hidden>
+        {!zone.landmark && <div className="arena-diorama-depth" aria-hidden>
           <img
             className={`gang-leader-art ${heroAttack ? "is-attacking" : ""}`}
             src={gangLeader}
@@ -393,7 +393,7 @@ function KaczygangPage() {
               <span className="gang-layer gang-vignette" />
             </>
           )}
-        </div>
+        </div>}
         {!zone.landmark && <div className="arena-diorama-shade absolute inset-0 pointer-events-none" aria-hidden />}
         <div className="relative home-combat">
         <div className="arena-heading">

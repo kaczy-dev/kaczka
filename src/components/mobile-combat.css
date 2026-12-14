@@ -472,6 +472,21 @@ html.reduce-motion .mobile-sale-dialog { animation: none; }
   background: #75e2cd;
   font-variant-numeric: tabular-nums;
 }
+.quest-claim-status {
+  border: 1px solid #377563;
+  border-radius: 9px;
+  padding: 8px 10px;
+  background: #12392f;
+  color: #a6fae2;
+  font-size: .875rem;
+  font-weight: 650;
+}
+.quest-claim-button[aria-disabled="true"] { cursor: default; }
+.quest-claim-button:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  .quest-reward-row .quest-claim-button { min-height: 44px; font-size: .85rem; }
+  .quest-reward-row > span { font-size: .8rem; }
+}
 @media (orientation: landscape) and (max-height: 480px) {
   .mobile-game-shell .game-panels .quest-sections[role="tablist"] { display: grid; }
 }

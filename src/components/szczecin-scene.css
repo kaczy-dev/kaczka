@@ -560,6 +560,10 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   color: var(--primary);
   font-weight: 650;
 }
+.atlas-zone-list { overflow-anchor: none; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .atlas-zone-list { grid-template-columns: minmax(0, 1fr); }
+}
 .atlas-row:focus-visible {
   border-radius: .55rem;
   outline: 2px solid var(--primary);

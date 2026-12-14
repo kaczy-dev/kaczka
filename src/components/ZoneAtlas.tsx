@@ -26,15 +26,31 @@ export const ZoneAtlas = memo(function ZoneAtlas({
 
   useEffect(() => {
     if (!list) return;
-    const observer = new ResizeObserver(() => {
+    let frame = 0;
+    const centerRow = () => {
       const focused = document.activeElement;
       const row = focused instanceof HTMLElement && list.contains(focused)
         ? focused.closest<HTMLElement>(".atlas-row")
         : currentRowRef.current;
-      if (row) list.scrollTop = row.offsetTop - (list.clientHeight - row.offsetHeight) / 2;
-    });
+      const target = row ?? currentRowRef.current;
+      if (!target) return;
+      const listBounds = list.getBoundingClientRect();
+      const rowBounds = target.getBoundingClientRect();
+      list.scrollTop += rowBounds.top - listBounds.top - (list.clientHeight - rowBounds.height) / 2;
+    };
+    const scheduleCenter = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(centerRow);
+    };
+    const observer = new ResizeObserver(scheduleCenter);
     observer.observe(list);
-    return () => observer.disconnect();
+    window.addEventListener("resize", scheduleCenter);
+    scheduleCenter();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", scheduleCenter);
+      cancelAnimationFrame(frame);
+    };
   }, [list]);
 
   return (
@@ -76,7 +92,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
             </DialogClose>
           )}
         </header>
-        <ul ref={setList} aria-label="Strefy Szczecina" tabIndex={0} className="relative grid min-h-0 gap-2 overflow-y-auto overscroll-contain p-1 sm:grid-cols-2">
+        <ul ref={setList} aria-label="Strefy Szczecina" tabIndex={0} className="atlas-zone-list relative grid min-h-0 gap-2 overflow-y-auto overscroll-contain p-1 sm:grid-cols-2">
           {ZONES_BY_LEVEL.map(zone => {
             const current = zone.id === currentZoneId;
             const locked = zoneTier(zone) > unlockedZone;
