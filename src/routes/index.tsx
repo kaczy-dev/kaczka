@@ -44,6 +44,7 @@ import { LuczniczaCorner } from "@/components/LuczniczaCorner";
 import gangLeader from "@/assets/duck-gang-leader.webp";
 import gangLeaderCompact from "@/assets/duck-gang-leader-480.webp";
 import gangLeaderMobile from "@/assets/duck-gang-leader-600.webp";
+import "@/components/kaczygang-logo.css";
 
 const Leaderboard = lazy(() =>
   import("@/components/Leaderboard").then(({ Leaderboard }) => ({ default: Leaderboard })),
@@ -325,9 +326,13 @@ function KaczygangPage() {
       <header ref={headerRef} className="glass-header mb-3">
         <div className="flex items-center justify-between gap-3">
           <div className="gang-identity">
-            <span className="gang-avatar" aria-hidden>🦆</span>
+            <span className="kaczygang-emblem" aria-hidden="true">
+              <img src="/favicon.png" alt="" width={28} height={28} />
+            </span>
             <div>
-              <h1 className="text-xl sm:text-2xl lg:text-3xl font-display brand-mark">KACZYGANG</h1>
+              <h1 className="kaczygang-logo font-display" aria-label="Kaczygang">
+                <span aria-hidden="true" data-lettering="KACZYGANG"><b>KACZYGANG</b></span>
+              </h1>
               <span className="gang-subtitle">{zone.name}</span>
             </div>
           </div>
