@@ -437,6 +437,7 @@ function BattlePage() {
         state={state}
         onClose={() => dispatch({ type: "dismissOffline" })}
         onOpenQuests={() => { void navigate({ to: "/", search: { panel: "quests" } }); }}
+        onReturnToCombat={() => attackBtnRef.current?.focus()}
       />
     </main>
   );

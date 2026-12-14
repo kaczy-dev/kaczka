@@ -66,6 +66,7 @@ export function nextMobIndex(currentIndex: number, points: number, target: numbe
 }
 
 export interface OfflineSummary {
+  manual?: true;
   seconds: number;
   gold: number;
   xp: number;
@@ -1029,7 +1030,14 @@ export function createInitialState(): GameState {
 export function resumeGame(state: GameState, now: number): GameState {
   const elapsed = Math.min(8 * 3600, Math.floor((now - (state.lastSavedTs ?? now)) / 1000));
   const resumed = { ...state, lastSavedTs: now, lastRoundRewardIsLive: false };
-  if (elapsed <= 0 || autoDps(state) <= 0) return resumed;
+  if (elapsed <= 0) return resumed;
+  if (autoDps(state) <= 0) {
+    if (elapsed <= 30 || state.totals.clicks === 0 || state.totals.roundsWon > 0) return resumed;
+    return {
+      ...resumed,
+      offlineSummary: { manual: true, seconds: elapsed, gold: 0, xp: 0, kills: 0, bossKills: 0, expeditionGold: 0 },
+    };
+  }
 
   const { state: simulated, gain } = simulateOffline(state, elapsed);
   return {

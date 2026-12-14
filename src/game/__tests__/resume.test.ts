@@ -49,4 +49,18 @@ describe("powrót do gry", () => {
     expect(next.offlineSummary).toBeNull();
     expect(next.mobHp).toBe(state.mobHp);
   });
+
+  it("pokazuje powrót przed pierwszą wygraną bez naliczania nagród", () => {
+    const state = setup();
+    state.stats.dexterity = 0;
+    state.totals.clicks = 12;
+    state.round.points = 100;
+    const now = state.lastSavedTs + 60000;
+    const next = resumeGame(state, now);
+    expect(next.offlineSummary).toMatchObject({ manual: true, seconds: 60, gold: 0, kills: 0 });
+    expect(next.round).toEqual(state.round);
+    expect(next.totals).toEqual(state.totals);
+    expect(next.mobHp).toBe(state.mobHp);
+    expect(resumeGame(next, now)).toEqual(next);
+  });
 });

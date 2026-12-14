@@ -591,6 +591,7 @@ function KaczygangPage() {
         state={state}
         onClose={() => dispatch({ type: "dismissOffline" })}
         onOpenQuests={() => openMobilePanel("quests")}
+        onReturnToCombat={returnToCombat}
       />
     </main>
   );
