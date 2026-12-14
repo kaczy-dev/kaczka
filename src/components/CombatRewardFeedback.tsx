@@ -1,12 +1,13 @@
 import { useMobileCombat } from "@/hooks/use-mobile";
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
-import { ChevronDown, Trophy, X } from "lucide-react";
+import { ChevronDown, Compass, Trophy, X } from "lucide-react";
 import { DropReveal, type DropProps } from "./DropReveal";
 import { bossEffect } from "./CombatTargetArt";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { toast } from "sonner";
-import { firstVictoryDestination, nextPassportZone } from "@/game/cityPassport";
+import { firstVictoryDestination, nextPassportZone, PASSPORT_ZONES } from "@/game/cityPassport";
+import { expeditionRoundsLabel, nextExpeditionMilestone } from "@/game/expedition";
 import { ZONES, zoneTier } from "@/game/data";
 import { equipmentImpact, lootUpgrade, type GameState } from "@/game/useGameState";
 
@@ -46,6 +47,7 @@ interface Victory {
   next?: (typeof ZONES)[number];
   itemId?: string;
   message: string | null;
+  postcard?: string;
 }
 
 type Props = Omit<DropProps, "drop" | "showEquipToast"> & { onTravel: (zoneId: number) => void };
@@ -90,16 +92,19 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
       const completed = reward.passportGold > 0;
       const missing = newStamp ? nextPassportZone(state.cityStamps) : undefined;
       const next = missing && zoneTier(missing) <= state.unlockedZone ? missing : undefined;
+      const newPostcard = state.expeditionPostcards.find(postcard => !before.expeditionPostcards.includes(postcard));
+      const postcard = PASSPORT_ZONES.find(zone => zone.landmark === newPostcard)?.name;
       if (mobile) {
         setRevealed(shouldReduceMotion() || !bossEffect(reward.zoneId));
         const message = equipMessage ?? (drop && !lootUpgrade(state, drop) ? "Łup · " + drop.item.name : null);
-        setVictory({ reward, newStamp, next, itemId: drop?.item.id, message });
+        setVictory({ reward, newStamp, next, itemId: drop?.item.id, message, postcard });
         return;
       }
       const details = [
         newStamp && `Pieczątka · ${ZONES[reward.zoneId].name}`,
         completed && `Paszport · +${reward.passportGold} złota`,
         reward.expeditionGold > 0 && `Wyprawa · +${reward.expeditionGold} złota`,
+        postcard && `Nowa pocztówka · ${postcard}`,
         equipMessage ?? (drop && `${legendary ? "Legendarny łup" : "Łup"} · ${drop.item.name}`),
         next && `Kolejna pieczątka · ${next.name}`,
       ].filter(Boolean).join(" · ");
@@ -163,7 +168,9 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
     );
   }
   if (!revealed) return null;
-  const { reward, newStamp, next, message } = victory;
+  const { reward, newStamp, next, message, postcard } = victory;
+  const expedition = nextExpeditionMilestone(state.expedition, state.totals.roundsWon);
+  const showExpedition = reward.expeditionGold > 0 || (expedition && (newStamp || expedition.remaining === 1));
   const total = reward.gold + reward.expeditionGold + reward.passportGold;
   const upgrade = drop?.item.id === victory.itemId ? lootUpgrade(state, drop) : null;
   function dismiss() {
@@ -177,11 +184,22 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
       <div role="status">
         <strong><Trophy size={17} aria-hidden /> Runda {reward.round} wygrana</strong>
         <b>+{total.toLocaleString("pl-PL")} złota · +{reward.xp.toLocaleString("pl-PL")} XP</b>
-        {reward.expeditionGold > 0 && <p>W tym za wyprawę · {reward.expeditionGold} złota</p>}
         {reward.passportGold > 0 && <p>Paszport ukończony · w tym {reward.passportGold} złota</p>}
         {newStamp && <p>Pieczątka · {ZONES[reward.zoneId].name}</p>}
         {message && <p>{message}</p>}
       </div>
+      {showExpedition && (
+        <div className="round-expedition" data-earned={reward.expeditionGold > 0 || undefined}>
+          <Compass size={21} aria-hidden />
+          <div>
+            <strong>{reward.expeditionGold > 0 ? `Wyprawa: doliczono ${reward.expeditionGold} złota` : "Cel wyprawy"}</strong>
+            {postcard && <p>Nowa pocztówka · {postcard}</p>}
+            {!reward.expeditionGold && expedition && (
+              <p>Jeszcze {expeditionRoundsLabel(expedition.remaining)} · +{expedition.goal.gold} złota. Liczy się wygrana w dowolnej strefie.</p>
+            )}
+          </div>
+        </div>
+      )}
       {upgrade && (
         <button className="result-loot" onClick={event => {
           const card = event.currentTarget.closest(".round-result");

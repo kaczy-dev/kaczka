@@ -3,6 +3,17 @@ import { createCombatGesture } from "../useCombatInput";
 
 const point = { clientX: 120, clientY: 210 };
 
+it("odrzuca kliknięcie wskaźnika bez gestu i przekierowane do sąsiedniego przycisku", () => {
+  const gesture = createCombatGesture();
+  const attack = new EventTarget();
+  const skill = new EventTarget();
+  expect(gesture.acceptClick(1, skill)).toBe(false);
+  gesture.onPointerDown({ ...point, currentTarget: attack });
+  gesture.onPointerUp({ ...point, currentTarget: attack });
+  expect(gesture.acceptClick(1, skill)).toBe(false);
+  expect(gesture.acceptClick(1, attack)).toBe(true);
+});
+
 it("rozlicza dotyk przy puszczeniu i ignoruje wtórny click", () => {
   const gesture = createCombatGesture();
   const touch = { ...point, pointerId: 7 };

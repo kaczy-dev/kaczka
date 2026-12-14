@@ -4,7 +4,7 @@ import { PanoramaPreview } from "@/components/PanoramaPreview";
 import { Card } from "@/components/ui/card";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import { ZONES } from "@/game/data";
-import { EXPEDITION_MILESTONES, type ExpeditionPostcard, type ExpeditionState } from "@/game/expedition";
+import { EXPEDITION_MILESTONES, expeditionRoundsLabel, nextExpeditionMilestone, type ExpeditionPostcard, type ExpeditionState } from "@/game/expedition";
 
 interface Props {
   expedition: ExpeditionState;
@@ -70,9 +70,10 @@ function PostcardPreview({ original, album }: { original: Postcard; album: Postc
 export function WeeklyExpedition({ expedition, roundsWon, postcards }: Props & { postcards: readonly ExpeditionPostcard[] }) {
   const progress = roundsWon - expedition.startRounds;
   const album = stops.filter(goal => postcards.includes(goal.postcard));
+  const next = nextExpeditionMilestone(expedition, roundsWon);
 
   return (
-    <Card className="space-y-3 p-3 sm:p-4">
+    <Card className="expedition-panel space-y-3 p-3 sm:p-4">
       <header className="flex flex-wrap items-baseline justify-between gap-x-3">
         <h3 className="font-display text-lg">🧭 Szczeciński szlak</h3>
         <span className="text-sm text-muted-foreground">Album · {postcards.length}/{stops.length} pocztówek</span>
@@ -90,17 +91,19 @@ export function WeeklyExpedition({ expedition, roundsWon, postcards }: Props & {
             <li
               key={goal.rounds}
               className="expedition-stop"
+              data-next={next?.goal.rounds === goal.rounds || undefined}
             >
               {collected ? (
                 <PostcardPreview original={goal} album={album} />
               ) : <img src={goal.scene.thumb} width={320} height={213} alt="" loading="lazy" />}
               <div>
                 <h4 className="font-semibold">{goal.zone.name}</h4>
+                {next?.goal.rounds === goal.rounds && <p className="expedition-next-label">Następna nagroda · jeszcze {expeditionRoundsLabel(next.remaining)}</p>}
                 <p className="text-xs text-muted-foreground">{collected ? "Pocztówka w albumie" : "Pocztówka do zdobycia"}</p>
                 <p className="flex flex-wrap gap-x-2 text-xs tabular-nums">
                   <span>{current}/{goal.rounds} rund</span>
                   <span className={complete ? "text-muted-foreground" : "text-gold"}>
-                    {complete ? `Zdobyto ${goal.gold} złota` : `+${goal.gold} złota`}
+                    {complete ? `Doliczono ${goal.gold} złota` : `+${goal.gold} złota`}
                   </span>
                 </p>
               </div>

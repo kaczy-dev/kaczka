@@ -214,7 +214,7 @@ export function SkillBar({ state, onCast }: Props) {
                 <button
                   type="button"
                   onClick={event => {
-                    if (!gesture.acceptClick(event.detail)) {
+                    if (!gesture.acceptClick(event.detail, event.currentTarget)) {
                       event.preventDefault();
                       return;
                     }

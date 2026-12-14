@@ -5,10 +5,12 @@ export function compactCombat() {
   return window.matchMedia("(max-width: 767px), (orientation: landscape) and (max-height: 480px)").matches;
 }
 
-type Position = { clientX: number; clientY: number; pointerId?: number };
+type Position = { clientX: number; clientY: number; pointerId?: number; currentTarget?: EventTarget };
 
 export function createCombatGesture() {
-  let start: { x: number; y: number; id?: number } | null = null;
+  let start: { x: number; y: number; id?: number; target?: EventTarget } | null = null;
+  let ready = false;
+  let target: EventTarget | undefined;
   let cancelled = false;
   function checkMovement(event: Position) {
     const point = start;
@@ -19,24 +21,28 @@ export function createCombatGesture() {
   }
   return {
     onPointerDown(event: Position) {
-      start = { x: event.clientX, y: event.clientY, id: event.pointerId };
+      start = { x: event.clientX, y: event.clientY, id: event.pointerId, target: event.currentTarget };
+      ready = false;
       cancelled = false;
     },
     onPointerMove: checkMovement,
     onPointerUp(event: Position) {
       if (!start || start.id !== event.pointerId) return false;
       checkMovement(event);
+      target = start.target;
+      ready = !cancelled && target === event.currentTarget;
       start = null;
-      return !cancelled;
+      return ready;
     },
     onPointerCancel() {
       start = null;
+      ready = false;
       cancelled = true;
     },
-    acceptClick(detail: number) {
+    acceptClick(detail: number, currentTarget?: EventTarget) {
       if (detail === 0) return true;
-      if (cancelled) return false;
-      cancelled = true;
+      if (!ready || target !== currentTarget) return false;
+      ready = false;
       return true;
     },
   };
@@ -74,10 +80,10 @@ export function useAttackButton(attack: () => void) {
       if (!event.isPrimary) return;
       const tapped = gesture.onPointerUp(event);
       // Rozlicz dotyk od razu i pomiń późniejszy click przeglądarki.
-      if (tapped && event.pointerType === "touch" && gesture.acceptClick(1)) attack();
+      if (tapped && event.pointerType === "touch" && gesture.acceptClick(1, event.currentTarget)) attack();
     },
-    onClick(event: { detail: number }) {
-      if (gesture.acceptClick(event.detail)) attack();
+    onClick(event: React.MouseEvent<HTMLButtonElement>) {
+      if (gesture.acceptClick(event.detail, event.currentTarget)) attack();
     },
   };
 }

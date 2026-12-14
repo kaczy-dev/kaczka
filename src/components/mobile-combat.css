@@ -282,6 +282,59 @@
 .result-travel-destination { display: grid; text-align: start; padding-block: 5px; }
 .result-travel-destination small { color: #9dc6d8; font-size: .75rem; }
 .result-travel .result-travel-action { color: #ffda7c; flex-shrink: 0; }
+.expedition-summary {
+  box-sizing: border-box;
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto auto;
+  width: 100%;
+  align-items: center;
+  gap: 8px;
+  padding: 6px 2px;
+  text-align: start;
+  white-space: normal;
+}
+.expedition-summary-icon, .round-expedition > svg { color: #78ebd3; flex-shrink: 0; }
+.expedition-summary-copy { display: grid; gap: 3px; overflow-wrap: anywhere; }
+.expedition-summary-copy > span:not(.expedition-summary-track) { color: #b7cce1; }
+.expedition-summary-track { height: 4px; background: #355369; border-radius: 999px; overflow: hidden; }
+.expedition-summary-track > span { display: block; height: 100%; background: #78ebd3; }
+.expedition-summary-gold {
+  padding: 4px 6px;
+  border: 1px solid #6c542b;
+  border-radius: 7px;
+  color: #ffdf83;
+  font-variant-numeric: tabular-nums;
+}
+.expedition-summary-arrow { color: #b7cce1; }
+.expedition-panel .expedition-stop[data-next] { border-color: #54ae9e; background: #153341; }
+.expedition-next-label { color: #a4f6df; font-size: .75rem; font-weight: 650; }
+.round-expedition {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  margin-top: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid #387a73;
+  background: #12363e;
+}
+.round-expedition[data-earned] { border-color: #907039; background: #30291c; color: #ffe2a1; }
+.round-expedition[data-earned] > svg { color: #ffe2a1; }
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .round-expedition[data-earned] > svg {
+    animation: expedition-award-icon 420ms ease-out both;
+  }
+}
+@keyframes expedition-award-icon {
+  0% { transform: scale(.75) rotate(-20deg); opacity: .5; }
+  62% { transform: scale(1.12) rotate(9deg); }
+  100% { transform: none; opacity: 1; }
+}
+html.high-contrast :is(.round-expedition, .expedition-panel .expedition-stop[data-next]) {
+  background: var(--background);
+  color: var(--foreground);
+  border-color: currentColor;
+}
 .first-victory-goal {
   display: flex;
   flex-wrap: wrap;

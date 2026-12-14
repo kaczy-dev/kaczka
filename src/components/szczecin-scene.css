@@ -229,6 +229,29 @@
   to { transform: scale(1.45); opacity: 0; }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .combat-damage:is([data-kind="crit"], [data-combo])::before {
+    content: "";
+    position: absolute;
+    inset: -15px -17px;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 8% 30%, #fff8cc 0 2px, transparent 3px),
+      radial-gradient(circle at 24% 14%, var(--hit-glint, #69e5df) 0 2px, transparent 3px),
+      radial-gradient(circle at 78% 12%, #fff8cc 0 2px, transparent 3px),
+      radial-gradient(circle at 94% 42%, var(--hit-glint, #69e5df) 0 3px, transparent 4px),
+      radial-gradient(circle at 16% 86%, var(--hit-glint, #69e5df) 0 2px, transparent 3px),
+      radial-gradient(circle at 85% 90%, #fff8cc 0 2px, transparent 3px);
+    animation: combat-hit-sparks 340ms ease-out both;
+  }
+  .combat-damage[data-kind="crit"] { --hit-glint: #ffbb51; }
+}
+
+@keyframes combat-hit-sparks {
+  from { transform: scale(.64) rotate(-8deg); opacity: 1; }
+  to { transform: scale(1.32) rotate(7deg); opacity: 0; }
+}
+
 .combat-damage-label {
   font-size: .62rem;
   letter-spacing: .08em;
