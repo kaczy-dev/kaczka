@@ -1,0 +1,4 @@
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "installCommand": "npx --yes --package=bun@1.4.5 bun --no-env-file install --frozen-lockfile"
+}

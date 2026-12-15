@@ -31,6 +31,11 @@ describe("rundy", () => {
     expect(m.mobIndex).toBe(0);
   });
 
+  it("otwiera starszy zapis bez zapisanego przeciwnika", () => {
+    const saved = readSavedGame({ version: 5, zoneId: 2, level: 12, gold: 431 });
+    expect(hydrate(saved)).toMatchObject({ zoneId: 2, unlockedZone: 2, mobIndex: 0, gold: 431 });
+  });
+
   it("w trzeciej rundzie wystawia pozłacanego bossa z większym HP", () => {
     const state = createInitialState();
     const beforeBoss = { ...state, mobHp: 1, round: { ...state.round, points: 900 } };

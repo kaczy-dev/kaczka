@@ -305,7 +305,52 @@
   color: #ffdf83;
   font-variant-numeric: tabular-nums;
 }
-.expedition-summary-arrow { color: #b7cce1; }
+.expedition-summary-arrow { grid-column: 4; color: #b7cce1; }
+.expedition-summary[data-complete] .expedition-summary-icon { color: #ffdf83; }
+.expedition-complete {
+  display: flex;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 12px;
+  border: 1px solid #977244;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #362918, #152b39);
+  color: #f3eddf;
+}
+.expedition-complete > svg { flex-shrink: 0; color: #ffda7c; }
+.expedition-complete h4 { font-weight: 750; color: #ffda7c; }
+.expedition-complete p { margin-top: 4px; font-size: .85rem; }
+.expedition-open-album {
+  display: inline-flex;
+  min-height: 44px;
+  align-items: center;
+  gap: 6px;
+  margin-top: 8px;
+  padding-inline: 10px;
+  border: 1px solid #ae884a;
+  border-radius: 8px;
+  color: #ffe2a1;
+}
+.expedition-open-album:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+.expedition-passport { scroll-margin-top: calc(var(--game-header-height, 0px) + 10px); }
+.expedition-passport:focus-visible { outline: 2px solid #78ebd3; outline-offset: 2px; }
+.expedition-passport-link {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  min-height: 44px;
+  margin-top: 8px;
+  padding: 6px 9px;
+  border: 1px solid #557a83;
+  border-radius: 8px;
+  color: #b6f4e3;
+  text-align: start;
+}
+.expedition-passport-link small { display: block; color: #d3e2ea; overflow-wrap: anywhere; }
+.expedition-passport-link:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
+html.high-contrast .expedition-complete { background: var(--background); color: var(--foreground); }
 .expedition-panel .expedition-stop[data-next] { border-color: #54ae9e; background: #153341; }
 .expedition-next-label { color: #a4f6df; font-size: .75rem; font-weight: 650; }
 .round-expedition {

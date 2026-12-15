@@ -9,14 +9,16 @@ export function FirstRoundHint({
   state: GameState;
   onEquip: (itemId: string) => void;
 }) {
-  if (state.totals.roundsWon > 0 || lootUpgrade(state, state.lastDrop)) return null;
+  const roundsWon = state.totals.roundsWon;
+  if (roundsWon > 1 || lootUpgrade(state, state.lastDrop)) return null;
+  if (roundsWon === 1 && Object.values(state.equipped).some(Boolean)) return null;
 
   const improvement = state.inventory.find(item => equipmentImpact(state, item).delta > 0);
 
   if (improvement) {
     const { label, before, after } = equipmentImpact(state, improvement);
     return (
-      <div className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/40 bg-background/85 px-2 py-1.5 text-xs">
+      <section aria-label="Sprzęt do założenia" className="mb-2 flex flex-wrap items-center justify-between gap-2 rounded-md border border-primary/40 bg-background/85 px-2 py-1.5 text-xs">
         <p className="min-w-0 flex-1 basis-32">
           <strong className="block">{improvement.name}</strong>
           <span className="tabular-nums">{label} {before} → <b className="text-primary">{after}</b></span>
@@ -30,11 +32,11 @@ export function FirstRoundHint({
         >
           Załóż
         </Button>
-      </div>
+      </section>
     );
   }
 
-  if (state.totals.kills === 0 || state.totals.skillCasts > 0) return null;
+  if (roundsWon > 0 || state.totals.kills === 0 || state.totals.skillCasts > 0) return null;
 
   return (
     <p className="mb-2 rounded-md border border-primary/40 bg-background/85 px-2 py-1.5 text-xs">

@@ -1,10 +1,10 @@
-import { ChevronLeft, ChevronRight, Expand } from "lucide-react";
+import { ChevronLeft, ChevronRight, Expand, Images, MapPin, Trophy } from "lucide-react";
 import { useState } from "react";
 import { PanoramaPreview } from "@/components/PanoramaPreview";
 import { Card } from "@/components/ui/card";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import { ZONES } from "@/game/data";
-import { EXPEDITION_MILESTONES, expeditionRoundsLabel, nextExpeditionMilestone, type ExpeditionPostcard, type ExpeditionState } from "@/game/expedition";
+import { EXPEDITION_MILESTONES, expeditionRewards, expeditionRoundsLabel, nextExpeditionMilestone, type ExpeditionPostcard, type ExpeditionState } from "@/game/expedition";
 
 interface Props {
   expedition: ExpeditionState;
@@ -19,7 +19,7 @@ const stops = EXPEDITION_MILESTONES.map(goal => ({
 
 type Postcard = (typeof stops)[number];
 
-function PostcardPreview({ original, album }: { original: Postcard; album: Postcard[] }) {
+function PostcardPreview({ original, album, openAlbum = false }: { original: Postcard; album: Postcard[]; openAlbum?: boolean }) {
   const [selected, setSelected] = useState(original.postcard);
   const index = Math.max(0, album.findIndex(card => card.postcard === selected));
   const current = album[index] ?? original;
@@ -59,18 +59,31 @@ function PostcardPreview({ original, album }: { original: Postcard; album: Postc
         </nav>
       )}
     >
-      <button type="button" className="postcard-preview" aria-label={`Powiększ pocztówkę: ${original.zone.name}`}>
-        <img src={original.scene.thumb} width={320} height={213} alt="" loading="lazy" />
-        <span className="postcard-preview-icon"><Expand size={16} aria-hidden /></span>
-      </button>
+      {openAlbum ? (
+        <button type="button" className="expedition-open-album">
+          <Images size={17} aria-hidden /> Otwórz album
+        </button>
+      ) : (
+        <button type="button" className="postcard-preview" aria-label={`Powiększ pocztówkę: ${original.zone.name}`}>
+          <img src={original.scene.thumb} width={320} height={213} alt="" loading="lazy" />
+          <span className="postcard-preview-icon"><Expand size={16} aria-hidden /></span>
+        </button>
+      )}
     </PanoramaPreview>
   );
 }
 
-export function WeeklyExpedition({ expedition, roundsWon, postcards }: Props & { postcards: readonly ExpeditionPostcard[] }) {
+export function WeeklyExpedition({ expedition, roundsWon, postcards, passportLink }: Props & {
+  postcards: readonly ExpeditionPostcard[];
+  passportLink?: { id: string; destination: string; onOpen: () => void };
+}) {
   const progress = roundsWon - expedition.startRounds;
   const album = stops.filter(goal => postcards.includes(goal.postcard));
   const next = nextExpeditionMilestone(expedition, roundsWon);
+  const reset = new Date(`${expedition.week}T12:00:00`);
+  reset.setDate(reset.getDate() + 7);
+  const resetLabel = Number.isNaN(reset.getTime()) ? "w poniedziałek" : `w poniedziałek ${new Intl.DateTimeFormat("pl-PL", { day: "numeric", month: "long" }).format(reset)}`;
+  const latestPostcard = album.at(-1);
 
   return (
     <Card className="expedition-panel space-y-3 p-3 sm:p-4">
@@ -78,9 +91,29 @@ export function WeeklyExpedition({ expedition, roundsWon, postcards }: Props & {
         <h3 className="font-display text-lg">🧭 Szczeciński szlak</h3>
         <span className="text-sm text-muted-foreground">Album · {postcards.length}/{stops.length} pocztówek</span>
       </header>
-      <p className="text-sm text-muted-foreground">
-        Wygrywaj rundy w dowolnej strefie, także offline. Złoto odnawia się co poniedziałek, a pocztówki zostają w albumie.
-      </p>
+      {next ? (
+        <p className="text-sm text-muted-foreground">
+          Wygrywaj rundy w dowolnej strefie, także offline. Nagrody wrócą {resetLabel}, a pocztówki zostają w albumie.
+        </p>
+      ) : (
+        <section className="expedition-complete" aria-label="Ukończona wyprawa">
+          <Trophy size={22} aria-hidden />
+          <div className="min-w-0">
+            <h4>Szlak ukończony</h4>
+            <p>W tym tygodniu doliczono łącznie <strong>{expeditionRewards(progress)} złota</strong>.</p>
+            <p>Kolejna wyprawa ruszy {resetLabel}. Pocztówki zostają w albumie.</p>
+            {latestPostcard && <PostcardPreview original={latestPostcard} album={album} openAlbum />}
+            {passportLink && (
+              <button type="button" className="expedition-passport-link"
+                aria-controls={passportLink.id} onClick={passportLink.onOpen}>
+                <MapPin size={17} aria-hidden />
+                <span><strong>Paszport Szczecina</strong><small>Następna pieczątka · {passportLink.destination}</small></span>
+                <ChevronRight size={16} aria-hidden />
+              </button>
+            )}
+          </div>
+        </section>
+      )}
       <ol className="expedition-stops">
         {stops.map((goal) => {
           const current = Math.min(progress, goal.rounds);

@@ -14,7 +14,8 @@
 ### Audyt bezpieczeństwa
 
 - **Wysoki priorytet.** Pierwszy audyt wykazał zgłoszenia dla Vite, Zod i zależności pośrednich. Zaktualizowano Vite do 7.3.8, Zod do 4.6.7 oraz zgodne poprawki w lockfile. Usunięto zbędną wtyczkę Cloudflare Vite. Nitro nadal przygotowuje paczki dla Cloudflare i Vercel. [Audyt Bun](https://bun.com/docs/pm/cli/audit)
-- **Wynik ponownego audytu.** Brak zgłoszeń dla zależności produkcyjnych w `bun audit --prod`. Pełny audyt nadal zgłasza umiarkowaną podatność starszego esbuild wymaganego przez narzędzie migracji Drizzle Kit.
+- **Wynik ponownego audytu.** Zależność esbuild w `@esbuild-kit/core-utils` przypięto do 0.28.1. Po czystej instalacji z `bun.lockb` Bun sprawdził 511 zależności bez zgłoszeń. Drizzle Kit wyeksportował schemat z użyciem zaktualizowanego narzędzia. [Komunikat bezpieczeństwa esbuild](https://github.com/advisories/GHSA-67mh-4wv8-2f99)
+- **Historia konfiguracji.** Dawny plik `.env` zawiera identyfikator projektu, publiczny adres Supabase i klucze z prefiksem `sb_publishable_`. Obecnie plik jest ignorowany przez Git, a repozytorium śledzi wzór `.env.example`.
 - **Średni priorytet.** Trzy trasy zewnętrznego AI przyjmowały żądania bez logowania. Zostały usunięte wraz z zależnościami SDK. Zrzuty, stan gry i strategia pozostają w przeglądarce przy użyciu nowych funkcji.
 - **Do sprawdzenia na wdrożeniu.** Kod synchronizacji łączy identyfikator z sesji z RLS ograniczającym odczyt i zapis do własnego wiersza. Oficjalny ranking ma osobne tabele i zapis przez funkcję SQL dla zalogowanych. Weryfikacja dwóch kont na produkcji wymaga działającego logowania i wdrożonych migracji. Starszy ranking publiczny przechowuje także wyniki deklarowane przez klientów. Jego wyniki nie są zwycięstwami oficjalnej Areny.
 
@@ -62,6 +63,7 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 
 - [x] Objąć pomiarem aktywnej sesji ekran główny i Arenę. Test w Edge potwierdził ciągły pomiar po zmianie trasy, pominięcie czasu w tle i wznowienie pomiaru po powrocie.
 - [ ] W próbie z nowymi graczami śledzić pierwszą walkę, pierwszego bossa, założenie lub ulepszenie przedmiotu i odkrycie następnej nagrody. Zapisać czas oraz miejsce przerwania gry.
+  - Scenariusz obserwacji: otwórz grę ze świeżym zapisem i poproś gracza, żeby zagrał po swojemu. Zanotuj urządzenie i czas do pierwszego ataku, wyposażenia łupu, pokonania bossa i wskazania następnego celu. Jeśli gracz się zatrzyma, zanotuj ostatni krok oraz to, czego szukał lub czego się spodziewał. Porównaj powtarzające się trudności przed zmianą tempa walki.
 - [x] Powtórzyć ścieżkę od świeżego zapisu w Playwright przy szerokości 320 px. Przy ustalonym losowaniu skrypt założył pierwszy przedmiot po 15 atakach, użył Furii dwa razy, wygrał rundę po 137 atakach i przeszedł do Dworca Niebuszewo. To próba automatyczna, więc punkt o obserwacji graczy pozostaje otwarty.
 - **Odbiór.** Przejście na Arenę nie gubi ani nie dubluje aktywnych minut. Dla każdej badanej sesji da się wskazać ostatni osiągnięty krok. Obecne zdarzenia są lokalne. Pomiar powrotów całej populacji w 1. i 7. dniu wymaga osobnej decyzji o zbieraniu danych.
 
@@ -75,9 +77,12 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 - [x] Po przerwie ponad 30 sekund przed pierwszą wygraną pokazać cel również graczowi bez automatycznych obrażeń. Komunikat nie przyznaje nagród. Gotowa misja ma pierwszeństwo, w innych przypadkach gra wskazuje brakujące punkty lub czekającego bossa. W Chromium i WebKit przy 320 × 480 px sprawdzono przejście do misji, fokus na ataku i brak powtórnego okna po odświeżeniu.
 - [x] Po pierwszym bossie pokazać dostępną pieczątkę także po zamknięciu wyniku i przy powrocie z przerwy. Skrót przenosi do odpowiedniej strefy, po czym podpowiedź wskazuje walkę z jej bossem. Playwright w Chromium i WebKit przy 320 × 480 px potwierdził obie trasy oraz zachowanie złota, XP i liczby rund po podróży.
 - [x] Po kolejnej pieczątce pokazać, ile brakuje do nagrody wyprawy. W wyniku rundy wyróżnić doliczone złoto i nową pocztówkę. W Playwright przy 320 × 480 px sprawdzono drugą pieczątkę, wypłatę 80 złota po trzecim bossie, pocztówkę w albumie i brak ponownej wypłaty po odświeżeniu. Chromium i WebKit przeszły także próbę krytyka z ograniczonym ruchem i pojedynczego ataku bez przypadkowego użycia umiejętności.
+- [x] Po ósmej rundzie pokazać finał wyprawy, sumę tygodniowych nagród, następny poniedziałek i skrót do albumu. Playwright przy 320 × 480 px potwierdził doliczenie 160 złota w ostatniej rundzie, podsumowanie 280 złota i przeglądanie pocztówek. W symulowany poniedziałek licznik wyprawy wrócił do zera, a saldo i trzy pocztówki pozostały w zapisie. Próbę wykonano w Chromium na ekranie głównym i w WebKit na Arenie.
+- [x] Po ukończeniu wyprawy wskazać następny cel w paszporcie, jeśli brakuje pieczątki. Skrót w finale pokazuje nazwę strefy, przewija do paszportu i przenosi fokus. Playwright w Chromium i WebKit potwierdził przejście przy 320 × 480 px.
 - [x] Połączyć podsumowanie tygodniowej wyprawy na Arenie z albumem i kolejnym progiem nagrody w zakładce Misje. Dodać powrót z Misji do przycisku ataku.
 - [x] Pokazać przed pierwszym bossem krótką wskazówkę o użyciu Furii Dzioba lub przycisk założenia przedmiotu, który poprawia statystyki. Oba ekrany walki przeszły próbę w Edge przy szerokości 320 px.
 - [x] Wyjaśnić na pasku pierwszej rundy, ile punktów daje zwykły przeciwnik. Wskazówka sprzętu pokazuje realne obrażenia lub DPS przed i po założeniu. Karta wyniku wskazuje kolejną pieczątkę, a wyprawa podaje liczbę rund do nagrody. W Edge przy szerokości 320 px sprawdzono wskazówkę z powiększonym tekstem, założenie broni jednym stuknięciem i ponowne przejście od świeżego zapisu do Dworca Niebuszewo.
+- [x] Zapowiedzieć gwarantowany sprzęt przy pierwszym bossie. Gdy gracz po pierwszej wygranej nadal nie ma założonego sprzętu, pokazać przycisk założenia lepszego przedmiotu z plecaka. W Chromium i WebKit przy 320 × 480 px sprawdzono oba ekrany walki, zamknięcie wyniku, odświeżenie, założenie sprzętu, powrót fokusu na atak i podróż po pieczątkę.
 - **Odbiór.** Nowy gracz potrafi samodzielnie pokonać bossa, ocenić łup i wskazać następny cel. Ponowne otwarcie podsumowania nie wypłaca nagrody drugi raz. Porównać przebieg pierwszej sesji z próbą bazową.
 
 ### 3. Sprawdzić mobilną rozgrywkę na urządzeniach
@@ -101,6 +106,15 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 - [x] Zachować wskaźnik obrażeń po pokonaniu przeciwnika i pominąć animację ukrytego przywódcy na mapach Szczecina. W Playwright sprawdzić kończące trafienie na obu ekranach w Chromium i WebKit, także z ograniczonym ruchem.
 - [x] Dokończyć pomiar po poprawce kończącego trafienia. Chromium dostarczone z Playwrightem, profil Pixel 5 (393 × 851 px), wyłączony cache, CPU spowolnione 4×, lokalny podgląd. Pięć niezależnych kontekstów na ekran. Mediany do zdekodowania panoramy z zapisu to 2,71 s na ekranie głównym i 2,33 s na Arenie. Od pierwszego dotknięcia do klatki po aktualizacji obrażeń to 265 ms i 209 ms. Poprzedni pomiar korzystał z Edge, więc zestawienie służy jako punkt odniesienia do kolejnych pomiarów w tym samym Chromium.
 - **Odbiór.** Cała ścieżka działa bez zasłoniętych przycisków i poziomego przewijania. Wynik przed optymalizacją i po niej pochodzi z tego samego urządzenia i scenariusza.
+
+### Odbiór lokalny UI/UX
+
+- [x] Powtórzyć w Playwright pierwszą sesję przy 320 px, powrót przed bossem i po nim, podróż po pieczątkę, finał wyprawy, przejście do paszportu i reset tygodnia z zachowaniem albumu i salda. Scenariusze powrotu i wyprawy zaliczono w Chromium i WebKit.
+- [x] Skorygować położenie aktywnej strefy po zmianie rozmiaru okna w WebKit. Przy powiększonym tekście przeszły trzy serie zmian między 780 × 320, 568 × 320 i 320 × 568 px na każdym ekranie walki.
+- [x] Uruchomić kontrolę typów, 95 testów i kompilację produkcyjną po korekcie atlasu.
+- [x] Dopasować plik postaci przy Łuczniczej 43 do rozmiaru na ekranie i obniżyć priorytet jego pobierania. Profil Pixel 5 w Chromium pobiera 28 kB zamiast 59 kB na obu ekranach walki. Na lokalnym podglądzie, przy trzech zimnych startach na ekran, CPU ograniczonym czterokrotnie, opóźnieniu 80 ms i pobieraniu 200 kB/s, mediana do zdekodowania panoramy wyniosła 4,10 → 3,96 s na ekranie głównym i 4,21 → 4,01 s na Arenie.
+- [x] Naprawić otwieranie starszych zapisów bez indeksu przeciwnika i dobicie bossa po wcześniejszym trafieniu. Playwright sprawdził pięć progów dostępu w atlasie, zachowanie złota i wybranej strefy po odświeżeniu oraz lokalny odbiór panoram, portretów i nagród bossów.
+- Obserwacja nowych graczy oraz odbiór i pomiary na fizycznych telefonach pozostają otwarte. Zmiany tempa pierwszej rundy zależą od wyników obserwacji.
 
 ### 4. Domknąć konta, synchronizację i wydania
 
@@ -139,6 +153,19 @@ Automatyczna próba na świeżym zapisie doprowadziła do pierwszego zwycięstwa
 | Pixel 7 | 9,41 s | 112 ms |
 
 Mediany z trzech uruchomień lokalnego buildu produkcyjnego na każdy profil. Edge pracował z wyłączoną pamięcią podręczną, CPU ograniczonym czterokrotnie, opóźnieniem sieci 80 ms i pobieraniem 200 kB/s. Lokalny serwer przesyłał pliki bez kompresji HTTP. Pomiar reakcji obejmuje dwie klatki od dodania liczby obrażeń do DOM.
+
+#### Powtórzenie pomiarów lokalnych
+
+| Widok w profilu Pixel 7 | Zimny start do inicjalizacji zapisu | Dotyk do klatki po aktualizacji obrażeń |
+| --- | --- | --- |
+| Ekran główny | 3,02 s (2,85–3,35 s) | 188 ms (164–238 ms) |
+| Arena | 2,64 s (2,35–2,81 s) | 147 ms (131–163 ms) |
+
+Pięć prób na widok w Edge 159, każda w świeżym kontekście. CPU ograniczone czterokrotnie, cache wyłączony, sieć 80 ms i 200 kB/s. Żądania spoza lokalnego podglądu były blokowane, dlatego powyższych czasów nie porównujemy bezpośrednio z wcześniejszą serią, która ich nie blokowała. Jedno stuknięcie wywołało jeden zarejestrowany atak we wszystkich dziesięciu próbach.
+
+Playwright powtórzył pełną pierwszą sesję w Edge i WebKit przy szerokościach 320, 375 i 390 px. Wszystkie sześć prób doprowadziło do pokonania bossa i przejścia przyciskiem „Walcz tam” na Dworzec Niebuszewo. Do bossa wykonano 75–158 ręcznych ataków i użyto Furii 2–5 razy. Pierwsze założenie łupu przypadło po 3–158 atakach, w jednym przebiegu dopiero po ataku kończącym rundę. Przebiegi używały trzech ustalonych początkowych ziaren losowości i kroku 250 ms zegara symulowanego. Z obserwacją graczy pozostaje sprawdzić, czy późny pierwszy łup wpływa na decyzję o kontynuowaniu.
+
+Chrome 149 w emulatorze Androida Pixel 4a zarejestrował po jednym ataku na dotknięcie w dwóch pojedynczych próbach ekranu głównego. Obie serie zakończyły się przed zebraniem powtórzeń. Pierwszą przerwał błąd otwarcia kolejnej karty, a w drugiej emulator uległ rozłączeniu w trakcie pomiaru. Mediany dla tego środowiska pozostają otwarte. Komputer nie wykrył podłączonych fizycznych telefonów.
 
 - **Pierwsza sesja.** Zacząć w osobnym profilu przeglądarki z pustym zapisem. Poprosić o rozpoczęcie gry i pozwolić grać samodzielnie. Zanotować czas pierwszego ataku, pierwszego pokonanego bossa, założenia lub ulepszenia łupu oraz chwilę zakończenia sesji. Po walce zapytać „Co zrobiłbyś dalej?” i zapisać odpowiedź gracza.
 - **Zimny start.** Na każdym telefonie zanotować model, wersję przeglądarki i rodzaj połączenia. W osobnym profilu wykonać trzy niezależne wejścia bez zapisanych zasobów. Porównać medianę od rozpoczęcia ładowania do pierwszej widocznej reakcji na atak.

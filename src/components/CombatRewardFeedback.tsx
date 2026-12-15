@@ -192,7 +192,9 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
         <div className="round-expedition" data-earned={reward.expeditionGold > 0 || undefined}>
           <Compass size={21} aria-hidden />
           <div>
-            <strong>{reward.expeditionGold > 0 ? `Wyprawa: doliczono ${reward.expeditionGold} złota` : "Cel wyprawy"}</strong>
+            <strong>{reward.expeditionGold > 0
+              ? `${expedition ? "Wyprawa" : "Szlak ukończony"} · doliczono ${reward.expeditionGold} złota`
+              : "Cel wyprawy"}</strong>
             {postcard && <p>Nowa pocztówka · {postcard}</p>}
             {!reward.expeditionGold && expedition && (
               <p>Jeszcze {expeditionRoundsLabel(expedition.remaining)} · +{expedition.goal.gold} złota. Liczy się wygrana w dowolnej strefie.</p>

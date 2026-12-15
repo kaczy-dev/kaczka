@@ -2,6 +2,11 @@
   "name": "tanstack_start_ts",
   "private": true,
   "packageManager": "bun@1.4.5",
+  "overrides": {
+    "@esbuild-kit/core-utils": {
+      "esbuild": "0.28.1"
+    }
+  },
   "sideEffects": false,
   "type": "module",
   "scripts": {

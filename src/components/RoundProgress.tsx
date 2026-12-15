@@ -25,7 +25,10 @@ export const RoundProgress = memo(function RoundProgress({ points, target, isBos
   const remaining = target - progress;
   const bossName = gilded ? "Pozłacany boss" : "Walka z bossem";
   const firstRoundGuide = round === 1 && !isBoss && remaining > 0;
-  const roundNote = firstRoundGuide ? `Zwykły wróg +${ROUND_POINTS_PER_MOB} pkt` : `Runda ${round} · ${phase}`;
+  const firstBoss = round === 1 && isBoss;
+  const roundNote = firstRoundGuide ? `Zwykły wróg +${ROUND_POINTS_PER_MOB} pkt`
+    : firstBoss ? "Sprzęt za wygraną"
+    : `Runda ${round} · ${phase}`;
 
   return (
     <Popover>
@@ -39,13 +42,13 @@ export const RoundProgress = memo(function RoundProgress({ points, target, isBos
           aria-valuemax={target}
           aria-valuenow={isBoss ? target : progress}
           aria-valuetext={isBoss
-            ? `${bossName}. Pokonaj bossa, aby wygrać rundę.`
+            ? `${bossName}. Pokonaj bossa, aby wygrać rundę.${firstBoss ? " Boss zawsze zostawia sprzęt." : ""}`
             : `${progress} z ${target} punktów. ${firstRoundGuide ? `Pokonaj przeciwnika, aby zdobyć ${ROUND_POINTS_PER_MOB} punktów lub więcej.` : phase}${gildedPreview ? `. Nadchodzi pozłacany boss. ${GILDED_BOSS_AFFIX.desc}` : ""}`}
         >
           <div className="round-track-fill" style={{ width: `${percent}%` }} />
           <span className="round-track-label">
             <span>{isBoss ? `${gilded ? "🪙" : "💀"} ${bossName}` : `${progress} / ${target} pkt do bossa`}</span>
-            <span className={firstRoundGuide ? "round-track-note round-track-first-guide" : "round-track-note"}>{roundNote}</span>
+            <span className={firstRoundGuide || firstBoss ? "round-track-note round-track-first-guide" : "round-track-note"}>{roundNote}</span>
             {gildedPreview && <span className="round-track-note round-track-gilded-note">🪙 Pozłacany boss · {gildedBonus}</span>}
           </span>
           {ROUND_MARKS.map(mark => (
@@ -80,6 +83,7 @@ export const RoundProgress = memo(function RoundProgress({ points, target, isBos
               Za zwykłego przeciwnika {ROUND_POINTS_PER_MOB} pkt. Za przeciwnika z odznaką {ROUND_POINTS_PER_MOB + ROUND_POINTS_ELITE_BONUS} pkt.
             </p>
           )}
+          {round === 1 && <p className="text-muted-foreground">Po pokonaniu bossa dostaniesz sprzęt.</p>}
         </div>
         {history.length > 0 && (
           <section aria-label="Ostatnie rundy" className="space-y-2 border-t pt-2">

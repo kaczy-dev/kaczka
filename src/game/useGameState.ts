@@ -334,7 +334,7 @@ const MIGRATIONS: Record<number, (raw: any) => any> = {
     ...raw,
     totals: { ...(raw.totals ?? {}), roundsWon: raw.totals?.roundsWon ?? 0 },
     round: { points: 0, target: ROUND_TARGET_DEFAULT, ...(raw.round ?? {}) },
-    mobIndex: raw.mobIndex === MOBS_PER_BOSS - 1 ? 0 : raw.mobIndex,
+    mobIndex: raw.mobIndex === MOBS_PER_BOSS - 1 ? 0 : (raw.mobIndex ?? 0),
   }),
 };
 

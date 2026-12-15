@@ -27,6 +27,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
   useEffect(() => {
     if (!list) return;
     let frame = 0;
+    let settleTimer = 0;
     const centerRow = () => {
       const focused = document.activeElement;
       const row = focused instanceof HTMLElement && list.contains(focused)
@@ -34,22 +35,34 @@ export const ZoneAtlas = memo(function ZoneAtlas({
         : currentRowRef.current;
       const target = row ?? currentRowRef.current;
       if (!target) return;
-      const listBounds = list.getBoundingClientRect();
-      const rowBounds = target.getBoundingClientRect();
-      list.scrollTop += rowBounds.top - listBounds.top - (list.clientHeight - rowBounds.height) / 2;
+      list.scrollTo({
+        top: target.offsetTop - (list.clientHeight - target.offsetHeight) / 2,
+        behavior: "instant",
+      });
     };
+    const cancelSettle = () => window.clearTimeout(settleTimer);
     const scheduleCenter = () => {
       cancelAnimationFrame(frame);
+      cancelSettle();
       frame = requestAnimationFrame(centerRow);
+      // WebKit can adjust the scroll position again after resizing the visual viewport.
+      settleTimer = window.setTimeout(centerRow, 180);
     };
     const observer = new ResizeObserver(scheduleCenter);
     observer.observe(list);
     window.addEventListener("resize", scheduleCenter);
+    window.visualViewport?.addEventListener("resize", scheduleCenter);
+    list.addEventListener("pointerdown", cancelSettle);
+    list.addEventListener("wheel", cancelSettle, { passive: true });
     scheduleCenter();
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", scheduleCenter);
+      window.visualViewport?.removeEventListener("resize", scheduleCenter);
+      list.removeEventListener("pointerdown", cancelSettle);
+      list.removeEventListener("wheel", cancelSettle);
       cancelAnimationFrame(frame);
+      cancelSettle();
     };
   }, [list]);
 
