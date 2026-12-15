@@ -111,6 +111,7 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 
 - [x] Powtórzyć w Playwright pierwszą sesję przy 320 px, powrót przed bossem i po nim, podróż po pieczątkę, finał wyprawy, przejście do paszportu i reset tygodnia z zachowaniem albumu i salda. Scenariusze powrotu i wyprawy zaliczono w Chromium i WebKit.
 - [x] Skorygować położenie aktywnej strefy po zmianie rozmiaru okna w WebKit. Przy powiększonym tekście przeszły trzy serie zmian między 780 × 320, 568 × 320 i 320 × 568 px na każdym ekranie walki.
+- [x] Utrzymać przewinięcie atlasu także wtedy, gdy WebKit przywraca pozycję przewijania już po zmianie rozmiaru. Własne przewijanie gracza przerywa automatyczne centrowanie.
 - [x] Uruchomić kontrolę typów, 95 testów i kompilację produkcyjną po korekcie atlasu.
 - [x] Dopasować plik postaci przy Łuczniczej 43 do rozmiaru na ekranie i obniżyć priorytet jego pobierania. Profil Pixel 5 w Chromium pobiera 28 kB zamiast 59 kB na obu ekranach walki. Na lokalnym podglądzie, przy trzech zimnych startach na ekran, CPU ograniczonym czterokrotnie, opóźnieniu 80 ms i pobieraniu 200 kB/s, mediana do zdekodowania panoramy wyniosła 4,10 → 3,96 s na ekranie głównym i 4,21 → 4,01 s na Arenie.
 - [x] Naprawić otwieranie starszych zapisów bez indeksu przeciwnika i dobicie bossa po wcześniejszym trafieniu. Playwright sprawdził pięć progów dostępu w atlasie, zachowanie złota i wybranej strefy po odświeżeniu oraz lokalny odbiór panoram, portretów i nagród bossów.

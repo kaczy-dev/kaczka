@@ -28,6 +28,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
     if (!list) return;
     let frame = 0;
     let settleTimer = 0;
+    let settleUntil = 0;
     const centerRow = () => {
       const focused = document.activeElement;
       const row = focused instanceof HTMLElement && list.contains(focused)
@@ -35,17 +36,27 @@ export const ZoneAtlas = memo(function ZoneAtlas({
         : currentRowRef.current;
       const target = row ?? currentRowRef.current;
       if (!target) return;
-      list.scrollTo({
-        top: target.offsetTop - (list.clientHeight - target.offsetHeight) / 2,
-        behavior: "instant",
-      });
+      const maxScroll = list.scrollHeight - list.clientHeight;
+      const top = Math.max(0, Math.min(maxScroll, target.offsetTop - (list.clientHeight - target.offsetHeight) / 2));
+      if (Math.abs(list.scrollTop - top) > 1) list.scrollTo({ top, behavior: "instant" });
     };
-    const cancelSettle = () => window.clearTimeout(settleTimer);
-    const scheduleCenter = () => {
+    const queueCenter = () => {
       cancelAnimationFrame(frame);
-      cancelSettle();
       frame = requestAnimationFrame(centerRow);
-      // WebKit can adjust the scroll position again after resizing the visual viewport.
+    };
+    const cancelSettle = () => {
+      settleUntil = 0;
+      cancelAnimationFrame(frame);
+      window.clearTimeout(settleTimer);
+    };
+    // WebKit can restore a different scroll position after the viewport resize event.
+    const keepCenteredDuringResize = () => {
+      if (performance.now() < settleUntil) queueCenter();
+    };
+    const scheduleCenter = () => {
+      cancelSettle();
+      settleUntil = performance.now() + 700;
+      queueCenter();
       settleTimer = window.setTimeout(centerRow, 180);
     };
     const observer = new ResizeObserver(scheduleCenter);
@@ -53,15 +64,18 @@ export const ZoneAtlas = memo(function ZoneAtlas({
     window.addEventListener("resize", scheduleCenter);
     window.visualViewport?.addEventListener("resize", scheduleCenter);
     list.addEventListener("pointerdown", cancelSettle);
+    list.addEventListener("keydown", cancelSettle);
     list.addEventListener("wheel", cancelSettle, { passive: true });
+    list.addEventListener("scroll", keepCenteredDuringResize, { passive: true });
     scheduleCenter();
     return () => {
       observer.disconnect();
       window.removeEventListener("resize", scheduleCenter);
       window.visualViewport?.removeEventListener("resize", scheduleCenter);
       list.removeEventListener("pointerdown", cancelSettle);
+      list.removeEventListener("keydown", cancelSettle);
       list.removeEventListener("wheel", cancelSettle);
-      cancelAnimationFrame(frame);
+      list.removeEventListener("scroll", keepCenteredDuringResize);
       cancelSettle();
     };
   }, [list]);
