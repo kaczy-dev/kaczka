@@ -15,6 +15,13 @@ const pub = ZONES.find(zone => zone.landmark === "pub-klatka-43")!;
 const landmarks = ZONES.flatMap(zone => zone.landmark ? [zone.landmark] : []);
 
 describe("szczecińskie trasy", () => {
+  it("przypisuje portret każdemu zwykłemu przeciwnikowi i różnicuje sylwetki w obrębie strefy", () => {
+    for (const zone of ZONES) {
+      expect(zone.mobs.every(mob => mob.art)).toBe(true);
+      expect(new Set(zone.mobs.map(mob => mob.art)).size).toBe(zone.mobs.length);
+    }
+  });
+
   it("przypisuje każdą kartę do jednego szlaku i domyka historię niezależnie od kolejności kart", () => {
     const assigned = cityTrails.flatMap(trail => trail.landmarks);
     expect(assigned.slice().sort()).toEqual([...landmarks].sort());

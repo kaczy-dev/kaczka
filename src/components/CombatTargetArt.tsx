@@ -23,11 +23,8 @@ export function bossEffect(zoneId: number) {
   return landmark && effects[landmark];
 }
 
-interface Feedback {
-  id: number;
-  zoneId: number;
-  kind: "hit" | "defeat";
-}
+type Feedback = { id: number; zoneId: number } &
+  ({ kind: "hit" | "defeat" } | { kind: "mob-defeat"; mob: Mob });
 
 export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: {
   state: GameState;
@@ -47,35 +44,46 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
     return () => flash?.cancel();
   }, [criticalHit]);
   const { zoneId, mobIndex, mobHp, lastSavedTs } = state;
-  const bossKills = state.totals.bossKills;
+  const { bossKills, kills } = state.totals;
   const boss = mobIndex === MOBS_PER_BOSS - 1;
   useEffect(() => {
     if (manualHit == null || boss || shouldReduceMotion()) return;
+    const winged = mob.art === "pigeon" || mob.art === "gull";
+    const heavy = mob.art === "guard";
+    const impulse = winged ? "translate(8%, -6%) rotate(9deg) scale(1.05, .96)"
+      : heavy ? "translate(4%, 4%) rotate(2deg) scale(1.02, .97)"
+      : "translate(7%, 4%) rotate(5deg) scale(1.05, .94)";
     const recoil = pose.current?.animate([
       { transform: "translateX(0) scale(1)" },
-      { transform: "translate(7%, 4%) rotate(5deg) scale(1.05, .94)", offset: .24 },
+      { transform: impulse, offset: .24 },
       { transform: "translate(-2%, 0) rotate(-2deg)", offset: .67 },
       { transform: "translateX(0) scale(1)" },
     ], { duration: 210, easing: "ease-out" });
     return () => recoil?.cancel();
-  }, [manualHit, boss]);
-  const previous = useRef({ zoneId, boss, mobHp, bossKills, lastSavedTs });
+  }, [manualHit, boss, mob.art]);
+  const previous = useRef({ zoneId, boss, mobHp, bossKills, kills, lastSavedTs, mob });
   const sequence = useRef(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   useEffect(() => {
     const before = previous.current;
-    previous.current = { zoneId, boss, mobHp, bossKills, lastSavedTs };
-    if (before.zoneId !== zoneId || before.lastSavedTs !== lastSavedTs || !before.boss || !bossEffect(zoneId) ||
-      shouldReduceMotion()) return;
+    previous.current = { zoneId, boss, mobHp, bossKills, kills, lastSavedTs, mob };
+    if (before.zoneId !== zoneId || before.lastSavedTs !== lastSavedTs || shouldReduceMotion()) return;
+
+    if (!before.boss && !boss && kills > before.kills && before.mob.art) {
+      setFeedback({ id: ++sequence.current, zoneId, kind: "mob-defeat", mob: before.mob });
+      return;
+    }
+
+    if (!before.boss || !bossEffect(zoneId)) return;
 
     const kind = bossKills > before.bossKills ? "defeat" : boss && mobHp < before.mobHp ? "hit" : null;
     if (kind) setFeedback({ id: ++sequence.current, zoneId, kind });
-  }, [zoneId, boss, mobHp, bossKills, lastSavedTs]);
+  }, [zoneId, boss, mobHp, bossKills, kills, lastSavedTs, mob]);
 
   useEffect(() => {
     if (!feedback) return;
-    const timer = window.setTimeout(() => setFeedback(null), feedback.kind === "hit" ? 320 : 650);
+    const timer = window.setTimeout(() => setFeedback(null), feedback.kind === "defeat" ? 650 : 320);
     return () => window.clearTimeout(timer);
   }, [feedback]);
 
@@ -89,13 +97,18 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
       <span className="target-pulse" />
       <span key={`pose-${popKey}`} className="inline-block animate-pop">
         <span ref={pose} key={hit ? current.id : "idle"} className="combat-target-pose" data-boss-hit={hit ? effect : undefined}>
-          <MobPortrait zone={ZONES[zoneId]} boss={boss} emoji={mob.emoji} />
+          <MobPortrait zone={ZONES[zoneId]} boss={boss} mob={mob} />
         </span>
       </span>
       {hit && <span key={current.id} data-boss-event="hit" data-boss-effect={effect} />}
+      {current?.kind === "mob-defeat" && !boss && (
+        <span key={current.id} className="combat-mob-defeat">
+          <MobPortrait zone={ZONES[zoneId]} boss={false} mob={current.mob} />
+        </span>
+      )}
       {defeated && (
         <span key={current.id} data-boss-event="defeat" data-boss-effect={effect}>
-          <MobPortrait zone={ZONES[zoneId]} boss emoji={ZONES[zoneId].boss.emoji} />
+          <MobPortrait zone={ZONES[zoneId]} boss mob={ZONES[zoneId].boss} />
         </span>
       )}
     </span>

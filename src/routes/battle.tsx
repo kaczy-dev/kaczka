@@ -336,7 +336,6 @@ function BattlePage() {
               aria-label={`Atakuj ${currentMob.name}`}
               className={`battle-target-button relative touch-manipulation text-7xl sm:text-[7rem] leading-none transition-transform active:scale-95 cursor-pointer ${mobShake && isBoss && !bossEffect(zone.id) ? "animate-shake" : ""} ${isBoss ? "boss-aura" : ""}`}
             >
-              {!isBoss && <span className="absolute inset-0 blur-2xl opacity-60" aria-hidden>{currentMob.emoji}</span>}
               <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit}
                 manualHit={burst?.targetKills === state.totals.kills ? burst.time : undefined} />
             </button>

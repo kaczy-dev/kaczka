@@ -3,6 +3,53 @@
   filter: drop-shadow(1px 0 0 #fdf2d9) drop-shadow(-1px 0 0 #fdf2d9) drop-shadow(0 1px 2px #10191c);
 }
 
+.mob-portrait {
+  display: block;
+  inline-size: 1.05em;
+  block-size: 1.05em;
+  object-fit: contain;
+  transform-origin: 50% 93%;
+}
+
+.combat-target-art:has(.mob-portrait) { isolation: isolate; }
+
+.combat-target-art:has(.mob-portrait)::after {
+  content: "";
+  position: absolute;
+  inset: 91% 4% -4%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse, #0b1528b5, transparent 70%);
+}
+
+[data-city-arena="pub-klatka-43"] .mob-portrait { filter: sepia(.18) saturate(.94); }
+[data-city-arena="szmaragdowe"] .mob-portrait { filter: saturate(.88) hue-rotate(7deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .mob-portrait:not([data-art="pigeon"], [data-art="gull"]) {
+    animation: mob-idle-breath 3.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes mob-idle-breath {
+  to { transform: scale(1.018, 1.028); }
+}
+
+.combat-mob-defeat {
+  position: absolute;
+  inset: auto auto 0 50%;
+  transform-origin: 50% 91%;
+  pointer-events: none;
+  animation: mob-slide-out 290ms ease-in both;
+}
+
+.combat-mob-defeat .mob-portrait { animation: none !important; }
+
+@keyframes mob-slide-out {
+  from { opacity: .8; transform: translateX(-50%); }
+  to { opacity: 0; transform: translate(4%, 9%) rotate(16deg) scale(.8); }
+}
+
 .combat-target-art [data-boss-event] {
   position: absolute;
   pointer-events: none;
@@ -122,9 +169,9 @@
 
 .reduce-motion .combat-target-art [data-boss-hit],
 .reduce-motion .combat-target-art .animate-pop { animation: none; }
-.reduce-motion .combat-target-art [data-boss-event] { display: none; }
+.reduce-motion .combat-target-art :is([data-boss-event], .combat-mob-defeat) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .combat-target-art [data-boss-hit], .combat-target-art .animate-pop { animation: none; }
-  .combat-target-art [data-boss-event] { display: none; }
+  .combat-target-art :is([data-boss-event], .combat-mob-defeat) { display: none; }
 }
