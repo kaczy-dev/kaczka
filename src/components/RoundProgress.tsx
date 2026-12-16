@@ -4,6 +4,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { ROUND_POINTS_ELITE_BONUS, ROUND_POINTS_PER_MOB, type GameState, type RoundState } from "@/game/useGameState";
 import { bossAffix, GILDED_BOSS_AFFIX, ZONES, type AffixId, type Zone } from "@/game/data";
 import { ROUND_MARKS, roundPhase, roundVictoryLine } from "@/game/roundPresentation";
+import { cityCombatEvent, cityEventEnd, cityEventStart, cityFuryBonus } from "@/game/cityCombatEvents";
 
 interface Props extends RoundState {
   isBoss: boolean;
@@ -19,6 +20,8 @@ export const RoundProgress = memo(function RoundProgress({ points, target, isBos
   const progress = Math.min(points, target);
   const percent = isBoss ? 100 : (progress / target) * 100;
   const phase = roundPhase(percent, isBoss, landmark);
+  const localEvent = isBoss ? null : cityCombatEvent(landmark, round, points, target);
+  const cityEvent = localEvent?.timing === "active" ? localEvent.name : null;
   const gilded = (isBoss ? mobAffix : bossAffix(round - 1)) === GILDED_BOSS_AFFIX.id;
   const gildedPreview = !isBoss && gilded;
   const gildedBonus = `+${Math.round((GILDED_BOSS_AFFIX.hpMul - 1) * 100)}% HP · ×${GILDED_BOSS_AFFIX.goldMul} złota`;
@@ -28,7 +31,7 @@ export const RoundProgress = memo(function RoundProgress({ points, target, isBos
   const firstBoss = round === 1 && isBoss;
   const roundNote = firstRoundGuide ? `Zwykły wróg +${ROUND_POINTS_PER_MOB} pkt`
     : firstBoss ? "Sprzęt za wygraną"
-    : `Runda ${round} · ${phase}`;
+    : cityEvent ? `Furia +${cityFuryBonus}%` : `Runda ${round} · ${phase}`;
 
   return (
     <Popover>
@@ -36,6 +39,7 @@ export const RoundProgress = memo(function RoundProgress({ points, target, isBos
         <div
           className={`round-track ${isBoss ? "is-boss-round" : ""}`}
           data-gilded={gilded || undefined}
+          data-city-event={cityEvent || undefined}
           role="progressbar"
           aria-label={`Postęp rundy ${round}`}
           aria-valuemin={0}
@@ -43,12 +47,12 @@ export const RoundProgress = memo(function RoundProgress({ points, target, isBos
           aria-valuenow={isBoss ? target : progress}
           aria-valuetext={isBoss
             ? `${bossName}. Pokonaj bossa, aby wygrać rundę.${firstBoss ? " Boss zawsze zostawia sprzęt." : ""}`
-            : `${progress} z ${target} punktów. ${firstRoundGuide ? `Pokonaj przeciwnika, aby zdobyć ${ROUND_POINTS_PER_MOB} punktów lub więcej.` : phase}${gildedPreview ? `. Nadchodzi pozłacany boss. ${GILDED_BOSS_AFFIX.desc}` : ""}`}
+            : `${progress} z ${target} punktów. ${firstRoundGuide ? `Pokonaj przeciwnika, aby zdobyć ${ROUND_POINTS_PER_MOB} punktów lub więcej.` : phase}${cityEvent ? `. ${cityEvent}. Furia daje dodatkowe ${cityFuryBonus}% obrażeń kliku.` : ""}${gildedPreview ? `. Nadchodzi pozłacany boss. ${GILDED_BOSS_AFFIX.desc}` : ""}`}
         >
           <div className="round-track-fill" style={{ width: `${percent}%` }} />
           <span className="round-track-label">
             <span>{isBoss ? `${gilded ? "🪙" : "💀"} ${bossName}` : `${progress} / ${target} pkt do bossa`}</span>
-            <span className={firstRoundGuide || firstBoss ? "round-track-note round-track-first-guide" : "round-track-note"}>{roundNote}</span>
+            <span className={cityEvent ? "round-track-note round-track-city-event" : firstRoundGuide || firstBoss ? "round-track-note round-track-first-guide" : "round-track-note"}>{roundNote}</span>
             {gildedPreview && <span className="round-track-note round-track-gilded-note">🪙 Pozłacany boss · {gildedBonus}</span>}
           </span>
           {ROUND_MARKS.map(mark => (
@@ -84,6 +88,13 @@ export const RoundProgress = memo(function RoundProgress({ points, target, isBos
             </p>
           )}
           {round === 1 && <p className="text-muted-foreground">Po pokonaniu bossa dostaniesz sprzęt.</p>}
+          {localEvent && localEvent.timing !== "passed" && (
+            <p><strong>{localEvent.name}</strong> · Furia Dzioba daje dodatkowe {cityFuryBonus}% obrażeń kliku
+              {localEvent.timing === "active"
+                ? ` do ${cityEventEnd}% postępu rundy.`
+                : ` w przedziale od ${cityEventStart}% do ${cityEventEnd}% postępu rundy.`}
+            </p>
+          )}
         </div>
         {history.length > 0 && (
           <section aria-label="Ostatnie rundy" className="space-y-2 border-t pt-2">

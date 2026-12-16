@@ -1,11 +1,12 @@
-import { Compass } from "lucide-react";
+import { Bookmark, Check, Compass, MapPin } from "lucide-react";
+import { useState } from "react";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import type { Zone } from "@/game/data";
-import { cityDiscoveryTotal, collectCityDiscovery, useCityDiscoveries } from "@/game/cityDiscoveries";
+import { cityDiscoveryTotal, cityPostcards, collectCityDiscovery, useCityDiscoveries } from "@/game/cityDiscoveries";
 
 type Landmark = NonNullable<Zone["landmark"]>;
 
@@ -24,6 +25,9 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
   const collectedLandmarks = useCityDiscoveries();
   const collected = collectedLandmarks.includes(landmark);
   const [action, title, story] = discoveries[landmark];
+  const [activation, setActivation] = useState(0);
+  const postcard = cityPostcards[landmark];
+  const scene = szczecinScenes[landmark];
 
   return (
     <Dialog>
@@ -34,19 +38,34 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
       </DialogTrigger>
       <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-xl">
         <DialogTitle className="pr-7">{title}</DialogTitle>
-        <DialogDescription>Odkrywka Szczecina</DialogDescription>
-        <img src={szczecinScenes[landmark].medium} alt={szczecinScenes[landmark].description}
-          width={960} height={640} className="aspect-video w-full rounded-lg object-cover" />
-        {collected ? (
-          <div role="status" className="space-y-2 text-sm leading-relaxed">
-            <p>{story}</p>
-            <p className="font-semibold">{collectedLandmarks.length === cityDiscoveryTotal
-              ? "Szczeciński szlak ukończony"
-              : `Odkrywki ${collectedLandmarks.length}/${cityDiscoveryTotal}`}</p>
+        <DialogDescription>Wybierz znacznik na ilustracji, aby odkryć kartę miejsca.</DialogDescription>
+        <div className="city-discovery-photo">
+          <img src={scene.small} srcSet={`${scene.thumb} 320w, ${scene.small} 640w, ${scene.medium} 960w`}
+            sizes="(max-width: 448px) calc(100vw - 72px), 400px" alt={scene.description}
+            width={960} height={640} decoding="async" className="block aspect-[3/2] w-full object-cover" />
+          <div className="city-discovery-point" style={{ left: `${postcard.x}%`, top: `${postcard.y}%` }}>
+            {activation > 0 && <span key={activation} className="city-discovery-effect" data-effect={postcard.effect} aria-hidden />}
+            <button type="button" className="city-discovery-button" title={action}
+              aria-label={collected ? `${action} · odkryte` : `${action} · odkryj`}
+              onClick={() => {
+                if (!collected) collectCityDiscovery(landmark);
+                setActivation(value => value + 1);
+              }}>
+              {collected ? <Check size={20} aria-hidden /> : <MapPin size={20} aria-hidden />}
+            </button>
           </div>
-        ) : (
-          <Button type="button" onClick={() => collectCityDiscovery(landmark)}>{action} · odkryj</Button>
-        )}
+        </div>
+        <div role="status">
+          {collected && <div className="space-y-2 text-sm leading-relaxed">
+            <p>{story}</p>
+            <div className="rounded-lg border border-[#578e88] bg-[#143331] p-3 text-white">
+              <p className="flex items-center gap-2 font-semibold"><Bookmark size={16} aria-hidden />{postcard.name}</p>
+              <p>{collectedLandmarks.length === cityDiscoveryTotal
+                ? "Szczeciński szlak ukończony"
+                : `Odkrywki ${collectedLandmarks.length}/${cityDiscoveryTotal}`}</p>
+            </div>
+          </div>}
+        </div>
         {landmark === "dworzec-niebuszewo" && collected && (
           <details className="rounded-lg border border-border p-3 text-sm">
             <summary className="cursor-pointer">Kierunek stadion Pogoni</summary>

@@ -12,8 +12,13 @@ export function goldenWaveWindow(state: { zoneId: number; mobIndex: number; mobH
   if (!phase || state.mobIndex !== MOBS_PER_BOSS - 1) return null;
   const { min, max, condition } = waveWindows[phase];
   const hp = state.mobHp * 100;
+  const timing = hp > state.mobMaxHp * max ? "upcoming"
+    : hp < state.mobMaxHp * min ? "passed"
+    : "active";
   return {
-    active: hp >= state.mobMaxHp * min && hp <= state.mobMaxHp * max,
+    timing,
+    min,
+    max,
     condition,
   };
 }

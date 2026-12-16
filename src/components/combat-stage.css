@@ -98,6 +98,99 @@ html.high-contrast .combat-target-status {
   font-weight: 700;
 }
 
+.arena-heading .round-track[data-city-event] .round-track-city-event {
+  color: #ffe6aa;
+  font-weight: 750;
+}
+
+html.large-text .arena-heading .round-track[data-city-event] .round-track-city-event {
+  display: inline;
+}
+
+.city-discovery-photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: .65rem;
+}
+
+.city-discovery-point {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.city-discovery-point .city-discovery-button { position: relative; }
+
+.city-discovery-effect {
+  position: absolute;
+  inset: -42px;
+  border-radius: 50%;
+  animation: discover-light 700ms ease-out both;
+  pointer-events: none;
+}
+
+.city-discovery-effect[data-effect="light"] {
+  background: radial-gradient(circle, #fff5b6dd 4%, #ffc56c6a 24%, transparent 62%);
+}
+
+.city-discovery-effect[data-effect="spark"] {
+  background: radial-gradient(circle at 30% 42%, #fff2aa, transparent 9%),
+    radial-gradient(circle at 66% 53%, #fbad76, transparent 10%),
+    radial-gradient(circle at 42% 72%, #ffdb91, transparent 8%);
+}
+
+.city-discovery-effect[data-effect="ripple"] {
+  background: repeating-radial-gradient(ellipse at center, transparent 0 9px, #dbffff94 10px 11px, transparent 14px 18px);
+}
+
+@keyframes discover-light {
+  from { transform: scale(.5); opacity: .8; }
+  to { transform: scale(1.3); opacity: 0; }
+}
+
+html:is(.reduce-motion, .high-contrast) .city-discovery-effect { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .city-discovery-effect { display: none; }
+}
+
+.boss-wave-range {
+  position: absolute;
+  inset-block-end: 0;
+  height: 4px;
+  border-inline: 1px solid #fff4cd;
+  background: repeating-linear-gradient(110deg, #ffdb86 0 2px, #4a2d23 2px 4px);
+  pointer-events: none;
+}
+
+.boss-wave-range[data-timing="active"] { background: #ffe093; }
+.boss-wave-range[data-timing="passed"] { opacity: .55; }
+
+.combat-target-status[data-wave-timing="active"] {
+  border-color: #ffe093;
+  box-shadow: 0 0 14px #fbbf6745;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .combat-target-status[data-wave-timing="active"] .boss-wave-range {
+    animation: boss-window-reveal 260ms ease-out;
+  }
+}
+
+@keyframes boss-window-reveal {
+  from { opacity: .35; transform: scaleY(.5); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+
+:is(.home-combat,.battle-controls) .skill-bar .skill-btn[data-boss-window="true"] {
+  border-color: #ffe093;
+  box-shadow: 0 0 0 1px #ffe0938c;
+}
+
+:is(.home-combat,.battle-controls) .skill-bar .skill-btn[data-boss-window="true"] .skill-sub {
+  color: #ffe6aa;
+}
+
 .city-weather {
   position: absolute;
   pointer-events: none;

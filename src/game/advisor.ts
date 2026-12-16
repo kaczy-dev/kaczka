@@ -46,9 +46,10 @@ function equipmentAdvice(state: GameState, style: PlayStyle) {
 
 function bossAdvice(state: GameState) {
   const window = state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
-  return window
-    ? `Użyj Złotej Fali ${window.condition}. Trafienie w tym oknie daje 16× bazowych obrażeń kliku.`
-    : "Zachowaj Furię Dzioba na bossa. Po aktywacji masz 5 sekund na wzmocnione ataki.";
+  if (!window) return "Zachowaj Furię Dzioba na bossa. Po aktywacji masz 5 sekund na wzmocnione ataki.";
+  if (window.timing === "active") return "Boss jest odsłonięty. Jeśli Złota Fala jest gotowa, teraz zada 16× bazowych obrażeń kliku.";
+  if (window.timing === "passed") return "Okno podatności minęło. Złota Fala zada teraz standardowe 8× bazowych obrażeń kliku.";
+  return `Zachowaj Złotą Falę. Premia będzie dostępna ${window.condition}.`;
 }
 
 function rebirthAdvice(state: GameState) {

@@ -245,19 +245,6 @@
   .station-headlights { animation: none; opacity: .38; }
 }
 
-.boss-weakness {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: .15rem .65rem;
-  padding: .5rem .75rem;
-  margin-bottom: .45rem;
-  border-inline-start: 3px solid var(--muted-foreground);
-  background: var(--card);
-  font-size: .8rem;
-}
-.boss-weakness[data-active="true"] { border-color: var(--gold); }
-.boss-weakness[data-active="true"] strong { color: var(--gold); }
 .boss-portrait { display: block; width: 1.15em; height: 1.15em; object-fit: contain; }
 .battle-readings { background: #10191ce8; color: #fff8e9; }
 .combat-damage {
@@ -555,7 +542,6 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   .battle-skills .skill-bar { margin-bottom: 0; gap: .25rem; }
   .battle-skills .skill-btn { min-height: 44px; padding: .25rem; }
   .battle-skills .skill-hotkey { display: none; }
-  .battle-skills .boss-weakness { padding-block: .2rem; margin: .25rem 0 0; }
   .battle-expedition { padding: .25rem .5rem; }
 }
 .expedition-stops {

@@ -13,16 +13,15 @@ type Props = {
 };
 
 export function CombatTargetStatus({ state, name, boss, stats }: Props) {
-  const waveWindow = boss && state.level >= SKILL_BY_ID.fala.unlockLevel && goldenWaveWindow(state)?.active;
+  const wave = boss && state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
   return (
-    <div className="combat-target-status" data-boss={boss || undefined}>
+    <div className="combat-target-status" data-boss={boss || undefined} data-wave-timing={wave?.timing}>
       <div className="combat-target-caption">
         <h2 className="combat-target-title font-display">
           {boss && <span className="combat-boss-label">Boss</span>}
           {name}
         </h2>
         {state.mobAffix && <MobAffixChip affix={state.mobAffix} />}
-        {waveWindow && <span className="combat-wave-label" role="status">Złota Fala ×2</span>}
       </div>
       <BarTooltip
         title={`HP: ${name}`}
@@ -36,8 +35,16 @@ export function CombatTargetStatus({ state, name, boss, stats }: Props) {
           current={state.mobHp}
           max={state.mobMaxHp}
           boss={boss}
+          wave={wave}
         />
       </BarTooltip>
+      {wave && (
+        <p className="combat-wave-label" role="status">
+          {wave.timing === "active" && "Boss odsłonięty · Fala ×2"}
+          {wave.timing === "upcoming" && `Zachowaj Falę · ${wave.min}–${wave.max}% HP`}
+          {wave.timing === "passed" && "Okno minęło · Fala bez premii"}
+        </p>
+      )}
     </div>
   );
 }

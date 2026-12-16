@@ -2,6 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { generateItem, MOBS_PER_BOSS, xpForLevel, ZONES } from "../data";
 import { readSavedGame } from "../savedGame";
 import { PASSPORT_REWARD, PASSPORT_ZONES } from "../cityPassport";
+import { goldenWaveWindow } from "../skills";
 import { clickDamage, createInitialState, gameReducer, hydrate, rollAttack, simulateOffline } from "../useGameState";
 
 const station = ZONES.find(zone => zone.landmark === "dworzec-niebuszewo")!;
@@ -32,11 +33,14 @@ describe("szczecińskie trasy", () => {
   });
 
   it.each([
-    [docks, 75, 16], [docks, 74, 8], [castle, 35, 16], [castle, 36, 8],
-    [station, 40, 16], [station, 39, 8], [station, 70, 16], [station, 71, 8],
-  ])(
-    "rozlicza granicę podatności bossa %#", (zone, hp, multiplier) => {
+    [docks, 75, 16, "active"], [docks, 74, 8, "passed"],
+    [castle, 35, 16, "active"], [castle, 36, 8, "upcoming"],
+    [station, 40, 16, "active"], [station, 39, 8, "passed"],
+    [station, 70, 16, "active"], [station, 71, 8, "upcoming"],
+  ] as const)(
+    "pokazuje i rozlicza granicę podatności bossa %#", (zone, hp, multiplier, timing) => {
       const state = { ...createInitialState(), level: 12, zoneId: zone.id, mobIndex: MOBS_PER_BOSS - 1, mobHp: hp * 100, mobMaxHp: 10000 };
+      expect(goldenWaveWindow(state)?.timing).toBe(timing);
       const after = gameReducer(state, { type: "castSkill", id: "fala" });
       expect(state.mobHp - after.mobHp).toBe(clickDamage(state) * multiplier);
       expect(gameReducer(after, { type: "castSkill", id: "fala" }).mobHp).toBe(after.mobHp);
@@ -71,6 +75,27 @@ describe("szczecińskie trasy", () => {
     const hit = rollAttack(active, 5, Date.now(), 0.99);
     expect(hit.dmg).toBe(Math.round(clickDamage(active) * 2.5) * 2);
     expect(gameReducer(active, { type: "click", ...hit }).totals.clicks).toBe(1);
+  });
+
+  it("wzmacnia Furię w środkowej części kolejnych rund, tylko przed bossem", () => {
+    const now = 1000;
+    const fresh = createInitialState();
+    const state = {
+      ...fresh,
+      zoneId: station.id,
+      round: { points: 400, target: 1000 },
+      totals: { ...fresh.totals, roundsWon: 1 },
+      skills: { ...fresh.skills, furia: { activeUntil: now + 5000, cdUntil: now + 20000 } },
+    };
+    const hit = (current = state, at = now) => rollAttack(current, 1, at, .99).dmg;
+    expect(hit()).toBe(Math.round(clickDamage(state) * 3));
+    expect(hit({ ...state, round: { ...state.round, points: 799 } })).toBe(hit());
+    const normalFury = Math.round(clickDamage(state) * 2.5);
+    expect(hit({ ...state, round: { ...state.round, points: 399 } })).toBe(normalFury);
+    expect(hit({ ...state, round: { ...state.round, points: 800 } })).toBe(normalFury);
+    expect(hit({ ...state, totals: fresh.totals })).toBe(normalFury);
+    expect(hit({ ...state, mobIndex: MOBS_PER_BOSS - 1 })).toBe(normalFury);
+    expect(hit(state, now + 5000)).toBe(clickDamage(state));
   });
 
   it("przyznaje ostatnią pieczątkę offline i wypłaca komplet jeden raz", () => {

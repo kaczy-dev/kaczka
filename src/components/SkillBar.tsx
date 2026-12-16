@@ -2,7 +2,7 @@ import { Zap, Waves, Tornado, LockKeyhole } from "lucide-react";
 import { createCombatGesture } from "@/hooks/useCombatInput";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { useEffect, useRef, useState } from "react";
-import { goldenWaveWindow, SKILL_BY_ID, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
+import { goldenWaveWindow, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
 import type { GameState } from "@/game/useGameState";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -79,7 +79,7 @@ function SkillTooltipBody({
 }
 
 export function SkillBar({ state, onCast }: Props) {
-  const opening = state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
+  const waveExposed = goldenWaveWindow(state)?.timing === "active";
   const [now, setNow] = useState(() => Date.now());
   const bar = useRef<HTMLDivElement>(null);
   const previousTime = useRef(now);
@@ -189,6 +189,7 @@ export function SkillBar({ state, onCast }: Props) {
           const cdSec = (cdLeft / 1000).toFixed(cdLeft < 3000 ? 1 : 0);
 
           const Icon = locked ? LockKeyhole : { furia: Zap, fala: Waves, wir: Tornado }[def.id];
+          const waveReady = def.id === "fala" && waveExposed && !locked && !cd;
           const cls =
             "skill-btn " +
             (locked ? "skill-locked " : "") +
@@ -226,9 +227,9 @@ export function SkillBar({ state, onCast }: Props) {
                     onCast(def.id);
                   }}
                   aria-disabled={locked || cd || active}
-                  aria-label={aria}
+                  aria-label={waveReady ? `${aria} Boss odsłonięty. Podwójne obrażenia Fali.` : aria}
                   aria-keyshortcuts={def.hotkey.toLowerCase()}
-                  className={cls} data-skill={def.id}
+                  className={cls} data-skill={def.id} data-boss-window={waveReady || undefined}
                   onPointerDown={event => {
                     gesture.onPointerDown(event);
                     if (event.pointerType === "touch") startPress(def.id, event.currentTarget);
@@ -255,7 +256,7 @@ export function SkillBar({ state, onCast }: Props) {
                         ? <><span className="skill-active-label">AKTYWNY </span>{activeLeft.toFixed(1)}s</>
                         : cd
                         ? <>{cdSec}s<span className="hidden sm:inline"> · {readyPct}%</span></>
-                        : "Gotowe"}
+                        : waveReady ? "Gotowe ×2" : "Gotowe"}
                     </span>
                   </span>
                   <span className="skill-hotkey" aria-hidden>{def.hotkey}</span>
@@ -291,12 +292,6 @@ export function SkillBar({ state, onCast }: Props) {
           );
         })}
       </div>
-      {opening && (
-        <p className="boss-weakness" data-active={opening.active} role="status">
-          <strong>{opening.active ? "Boss odsłonięty" : "Słaby punkt bossa"}</strong>
-          <span>Złota Fala zadaje 16× obrażenia kliku {opening.condition}.</span>
-        </p>
-      )}
     </TooltipProvider>
   );
 }

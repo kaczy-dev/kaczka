@@ -7,7 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ZONES, ZONES_BY_LEVEL, zoneTier } from "@/game/data";
 import { nextPassportZone, PASSPORT_ZONES } from "@/game/cityPassport";
-import { cityDiscoveryTotal, useCityDiscoveries } from "@/game/cityDiscoveries";
+import { cityDiscoveryTotal, cityPostcards, useCityDiscoveries } from "@/game/cityDiscoveries";
 import type { GameState } from "@/game/useGameState";
 
 const cityPoints = [
@@ -112,6 +112,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
             <DialogTitle className="font-display text-xl">Atlas stref</DialogTitle>
             <DialogDescription>
               Pieczątki {cityStamps.length}/{PASSPORT_ZONES.length} · Odkrywki {discoveries.length}/{cityDiscoveryTotal}
+              {discoveries.length === cityDiscoveryTotal && " · Szlak ukończony"}
             </DialogDescription>
           </div>
           {suggestedZone && (
@@ -136,7 +137,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
             const current = zone.id === currentZoneId;
             const locked = zoneTier(zone) > unlockedZone;
             const stamped = zone.landmark && cityStamps.includes(zone.landmark);
-            const discovered = zone.landmark && discoveries.includes(zone.landmark);
+            const postcard = zone.landmark && discoveries.includes(zone.landmark) ? cityPostcards[zone.landmark] : null;
             const scene = zone.landmark ? szczecinScenes[zone.landmark] : null;
 
             return (
@@ -163,7 +164,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
                       {zone.landmark && (stamped || !locked) && (
                         <span className={stamped ? "atlas-stamped" : undefined}>{stamped ? "✓ Pieczątka zdobyta" : "Pieczątka do zdobycia"}</span>
                       )}
-                      {discovered && <span className="atlas-stamped">✓ Odkrywka znaleziona</span>}
+                      {postcard && <span className="atlas-stamped">✓ Karta: {postcard.name}</span>}
                     </span>
                     {locked && <LockKeyhole className="atlas-lock" size={15} aria-label="Zablokowana" />}
                   </button>

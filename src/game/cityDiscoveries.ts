@@ -3,6 +3,17 @@ import { ZONES, type Zone } from "./data";
 
 type Landmark = NonNullable<Zone["landmark"]>;
 
+export const cityPostcards = {
+  "dworzec-niebuszewo": { name: "Bilet z Orzeszkowej", x: 13, y: 57, effect: "light" },
+  lucznicza: { name: "Pocztówka spod 43", x: 19, y: 62, effect: "spark" },
+  "park-kasprowicza": { name: "Koperta z Rusałki", x: 58, y: 64, effect: "ripple" },
+  "waly-chrobrego": { name: "Panorama znad Odry", x: 39, y: 49, effect: "light" },
+  szmaragdowe: { name: "Turkusowe pióro", x: 86, y: 82, effect: "ripple" },
+  quistorp: { name: "Szkic dawnej wieży", x: 65, y: 48, effect: "spark" },
+  lasztownia: { name: "Nocne Dźwigozaury", x: 24, y: 43, effect: "light" },
+  zamek: { name: "Lwy z zamkowego zegara", x: 65, y: 38, effect: "spark" },
+} satisfies Record<Landmark, { name: string; x: number; y: number; effect: "light" | "spark" | "ripple" }>;
+
 const storagePrefix = "kaczygang.city-discovery.";
 const changed = "kaczygang:discovery-changed";
 const sessionDiscoveries = new Set<Landmark>();

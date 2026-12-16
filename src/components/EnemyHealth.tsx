@@ -1,8 +1,16 @@
 import { combatNumber } from "@/game/combatNumber";
+import type { goldenWaveWindow } from "@/game/skills";
 import { useLayoutEffect, useRef } from "react";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 
-export function EnemyHealth({ current, max, boss }: { current: number; max: number; boss: boolean }) {
+interface Props {
+  current: number;
+  max: number;
+  boss: boolean;
+  wave?: ReturnType<typeof goldenWaveWindow>;
+}
+
+export function EnemyHealth({ current, max, boss, wave }: Props) {
   const percent = max > 0 ? Math.min(100, Math.max(0, current / max * 100)) : 0;
   const low = percent > 0 && percent < 25;
   const trail = useRef<HTMLSpanElement>(null);
@@ -28,6 +36,13 @@ export function EnemyHealth({ current, max, boss }: { current: number; max: numb
         style={{ width: `${percent}%` }}
       />
       <span className="absolute inset-0 hp-shine pointer-events-none rounded-full" />
+      {wave && (
+        <span
+          className="boss-wave-range"
+          data-timing={wave.timing}
+          style={{ insetInlineStart: `${wave.min}%`, inlineSize: `${wave.max - wave.min}%` }}
+        />
+      )}
       <span className="absolute inset-0 grid place-items-center">
         <span className="enemy-hp-value tabular-nums">{low && "⚠ "}{label}</span>
       </span>

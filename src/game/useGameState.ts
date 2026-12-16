@@ -3,6 +3,7 @@ import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOS
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
 import { SKILL_BY_ID, emptySkills, activeMultipliers, goldenWaveWindow, isReady, type SkillId, type SkillsState } from "./skills";
+import { cityCombatEvent, cityFuryBonus } from "./cityCombatEvents";
 import { emptyDaily, rollDailyQuests, todayKey, isQuestComplete, isYesterday, templateFor, type DailyState } from "./quests";
 import { formatDuration, trackEvent } from "./events";
 import { readRoundHistory, readSavedGame, ROUND_HISTORY_LIMIT, SAVE_VERSION, type RoundReward } from "./savedGame";
@@ -242,7 +243,10 @@ export function comboBonus(combo: number) {
 
 export function rollAttack(state: GameState, combo: number, now: number, roll: number) {
   const mults = activeMultipliers(state.skills, now);
-  const base = Math.round(clickDamage(state) * mults.clickDmgMul);
+  const cityBonusActive = state.mobIndex !== MOBS_PER_BOSS - 1 && state.skills.furia.activeUntil > now &&
+    cityCombatEvent(ZONES[state.zoneId].landmark, state.totals.roundsWon + 1, state.round.points, state.round.target)?.timing === "active";
+  const eventMultiplier = cityBonusActive ? 1 + cityFuryBonus / 100 : 1;
+  const base = Math.round(clickDamage(state) * mults.clickDmgMul * eventMultiplier);
   const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus);
   const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus(combo) * base;
   return { dmg, crit };
@@ -871,7 +875,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         log: pushLog(state.log, `${def.icon} ${def.name}!`),
       };
       if (action.id === "fala") {
-        const dmg = clickDamage(state) * (goldenWaveWindow(state)?.active ? 16 : 8);
+        const dmg = clickDamage(state) * (goldenWaveWindow(state)?.timing === "active" ? 16 : 8);
         const res = dealDamageEx(next, dmg, { goldMul: 1.5 });
         next = {
           ...res.state,
