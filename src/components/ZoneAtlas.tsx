@@ -172,6 +172,13 @@ export const ZoneAtlas = memo(function ZoneAtlas({
               </li>
             );
           })}
+          <li className="sm:col-span-2">
+            <DialogClose asChild>
+              <Link to="/training" className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border px-3 text-sm font-semibold">
+                Trening bossów <ArrowRight size={16} aria-hidden />
+              </Link>
+            </DialogClose>
+          </li>
           <li className="min-w-0 space-y-2 rounded-lg border border-border p-3 sm:col-span-2">
             <h2 className="font-display text-sm">Poza areną</h2>
             {cityPoints.map(point => (

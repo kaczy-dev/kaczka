@@ -23,6 +23,10 @@ export function goldenWaveWindow(state: { zoneId: number; mobIndex: number; mobH
   };
 }
 
+export function goldenWaveMultiplier(state: Parameters<typeof goldenWaveWindow>[0]) {
+  return goldenWaveWindow(state)?.timing === "active" ? 16 : 8;
+}
+
 // Aktywne skille z cooldownem. Wartości balansowalne w jednym miejscu.
 export type SkillId = "furia" | "fala" | "wir";
 
@@ -94,6 +98,13 @@ export function isReady(rt: SkillRuntime, now: number): boolean {
 
 export function isActive(rt: SkillRuntime, now: number): boolean {
   return now < rt.activeUntil;
+}
+
+export function startSkill(def: SkillDef, runtime: SkillRuntime, now: number): SkillRuntime {
+  return {
+    cdUntil: now + def.cdMs,
+    activeUntil: def.durationMs > 0 ? now + def.durationMs : runtime.activeUntil,
+  };
 }
 
 /** Mnożniki wynikające z aktywnych buffów. Pure. */

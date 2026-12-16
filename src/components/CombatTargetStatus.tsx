@@ -13,7 +13,7 @@ type Props = {
 };
 
 export function CombatTargetStatus({ state, name, boss, stats }: Props) {
-  const wave = boss && state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
+  const wave = boss && state.mobHp > 0 && state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
   return (
     <div className="combat-target-status" data-boss={boss || undefined} data-wave-timing={wave?.timing}>
       <div className="combat-target-caption">

@@ -1,0 +1,37 @@
+import { describe, expect, it } from "vitest";
+import { bossTrainingReducer, createBossTraining } from "../bossTraining";
+import { ZONES } from "../data";
+import { clickDamage } from "../useGameState";
+
+describe("trening bossów", () => {
+  it("udostępnia każdą arenę i zaczyna nową próbę z pełnym HP", () => {
+    for (const zone of ZONES) {
+      const session = createBossTraining(zone.id);
+      expect(session.state.zoneId).toBe(zone.id);
+      expect(session.state.mobHp).toBe(session.state.mobMaxHp);
+      expect(session.state.skills.fala.cdUntil).toBe(0);
+    }
+  });
+
+  it("stosuje to samo okno podatności i czas odnowienia co kampania", () => {
+    const session = createBossTraining(0);
+    const cast = { type: "cast", skill: "fala", now: 1000 } as const;
+    const after = bossTrainingReducer(session, cast);
+    expect(after.boostedWaves).toBe(1);
+    expect(after.state.mobHp).toBe(session.state.mobHp - clickDamage(session.state) * 16);
+    expect(bossTrainingReducer(after, { ...cast, now: 1100 })).toBe(after);
+    expect(after.state.skills.fala.cdUntil).toBe(36000);
+  });
+
+  it("stosuje Furię do ręcznego ataku i nie przyznaje łupu ani postępu kampanii", () => {
+    const session = createBossTraining(0);
+    const lowHp = { ...session, state: { ...session.state, mobHp: 10 } };
+    const buffed = bossTrainingReducer(lowHp, { type: "cast", skill: "furia", now: 1000 });
+    const finished = bossTrainingReducer(buffed, { type: "attack", now: 2500, roll: .99 });
+    expect(finished.finishedAt).toBe(2500);
+    expect(finished.startedAt).toBe(1000);
+    expect(finished.state.mobHp).toBe(0);
+    expect(finished.state).toMatchObject({ gold: 0, xp: 0, inventory: [], cityStamps: [], totals: session.state.totals });
+    expect(bossTrainingReducer(finished, { type: "attack", now: 3000, roll: .99 })).toBe(finished);
+  });
+});

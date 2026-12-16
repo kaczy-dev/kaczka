@@ -9,6 +9,7 @@ import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/comp
 interface Props {
   state: GameState;
   onCast: (id: SkillId) => void;
+  visibleSkills?: readonly SkillId[];
 }
 
 function fmtSec(ms: number) {
@@ -78,7 +79,7 @@ function SkillTooltipBody({
   );
 }
 
-export function SkillBar({ state, onCast }: Props) {
+export function SkillBar({ state, onCast, visibleSkills }: Props) {
   const waveExposed = goldenWaveWindow(state)?.timing === "active";
   const [now, setNow] = useState(() => Date.now());
   const bar = useRef<HTMLDivElement>(null);
@@ -173,8 +174,8 @@ export function SkillBar({ state, onCast }: Props) {
 
   return (
     <TooltipProvider delayDuration={150}>
-      <div ref={bar} className="skill-bar grid grid-cols-3 gap-2 mb-2" role="toolbar" aria-label="Umiejętności">
-        {SKILL_DEFS.map((def) => {
+      <div ref={bar} className={`skill-bar grid gap-2 mb-2 ${visibleSkills?.length === 2 ? "grid-cols-2" : "grid-cols-3"}`} role="toolbar" aria-label="Umiejętności">
+        {SKILL_DEFS.filter(def => !visibleSkills || visibleSkills.includes(def.id)).map((def) => {
           const rt = state.skills[def.id];
           const locked = state.level < def.unlockLevel;
           const active = !locked && now < rt.activeUntil;

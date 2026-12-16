@@ -234,9 +234,12 @@ function BattlePage() {
         <h1 className="font-display text-xl sm:text-2xl text-primary tracking-wider drop-shadow-[0_0_12px_oklch(0.72_0.13_135/0.6)]">
           ARENA
         </h1>
-        <Badge variant="secondary" className="text-xs sm:text-base px-2 sm:px-3 py-1 gold-badge">
-          <span className="text-gold mr-1"><Coins aria-hidden size={16} /></span>{state.gold}
-        </Badge>
+        <div className="flex shrink-0 items-center gap-2">
+          <Link to="/training" className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">Trening</Link>
+          <Badge variant="secondary" className="text-xs sm:text-base px-2 sm:px-3 py-1 gold-badge">
+            <span className="text-gold mr-1"><Coins aria-hidden size={16} /></span>{state.gold}
+          </Badge>
+        </div>
       </header>
 
       {/* Player + XP */}
