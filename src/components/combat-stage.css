@@ -301,3 +301,11 @@ html:is(.reduce-motion, .high-contrast) .city-weather { display: none; }
 @media (prefers-reduced-motion: reduce) {
   .city-weather { display: none; }
 }
+
+.combat-enemy-trait {
+  margin: 0;
+  color: #ffe6aa;
+  font-size: .75rem;
+  line-height: 1.25;
+}
+html.high-contrast .combat-enemy-trait { color: var(--foreground); }

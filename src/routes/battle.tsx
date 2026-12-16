@@ -1,3 +1,4 @@
+import { SettingsDialog } from "@/components/SettingsDialog";
 import { useMobileCombat } from "@/hooks/use-mobile";
 import { combatNumber } from "@/game/combatNumber";
 import { Coins, Swords } from "lucide-react";
@@ -236,6 +237,7 @@ function BattlePage() {
           ARENA
         </h1>
         <div className="flex shrink-0 items-center gap-2">
+          <SettingsDialog campaign={{ state, dispatch }} />
           <Link to="/training" className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">Trening</Link>
           <Badge variant="secondary" aria-label={`Złoto: ${state.gold}`} title={state.gold.toLocaleString("pl-PL")}
             className="text-xs sm:text-base px-2 sm:px-3 py-1 gold-badge">

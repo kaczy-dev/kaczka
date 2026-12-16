@@ -1,3 +1,4 @@
+import { enemyTrait } from "./enemyTraits";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
@@ -256,7 +257,19 @@ export function rollAttack(state: GameState, combo: number, now: number, roll: n
   const base = Math.round(clickDamage(state) * mults.clickDmgMul * (1 + localBonus / 100));
   const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus);
   const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus(combo) * base;
-  return { dmg, crit };
+  return { dmg: applyEnemyTrait(state, dmg, combo, crit, now), crit };
+}
+
+function applyEnemyTrait(state: GameState, damage: number, combo: number, critical: boolean, now: number) {
+  const trait = enemyTrait(mobAt(state.zoneId, state.mobIndex).mob);
+  if (!trait || damage <= 0) return damage;
+  const multiplier = trait.multiplier({
+    combo,
+    critical,
+    fury: state.skills.furia.activeUntil > now,
+    health: state.mobHp / state.mobMaxHp,
+  });
+  return Math.max(1, Math.round(damage * multiplier));
 }
 
 function pushLog(log: string[], msg: string) {
@@ -691,7 +704,7 @@ function baseReducer(state: GameState, action: Action): GameState {
     case "load": return action.state;
     case "reset": return initialState();
     case "click": {
-      const dmg = action.dmg ?? clickDamage(state);
+      const dmg = action.dmg ?? applyEnemyTrait(state, clickDamage(state), 1, !!action.crit, Date.now());
       const after = dealDamage(state, dmg);
       return {
         ...after,

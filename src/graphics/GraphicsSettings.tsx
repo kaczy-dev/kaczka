@@ -1,8 +1,9 @@
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import { profiles, qualityKey, readQuality, type GraphicsQuality } from "./scenes";
 
 export function GraphicsSettings() {
-  const [quality, setQuality] = useState(readQuality);
+  const [quality, setQuality] = useState<GraphicsQuality>("ultra");
+  useEffect(() => setQuality(readQuality()), []);
   return (
     <label className="flex items-center justify-between gap-2 text-sm font-semibold">
       Jakość grafiki

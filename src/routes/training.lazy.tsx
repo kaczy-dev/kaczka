@@ -1,3 +1,4 @@
+import { SettingsDialog } from "@/components/SettingsDialog";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, RotateCcw, Swords, Trophy } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
@@ -31,9 +32,10 @@ function TrainingPage() {
     <main id="main-content" className="mx-auto max-w-2xl space-y-3 px-3 py-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-display text-2xl">Trening bossów</h1>
+        <div className="flex items-center gap-1"><SettingsDialog />
         <Button asChild size="sm" variant="outline" className="min-h-11">
           <Link to="/battle">← Arena</Link>
-        </Button>
+        </Button></div>
       </header>
       <p className="text-sm text-muted-foreground">Ćwicz Furię i Złotą Falę. Postęp z treningu jest oddzielony od kampanii.</p>
       {daily && (

@@ -1,3 +1,4 @@
+import { SettingsDialog } from "@/components/SettingsDialog";
 import { Swords, Castle, Coins } from "lucide-react";
 import { MobileNavigation } from "@/components/MobileNavigation";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
@@ -336,14 +337,11 @@ function KaczygangPage() {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <span className="level-chip text-xs sm:text-sm" aria-label={`Poziom ${state.level}`}>
-              <span className="opacity-70">LVL</span>
-              <span className="level-chip-num tabular-nums">{state.level}</span>
-            </span>
             <span className="gold-chip text-xs sm:text-sm" aria-label={`Złoto: ${state.gold}`}>
               <span key={state.totals.kills} className="coin" aria-hidden><Coins size={16} /></span>
               <span className="tabular-nums" title={state.gold.toLocaleString("pl-PL")}>{combatNumber(state.gold)}</span>
             </span>
+            <SettingsDialog campaign={{ state, dispatch }} />
           </div>
         </div>
         <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-2 text-sm">
@@ -356,7 +354,12 @@ function KaczygangPage() {
           >
             <XpBar level={state.level} xp={state.xp} />
           </BarTooltip>
-          <span className="text-foreground/80 tabular-nums font-medium text-xs">{state.xp}/{xpNeed}</span>
+          <div className="flex items-center gap-1"><span className="text-foreground/80 tabular-nums font-medium text-xs">{state.xp}/{xpNeed}</span>
+            <span className="level-chip text-xs sm:text-sm" aria-label={`Poziom ${state.level}`}>
+              <span className="opacity-70">LVL</span>
+              <span className="level-chip-num tabular-nums">{state.level}</span>
+            </span>
+          </div>
         </div>
       </header>
 

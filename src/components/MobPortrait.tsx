@@ -70,7 +70,7 @@ const mobPortraits: Record<MobArt, string> = {
   cloak,
 };
 
-export function MobPortrait({ zone, boss, mob }: { zone: Zone; boss: boolean; mob: Mob }) {
+export function MobPortrait({ zone, boss, mob, defeated = false }: { zone: Zone; boss: boolean; mob: Mob; defeated?: boolean }) {
   const [unavailable, setUnavailable] = useState<string>();
   const src =
     boss && zone.landmark
@@ -80,7 +80,10 @@ export function MobPortrait({ zone, boss, mob }: { zone: Zone; boss: boolean; mo
         : mob.art && mobPortraits[mob.art];
   if (!src || src === unavailable) return <>{mob.emoji}</>;
 
+  const movement = defeated ? undefined : boss ? zone.landmark : !mob.variant ? mob.art : undefined;
+  const animatePart = movement === "pigeon" || movement === "gull";
   return (
+    <span className="portrait-layers" data-motion-part={movement}>
     <img
       className={boss ? "boss-portrait" : "mob-portrait"}
       data-art={boss ? undefined : mob.art}
@@ -90,5 +93,7 @@ export function MobPortrait({ zone, boss, mob }: { zone: Zone; boss: boolean; mo
       alt=""
       onError={() => setUnavailable(src)}
     />
+    {animatePart && <img className="portrait-moving-part" src={src} alt="" draggable={false} />}
+    </span>
   );
 }

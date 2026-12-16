@@ -79,7 +79,7 @@ export function readQuality(): GraphicsQuality {
   } catch {
     /* Storage is optional. */
   }
-  return "auto";
+  return "ultra";
 }
 export const lightAt = (hour: number) =>
   hour < 5 || hour >= 21

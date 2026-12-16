@@ -175,3 +175,53 @@
   .combat-target-art [data-boss-hit], .combat-target-art .animate-pop { animation: none; }
   .combat-target-art :is([data-boss-event], .combat-mob-defeat) { display: none; }
 }
+
+.portrait-layers { position: relative; display: block; }
+.portrait-moving-part {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="pigeon"] .mob-portrait {
+    clip-path: polygon(0 28%, 100% 28%, 100% 100%, 0 100%);
+  }
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="pigeon"] .portrait-moving-part {
+    display: block;
+    clip-path: inset(0 0 70% 0);
+    transform-origin: 60% 29%;
+    animation: pigeon-look 4.7s ease-in-out infinite;
+  }
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="gull"] .mob-portrait {
+    clip-path: polygon(0 0, 100% 0, 100% 32%, 76% 32%, 76% 100%, 0 100%);
+  }
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="gull"] .portrait-moving-part {
+    display: block;
+    clip-path: polygon(74% 31%, 100% 31%, 100% 100%, 74% 100%);
+    transform-origin: 76% 36%;
+    animation: gull-wing 3.2s ease-in-out infinite;
+  }
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="waly-chrobrego"]::after,
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="lasztownia"]::after {
+    content: "";
+    position: absolute;
+    width: 28%;
+    aspect-ratio: 1;
+    left: var(--equipment-x);
+    top: var(--equipment-y);
+    translate: -50% -50%;
+    background: radial-gradient(circle, #fff4b6a8, #f8ab3142 33%, transparent 68%);
+    pointer-events: none;
+    mix-blend-mode: screen;
+    animation: equipment-light 2.8s ease-in-out infinite alternate;
+  }
+}
+[data-motion-part="waly-chrobrego"] { --equipment-x: 68%; --equipment-y: 44%; }
+[data-motion-part="lasztownia"] { --equipment-x: 66%; --equipment-y: 16%; }
+@keyframes pigeon-look { 20%, 31% { transform: rotate(5deg); } 62%, 72% { transform: rotate(-4deg); } }
+@keyframes gull-wing { 32%, 42% { transform: rotate(-5deg); } 70% { transform: rotate(2deg); } }
+@keyframes equipment-light { from { opacity: .2; } to { opacity: .78; } }

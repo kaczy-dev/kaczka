@@ -113,12 +113,12 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
       {hit && <span key={current.id} data-boss-event="hit" data-boss-effect={effect} />}
       {current?.kind === "mob-defeat" && !boss && (
         <span key={current.id} className="combat-mob-defeat">
-          <MobPortrait zone={ZONES[zoneId]} boss={false} mob={current.mob} />
+          <MobPortrait zone={ZONES[zoneId]} boss={false} mob={current.mob} defeated />
         </span>
       )}
       {defeated && (
         <span key={current.id} data-boss-event="defeat" data-boss-effect={effect}>
-          <MobPortrait zone={ZONES[zoneId]} boss mob={ZONES[zoneId].boss} />
+          <MobPortrait zone={ZONES[zoneId]} boss mob={ZONES[zoneId].boss} defeated />
         </span>
       )}
     </span>

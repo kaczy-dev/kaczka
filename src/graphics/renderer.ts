@@ -17,6 +17,7 @@ import {
   type GraphicsRenderer,
   type CombatVisualEvent,
 } from "./scenes";
+import { createWaterRipples } from "./water";
 
 function makeTexture(shape: "halo" | "ring" | "bird" | "leaf") {
   const c = document.createElement("canvas");
@@ -109,6 +110,7 @@ export async function createRenderer(
       : undefined;
   if (lightFilter) sun.filters = [lightFilter];
   const glints = Array.from({ length: 24 }, () => sprite(halo));
+  const waterRipples = createWaterRipples(stage, ring);
   const motes = Array.from({ length: 64 }, () => sprite(halo));
   const burst = Array.from({ length: 32 }, () => sprite(leaf));
   let tier = { auto: 2, low: 0, standard: 1, high: 2, ultra: 3 }[quality];
@@ -122,6 +124,7 @@ export async function createRenderer(
     lastFrame = 0;
   let centerX = 0.5,
     centerY = 0.5;
+  let currentLandmark: Landmark | undefined;
   let event: CombatVisualEvent = "hit",
     since = -10,
     offset = 0,
@@ -130,6 +133,7 @@ export async function createRenderer(
     w = Math.max(host.clientWidth, 1);
     h = Math.max(host.clientHeight, 1);
     gpu.resize(w, h, Math.min(devicePixelRatio, [1, 1, 1.5, 2][tier]));
+    waterRipples.resize(host, host.dataset.landmark as Landmark, w, h);
   }
   const observer = new ResizeObserver(resize);
   observer.observe(host);
@@ -149,6 +153,9 @@ export async function createRenderer(
       centerY = (target.top + target.height / 2 - frame.top) / h;
     }
     canvas.dataset.effect = next;
+    if (next === "fala" || next === "victory" || next === "discover") {
+      waterRipples.disturb(clock, centerX * w);
+    }
     event = next;
     since = clock;
   }
@@ -177,7 +184,12 @@ export async function createRenderer(
     if (lightFilter) lightFilter.resources.lightUniforms.uniforms.uTime = clock;
     const id = host.dataset.landmark as Landmark,
       scene = scenes[id];
+    if (id !== currentLandmark) {
+      currentLandmark = id;
+      waterRipples.resize(host, id, w, h);
+    }
     const { intensity, storm, wind } = weatherAt(id, Date.now());
+    waterRipples.draw(clock, tier, wind);
     const t = clock,
       age = t - since;
     offset += (aim - offset) * 0.06;
