@@ -178,6 +178,73 @@
 }
 @keyframes dock-illumination { to { opacity: .15; } }
 
+.city-discovery-trigger {
+  position: absolute;
+  inset: .5rem .5rem auto auto;
+  z-index: 15;
+}
+
+.city-discovery-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #afdfd3a6;
+  border-radius: 12px;
+  background: #10232feb;
+  color: #d3fff2;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.city-discovery-button:hover,
+.city-discovery-button:focus-visible {
+  background: #245052;
+  outline: 2px solid #aaffdf;
+  outline-offset: 2px;
+}
+
+.city-stage-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 56%, #07131d4d, transparent 56%);
+}
+
+
+
+.szczecin-scene[data-light="twilight"] picture img {
+  filter: brightness(.87) saturate(.92) sepia(.14);
+}
+
+.szczecin-scene[data-light="night"] picture img {
+  filter: brightness(.74) saturate(.78);
+}
+
+.szczecin-scene[data-light="night"] .city-stage-vignette {
+  background: radial-gradient(ellipse at 50% 56%, #07131d4d, transparent 56%), #102c621a;
+}
+
+.station-headlights {
+  position: absolute;
+  inset: 49% auto auto 4%;
+  width: 22%;
+  height: 14%;
+  background: radial-gradient(ellipse at 34% 50%, #fff1b1b8, transparent 22%),
+    radial-gradient(ellipse at 62% 50%, #ffe1a3b8, transparent 22%),
+    radial-gradient(ellipse at 50% 65%, #f8c46d80, transparent 67%);
+  animation: station-tram-pass 12s ease-in-out infinite;
+}
+
+@keyframes station-tram-pass {
+  0%, 62% { opacity: 0; transform: translate(-45%, -20%) scale(.65); }
+  72% { opacity: .9; }
+  100% { opacity: 0; transform: translate(170%, 72%) scale(1.7); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .station-headlights { animation: none; opacity: .38; }
+}
+
 .boss-weakness {
   display: flex;
   flex-wrap: wrap;
@@ -269,18 +336,7 @@
   .combat-damage { animation: none; }
   .combat-damage[data-kind="crit"]::after { display: none; }
 }
-:is(.battle-target-name, [data-city-arena] .mob-name) {
-  color: #fff8e9;
-  background: #10191cf5;
-  border-radius: .4rem;
-  padding: .12em .5em;
-  text-align: center;
-  line-height: 1.2;
-}
-:is(.battle-target-name.is-boss, [data-city-arena] .mob-name.text-destructive) { color: #ffb1a3; }
 
-.arena-hp .hp-track { height: 1.5rem; }
-.battle-hp .hp-track { height: 1.75rem; }
 .enemy-hp-value {
   white-space: nowrap;
   max-width: 100%;
@@ -405,16 +461,6 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   }
   [data-city-arena] .szczecin-scene > span:not(.boss-scene-entry) { opacity: .48; }
   [data-city-arena] :is(.mob-stage, .battle-target-stage > button) { margin-inline-start: 16%; }
-  [data-city-arena] .mob-eyebrow { border-radius: .25rem; padding: .25rem .4rem; background: #10191cef; color: #ffb1a3; }
-  .arena-diorama .arena-hp { margin-top: .25rem; }
-  .battle-card .battle-hp { padding-block: .25rem; }
-  :is(.arena-hp, .battle-hp) > .cursor-help {
-    display: grid;
-    align-items: center;
-    min-height: 24px;
-  }
-  html:not(.large-text) .arena-hp .hp-track { height: 1.125rem; }
-  html:not(.large-text) .battle-hp .hp-track { height: 1.1875rem; }
 
   .arena-diorama .combat-actions { margin-bottom: .3rem; }
   .arena-diorama .combat-actions > :is(button, a) {
@@ -502,9 +548,8 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
     align-items: center;
   }
   .battle-target-stage { padding: .3rem; }
-  .battle-target-stage .battle-target-name { font-size: 1rem; }
   .battle-controls { padding-block: .25rem; }
-  .battle-hp, .battle-attack { padding-inline: .5rem; padding-bottom: .25rem; }
+  .battle-attack { padding-inline: .5rem; padding-bottom: .25rem; }
   .battle-attack .attack-btn { height: 2.75rem; font-size: 1.05rem; }
   .battle-skills { display: flex; flex-direction: column; padding-inline: .5rem; }
   .battle-skills .skill-bar { margin-bottom: 0; gap: .25rem; }
@@ -649,18 +694,13 @@ html.left-handed .combo-meter { order: 1; }
   .combat-actions .btn-attack { min-width: 0; padding-inline: .35rem; gap: .3rem; }
   html.large-text .combat-actions .attack-icon { display: none; }
   .arena-stage .mob-stage { order: 2; margin-block: auto; }
-  .arena-stage .arena-hp { order: 1; padding-inline: .5rem; }
   .battle-target-stage > button { order: 1; margin-block: auto; }
-  .battle-target-stage .battle-target-name { margin-top: .25rem; }
   .arena-heading .flow-root { min-height: 44px; display: grid; align-items: center; }
   .arena-heading .round-track { margin-block: 0; }
   .combat-actions.lefty-swap { grid-template-columns: auto minmax(0, 1fr); }
   .combat-actions.lefty-swap .btn-attack { order: 1; }
   .battle-skills { display: flex; flex-direction: column; }
   .battle-skills .skill-hotkey, .home-combat .skill-hotkey { display: none; }
-  .arena-stage .mob-eyebrow { display: none; }
-  .arena-stage .mob-name, .battle-target-stage .battle-target-name { font-size: 1rem; }
-  .battle-card .battle-hp { padding-inline: .85rem; }
 }
 @media (max-width: 767px) and (orientation: portrait) {
   .battle-combat { display: flex; flex-direction: column; }

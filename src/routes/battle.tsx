@@ -10,6 +10,7 @@ import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import swampArena from "@/assets/arena-gold.jpg";
 import { SzczecinBackdrop } from "@/components/SzczecinScene";
+import { CityDiscovery } from "@/components/CityDiscovery";
 import { LuczniczaCorner } from "@/components/LuczniczaCorner";
 import duckHero from "@/assets/duck-hero-gold.webp";
 import { BarTooltip } from "@/components/BarTooltip";
@@ -19,10 +20,9 @@ import { useRestartableAnimation } from "@/hooks/useRestartableAnimation";
 import { useAutoRankSubmit } from "@/hooks/useAutoRankSubmit";
 import { SkillBar } from "@/components/SkillBar";
 import { FirstRoundHint } from "@/components/FirstRoundHint";
-import { MobAffixChip } from "@/components/MobAffixChip";
+import { CombatTargetStatus } from "@/components/CombatTargetStatus";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
 import { ZoneAtlas } from "@/components/ZoneAtlas";
-import { EnemyHealth } from "@/components/EnemyHealth";
 import { CombatDamage } from "@/components/CombatDamage";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { RoundProgress } from "@/components/RoundProgress";
@@ -211,24 +211,6 @@ function BattlePage() {
     showDamage(dmg, crit);
   }
 
-  const health = (
-    <div className="battle-hp relative px-4 pb-4">
-      <BarTooltip
-        title={`HP: ${currentMob.name}`}
-        current={state.mobHp}
-        max={state.mobMaxHp}
-        remainingLabel="Do pokonania"
-        extraRows={[
-          { label: "Typ", value: isBoss ? "👑 Boss" : "Mob", accent: isBoss ? "destructive" : "muted" },
-          { label: "Klik", value: `${clickDmg} dmg`, accent: "primary" },
-          { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
-          { label: "Klików do K.O.", value: `${Math.max(1, Math.ceil(state.mobHp / Math.max(1, clickDmg)))}`, accent: "destructive" },
-        ]}
-      >
-        <EnemyHealth key={[state.lastSavedTs, state.zoneId, state.totals.kills].join("-")} current={state.mobHp} max={state.mobMaxHp} boss={isBoss} />
-      </BarTooltip>
-    </div>
-  );
 
   // Hotkeys for full keyboard play
   useHotkeys({
@@ -304,7 +286,17 @@ function BattlePage() {
         <div className="battle-combat">
           <div className="battle-target-stage relative min-h-40 sm:min-h-64 flex flex-col items-center justify-center">
             {loaded && <SzczecinBackdrop zone={zone} isBoss={isBoss} />}
+            {zone.landmark && (
+              <div className="city-discovery-trigger">
+                <CityDiscovery key={zone.landmark} landmark={zone.landmark} />
+              </div>
+            )}
             {zone.landmark === "lucznicza" && <LuczniczaCorner />}
+            <CombatTargetStatus state={state} name={currentMob.name} boss={isBoss} stats={[
+              { label: "Klik", value: `${clickDmg} dmg`, accent: "primary" },
+              { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
+              { label: "Klików do K.O.", value: `${Math.max(1, Math.ceil(state.mobHp / Math.max(1, clickDmg)))}`, accent: "destructive" },
+            ]} />
             {/* particles */}
             {particles.map(p => (
               <span
@@ -337,21 +329,15 @@ function BattlePage() {
             <button
               {...attackInput}
               aria-label={`Atakuj ${currentMob.name}`}
-              className={`relative touch-manipulation text-7xl sm:text-[7rem] leading-none transition-transform active:scale-95 cursor-pointer ${mobShake && !(isBoss && bossEffect(zone.id)) ? "animate-shake" : ""} ${isBoss ? "boss-aura" : ""}`}
+              className={`battle-target-button relative touch-manipulation text-7xl sm:text-[7rem] leading-none transition-transform active:scale-95 cursor-pointer ${mobShake && !(isBoss && bossEffect(zone.id)) ? "animate-shake" : ""} ${isBoss ? "boss-aura" : ""}`}
             >
               {!isBoss && <span className="absolute inset-0 blur-2xl opacity-60" aria-hidden>{currentMob.emoji}</span>}
               <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit} />
             </button>
-            <div className={`battle-target-name relative mt-2 font-display text-xl ${isBoss ? "is-boss" : ""}`}>
-              {isBoss && "👑 "}{currentMob.name}
-            </div>
-            {mobile && health}
-            {state.mobAffix && <MobAffixChip affix={state.mobAffix} className="relative mt-1" />}
           </div>
 
 
           <div className="battle-controls relative">
-            {!mobile && health}
             <div className="battle-attack relative px-3 pb-3">
               <div className="combo-meter tabular-nums" data-tier={bonus} style={{ visibility: combo ? "visible" : "hidden" }}>
                 <span className="combo-count">{combo}×</span>

@@ -36,6 +36,7 @@ import type { Zone } from "@/game/data";
 import "./szczecin-scene.css";
 import "./mobile-combat.css";
 import "./desktop-combat.css";
+import "./combat-stage.css";
 
 type Landmark = NonNullable<Zone["landmark"]>;
 
@@ -53,6 +54,28 @@ export const szczecinScenes = {
 interface SceneProps {
   zone: Zone;
   isBoss: boolean;
+}
+
+const sceneWeather: Partial<Record<Landmark, "mist" | "rain">> = {
+  "park-kasprowicza": "mist",
+  szmaragdowe: "mist",
+  quistorp: "mist",
+  lucznicza: "rain",
+  "dworzec-niebuszewo": "rain",
+  lasztownia: "rain",
+};
+
+const szczecinHour = new Intl.DateTimeFormat("en-GB", {
+  timeZone: "Europe/Warsaw",
+  hour: "2-digit",
+  hourCycle: "h23",
+});
+
+function readSceneLight() {
+  const hour = Number(szczecinHour.format(Date.now()));
+  if (hour < 6 || hour >= 21) return "night";
+  if (hour < 8 || hour >= 18) return "twilight";
+  return "day";
 }
 
 function Panorama({ landmark, pending, onReady }: {
@@ -105,14 +128,29 @@ function Panorama({ landmark, pending, onReady }: {
 
 export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss }: SceneProps) {
   const [shown, setShown] = useState(zone.landmark);
+  const [light, setLight] = useState(readSceneLight);
+  useEffect(() => {
+    const refresh = () => setLight(readSceneLight());
+    const timerId = window.setInterval(refresh, 60_000);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.clearInterval(timerId);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, []);
   if (!zone.landmark) return null;
   const layers = shown && shown !== zone.landmark ? [shown, zone.landmark] : [zone.landmark];
   return (
-    <div className="szczecin-scene" data-landmark={zone.landmark} aria-hidden="true">
+    <div className="szczecin-scene" data-landmark={zone.landmark} data-light={light} aria-hidden="true">
       {layers.map(landmark => (
         <Panorama key={landmark} landmark={landmark} pending={landmark !== shown} onReady={setShown} />
       ))}
       <span className={szczecinScenes[zone.landmark].effect} />
+      {zone.landmark === "dworzec-niebuszewo" && <span className="station-headlights" />}
+      {sceneWeather[zone.landmark] && (
+        <span className="city-weather" data-weather={sceneWeather[zone.landmark]} />
+      )}
+      <span className="city-stage-vignette" />
       {isBoss && <span key={zone.landmark} className="boss-scene-entry" />}
     </div>
   );

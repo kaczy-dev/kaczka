@@ -27,9 +27,8 @@ import { useNarrator } from "@/hooks/useNarrator";
 import { NarratorCaptions } from "@/components/NarratorCaptions";
 import { SkillBar } from "@/components/SkillBar";
 import { FirstRoundHint } from "@/components/FirstRoundHint";
-import { MobAffixChip } from "@/components/MobAffixChip";
+import { CombatTargetStatus } from "@/components/CombatTargetStatus";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
-import { EnemyHealth } from "@/components/EnemyHealth";
 import { combatNumber } from "@/game/combatNumber";
 import { CombatDamage } from "@/components/CombatDamage";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
@@ -39,6 +38,7 @@ import { playHit, playDefeat } from "@/game/audio";
 import { questProgress } from "@/game/quests";
 import arenaBg from "@/assets/arena-gold.jpg";
 import { SzczecinBackdrop } from "@/components/SzczecinScene";
+import { CityDiscovery } from "@/components/CityDiscovery";
 import { ZoneAtlas } from "@/components/ZoneAtlas";
 import { LuczniczaCorner } from "@/components/LuczniczaCorner";
 import gangLeader from "@/assets/duck-gang-leader.webp";
@@ -425,7 +425,17 @@ function KaczygangPage() {
 
         <div className="arena-stage relative flex flex-col items-center py-6 select-none">
           {loaded && <SzczecinBackdrop zone={zone} isBoss={isBoss} />}
+          {zone.landmark && (
+            <div className="city-discovery-trigger">
+              <CityDiscovery key={zone.landmark} landmark={zone.landmark} />
+            </div>
+          )}
           {zone.landmark === "lucznicza" && <LuczniczaCorner />}
+          <CombatTargetStatus state={state} name={currentMob.name} boss={isBoss} stats={[
+            { label: "Twój dmg", value: `${clickDmg} / klik`, accent: "primary" },
+            { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
+            { label: "Szansa krytu", value: `${Math.round(critChance * 100)}% × ${critMult.toFixed(1)}`, accent: "destructive" },
+          ]} />
           {burst && <CombatDamage key={burst.time} value={burst.value} kind={burst.crit ? "crit" : "hit"} count={burst.count} />}
           <div className={`mob-stage relative ${shake ? "is-hit" : ""}`}>
 
@@ -447,27 +457,6 @@ function KaczygangPage() {
               <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit} />
             </button>
             <div className="mob-floor" aria-hidden />
-          </div>
-          <div className={`mob-eyebrow relative ${isBoss ? "" : "hidden sm:block"}`}>{isBoss ? "BOSS STREFY" : "CEL BIEŻĄCY"}</div>
-          <div className={`mob-name relative font-display text-xl ${isBoss ? "text-destructive" : "text-foreground"}`}>
-            {isBoss && "👑 "}{currentMob.name}
-          </div>
-          {state.mobAffix && <MobAffixChip affix={state.mobAffix} className="relative mt-1" />}
-          <div className="arena-hp w-full mt-3 relative">
-            <BarTooltip
-              title={`HP: ${currentMob.name}`}
-              current={state.mobHp}
-              max={state.mobMaxHp}
-              remainingLabel="Do pokonania"
-              extraRows={[
-                { label: "Typ", value: isBoss ? "👑 Boss" : "Mob", accent: isBoss ? "destructive" : "muted" },
-                { label: "Twój dmg", value: `${clickDmg} / klik`, accent: "primary" },
-                { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
-                { label: "Szansa krytu", value: `${Math.round(critChance * 100)}% × ${critMult.toFixed(1)}`, accent: "destructive" },
-              ]}
-            >
-              <EnemyHealth key={[state.lastSavedTs, state.zoneId, state.totals.kills].join("-")} current={state.mobHp} max={state.mobMaxHp} boss={isBoss} />
-            </BarTooltip>
           </div>
         </div>
 

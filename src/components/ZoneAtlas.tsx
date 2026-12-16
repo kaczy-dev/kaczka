@@ -1,11 +1,19 @@
 import { ArrowRight, LockKeyhole, Map, MapPin } from "lucide-react";
+import { Link } from "@tanstack/react-router";
 import { memo, useEffect, useRef, useState } from "react";
 import { szczecinScenes } from "@/components/SzczecinScene";
+import { StadiumPanorama } from "@/components/StadiumPanorama";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ZONES, ZONES_BY_LEVEL, zoneTier } from "@/game/data";
 import { nextPassportZone, PASSPORT_ZONES } from "@/game/cityPassport";
 import type { GameState } from "@/game/useGameState";
+
+const cityPoints = [
+  { title: "Stadion im. Floriana Krygiera", text: "Dom Pogoni Szczecin. Granatowo-bordowy doping jest inspiracją dla wydarzenia „Ryk trybun” na Arenie.", stadium: true },
+  { title: "Jasne Błonia", text: "Spacer między platanami prowadzi w stronę Parku Kasprowicza i Rusałki." },
+  { title: "Filharmonia Szczecińska", text: "Jasną bryłę przy Małopolskiej rozpoznasz po stromych dachach. Punkt na trasie z Zamku w stronę Wałów Chrobrego." },
+] as const;
 
 export const ZoneAtlas = memo(function ZoneAtlas({
   currentZoneId,
@@ -157,6 +165,25 @@ export const ZoneAtlas = memo(function ZoneAtlas({
               </li>
             );
           })}
+          <li className="min-w-0 space-y-2 rounded-lg border border-border p-3 sm:col-span-2">
+            <h2 className="font-display text-sm">Poza areną</h2>
+            {cityPoints.map(point => (
+              <details key={point.title} className="rounded-md bg-muted/50 px-3 text-sm">
+                <summary className="min-h-11 cursor-pointer py-3">{point.title}</summary>
+                <p className="pb-3 text-muted-foreground">{point.text}</p>
+                {"stadium" in point && (
+                  <div className="space-y-3 pb-3">
+                    <StadiumPanorama />
+                    <DialogClose asChild>
+                      <Link to="/ranked" className="inline-flex min-h-11 items-center gap-2 font-semibold text-foreground underline underline-offset-4">
+                        Wejdź na Arenę rankingową <ArrowRight size={16} aria-hidden />
+                      </Link>
+                    </DialogClose>
+                  </div>
+                )}
+              </details>
+            ))}
+          </li>
         </ul>
       </DialogContent>
     </Dialog>

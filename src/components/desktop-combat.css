@@ -31,7 +31,7 @@
     padding: 12px 18px;
   }
   .glass-header .grid { margin: 0; }
-  .glass-header .gang-subtitle, .arena-kicker, .mob-eyebrow,
+  .glass-header .gang-subtitle, .arena-kicker,
   [data-city-arena] .arena-diorama-depth, .mobile-game-shell .arena-diorama::before,
   .combat-strategy:has(.strategy-hud:not([aria-label])) { display: none; }
   .mobile-game-shell .arena-diorama, .mobile-battle-shell .battle-card {
@@ -59,8 +59,6 @@
     justify-content: flex-end;
   }
   [data-city-arena] .mob-stage, [data-city-arena] .battle-target-stage > button { margin-block: auto 8px; }
-  [data-city-arena] .battle-target-name { margin-bottom: 12px; }
-  .battle-card .battle-hp { padding: 10px 0; }
   .battle-card :is(.battle-attack,.battle-skills,.battle-expedition) { padding-inline: 0; }
   .home-combat .combat-actions { margin-top: 12px; }
   .home-combat .btn-attack, .battle-attack .attack-btn {

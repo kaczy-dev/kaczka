@@ -1,14 +1,36 @@
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
+import { StadiumPanorama } from "@/components/StadiumPanorama";
 import { Card } from "@/components/ui/card";
 import { signInWithGoogle } from "@/integrations/supabase/googleAuth";
 import { hasPublicSupabaseConfig, supabase } from "@/integrations/supabase/client";
 import type { Database } from "@/integrations/supabase/types";
 
 type Functions = Database["public"]["Functions"];
-type ArenaState = Functions["ranked_arena_turn"]["Returns"][number];
+type ArenaState = Functions["ranked_arena_event_turn"]["Returns"][number];
 type Standing = Functions["ranked_arena_standings"]["Returns"][number];
+
+const arenaEvents = [
+  {
+    name: "Sztorm nad Odrą",
+    effect: "Odsłonięty boss otrzyma podwójne obrażenia od kolejnego trafienia.",
+    attack: "Atakuj osłabionego bossa · 20 obrażeń",
+    theme: "border-[#81bddb] bg-[#193348]",
+  },
+  {
+    name: "Ryk trybun Pogoni",
+    effect: "Następne trafienie zada 20 obrażeń.",
+    attack: "Atakuj · 20 obrażeń",
+    theme: "border-[#da7d9d] bg-[#242846]",
+  },
+  {
+    name: "Ekspres Niebuszewo",
+    effect: "Następny atak to dwa uderzenia po 10 obrażeń w ten sam cel.",
+    attack: "Atakuj · 2 × 10 obrażeń",
+    theme: "border-[#e8bd73] bg-[#48382d]",
+  },
+] as const;
 
 export const Route = createLazyFileRoute("/ranked")({
   component: RankedArenaPage,
@@ -19,7 +41,7 @@ function RankedArenaPage() {
   return (
     <main id="main-content" className="mx-auto max-w-2xl space-y-3 px-3 py-4">
       <Button asChild variant="outline" className="min-h-11"><Link to="/">← Wróć do gry</Link></Button>
-      <h1 className="font-display text-2xl">Arena rankingowa</h1>
+      <StadiumPanorama hero />
       <p className="text-sm text-muted-foreground">Arena rankingowa jest niedostępna w tym środowisku.</p>
     </main>
   );
@@ -64,9 +86,9 @@ function ConnectedRankedArena() {
       <Button asChild variant="outline" className="min-h-[44px]">
         <Link to="/">← Wróć do gry</Link>
       </Button>
-      <h1 className="font-display text-2xl">Arena rankingowa</h1>
+      <StadiumPanorama hero />
       <p className="text-sm text-muted-foreground">
-        Zbierz 1000 pkt i pokonaj bossa. Wszyscy mają te same obrażenia. Każde zwycięstwo zapisuje
+        Zbierz 1000 pkt i pokonaj bossa. Premie Areny działają według tych samych zasad dla wszystkich. Każde zwycięstwo zapisuje
         serwer.
       </p>
       {userId === undefined ? (
@@ -98,23 +120,29 @@ function RankedFight({ userId, onWins }: { userId: string; onWins: (wins: number
   const [cooldown, setCooldown] = useState(false);
   const [error, setError] = useState(false);
   const requestInFlight = useRef(false);
+  const [boostDeadline, setBoostDeadline] = useState(0);
+  const [boostSeconds, setBoostSeconds] = useState(0);
   const active = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const turn = useCallback(
-    async (expectedAction?: number) => {
+    async (expectedAction?: number, activateBoost = false) => {
       if (requestInFlight.current) return;
       requestInFlight.current = true;
       setBusy(true);
       setError(false);
       try {
-        const { data, error: requestError } = await supabase.rpc("ranked_arena_turn", {
-          arena_user: userId,
-          expected_action: expectedAction,
-        });
-        if (requestError || !data?.[0]) throw requestError ?? new Error("Missing arena state");
+        const args = { arena_user: userId, expected_action: expectedAction };
+        const result = await supabase.rpc("ranked_arena_event_turn", { ...args, activate_boost: activateBoost });
+        let next: ArenaState | undefined = result.data?.[0];
+        if (result.error?.code === "PGRST202" && !activateBoost) {
+          const legacy = await supabase.rpc("ranked_arena_turn", args);
+          if (legacy.data?.[0]) next = { ...legacy.data[0], boost_status: "none", boost_wait_ms: 0 };
+        }
+        if (!next) throw result.error ?? new Error("Missing arena state");
         if (!active.current) return;
-        const next = data[0];
+        setBoostDeadline(next.boost_status === "pending" ? performance.now() + next.boost_wait_ms : 0);
+        setBoostSeconds(Math.ceil(next.boost_wait_ms / 1000));
         setState(next);
         onWins(next.round_no - 1);
         if (timer.current !== null) clearTimeout(timer.current);
@@ -139,7 +167,19 @@ function RankedFight({ userId, onWins }: { userId: string; onWins: (wins: number
     };
   }, [turn]);
 
+  useEffect(() => {
+    if (!boostDeadline) return;
+    const timerId = window.setInterval(() => {
+      const seconds = Math.max(0, Math.ceil((boostDeadline - performance.now()) / 1000));
+      setBoostSeconds(seconds);
+      if (seconds === 0) window.clearInterval(timerId);
+    }, 200);
+    return () => window.clearInterval(timerId);
+  }, [boostDeadline]);
+
   const isBoss = state?.points === 1000;
+  const boostReady = state?.boost_status === "active" || (state?.boost_status === "pending" && boostSeconds === 0);
+  const event = arenaEvents[(state?.round_no ?? 1) % arenaEvents.length];
   const name = isBoss
     ? state.round_no % 3 === 0
       ? "Pozłacany boss"
@@ -168,12 +208,26 @@ function RankedFight({ userId, onWins }: { userId: string; onWins: (wins: number
               {state.hp}/{state.max_hp} HP
             </span>
           </div>
+          {(state.boost_status === "pending" || state.boost_status === "active") && (
+            <section aria-label="Wydarzenie rankingowe" className={`space-y-2 rounded-lg border p-3 text-white ${event.theme}`}>
+              <p className="font-display">{event.name}</p>
+              <p className="text-sm">{event.effect}</p>
+              {!boostReady && (
+                <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
+                  <Button type="button" className="min-h-11" disabled={busy || error} onClick={() => void turn(state.next_action, true)}>
+                    Użyj teraz
+                  </Button>
+                  <span className="text-sm tabular-nums">Aktywacja za {boostSeconds} s</span>
+                </div>
+              )}
+            </section>
+          )}
           <Button
             className="min-h-[48px] w-full touch-manipulation"
             disabled={busy || cooldown || error}
             onClick={() => void turn(state.next_action)}
           >
-            Atakuj · 10 obrażeń
+            {boostReady ? event.attack : "Atakuj · 10 obrażeń"}
           </Button>
         </>
       )}

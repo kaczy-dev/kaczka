@@ -27,7 +27,7 @@ export interface Zone {
 export const ZONES: Zone[] = [
   {
     id: 0, name: "Wały Chrobrego", landmark: "waly-chrobrego", unlockLevel: 1,
-    place: "Tarasy nad Odrą",
+    place: "Tarasy nad Odrą", waveWeakness: "opening",
     baseHp: 20, baseGold: 3, baseXp: 6,
     mobs: [
       { name: "Kacze Pisklę", emoji: "🐤", hpMul: 1, goldMul: 1, xpMul: 1 },
@@ -47,7 +47,7 @@ export const ZONES: Zone[] = [
   },
   {
     id: 2, name: "ul. Łucznicza", landmark: "lucznicza", unlockLevel: 12,
-    place: "Niebuszewo · Łucznicza 43",
+    place: "Niebuszewo · Łucznicza 43", waveWeakness: "crossing",
     souvenirs: { amulet: ["Brelok z pasztecikiem", "Bilet z pętli na Orzeszkowej"] },
     baseHp: 280, baseGold: 22, baseXp: 32,
     mobs: [
@@ -58,7 +58,7 @@ export const ZONES: Zone[] = [
   },
   {
     id: 3, name: "Jezioro Szmaragdowe", landmark: "szmaragdowe", unlockLevel: 22,
-    place: "Zdroje · Puszcza Bukowa",
+    place: "Zdroje · Puszcza Bukowa", waveWeakness: "opening",
     souvenirs: { armor: ["Pancerz Czarnodziobego"], amulet: ["Szmaragd z Puszczy Bukowej"] },
     baseHp: 900, baseGold: 55, baseXp: 70,
     mobs: [
@@ -69,7 +69,7 @@ export const ZONES: Zone[] = [
   },
   {
     id: 4, name: "Wieża Quistorpa", landmark: "quistorp", unlockLevel: 35,
-    place: "Wzgórze Arkony · Las Arkoński",
+    place: "Wzgórze Arkony · Las Arkoński", waveWeakness: "finisher",
     souvenirs: { helmet: ["Korona z Wzgórza Arkony"], weapon: ["Berło Króla Kaczora"] },
     baseHp: 3200, baseGold: 140, baseXp: 160,
     mobs: [

@@ -61,13 +61,6 @@
   :is(.arena-stage,.battle-target-stage) .szczecin-scene::after {
     background: linear-gradient(#071322da, #08172775 12%, transparent 28%, transparent 77%, #08172b85);
   }
-  [data-city-arena] :is(.arena-stage .mob-name,.battle-target-stage .battle-target-name) {
-    background: transparent; font-size: 1.25rem; text-shadow: 0 2px 3px #04111f, 0 0 8px #04111f;
-    margin-top: 4px; padding: 2px 8px; line-height: 1.2; text-align: center;
-  }
-  html:not(.large-text) :is(.arena-stage .arena-hp,.battle-target-stage .battle-hp) .hp-track {
-    height: 21px; background: #081522e6; border: 2px solid #071423; box-shadow: 0 1px 5px #07142260;
-  }
   .hp-track .hp-bar-normal:not(.hp-bar-low) { background: linear-gradient(90deg,#12a87e,#63f0bd) !important; box-shadow: none; animation: none; }
   .hp-track .enemy-hp-value { font-size: .81rem; color: white; background: #061423e0; padding: 0 8px; }
   .battle-card[data-city-arena] .battle-target-stage { margin-inline: 0; }
@@ -122,8 +115,6 @@
     color: var(--sun); background: #203850;
   }
   .mobile-game-shell .game-panels { min-height: calc(100svh - 68px); scroll-margin-top: 8px; }
-  .battle-card .battle-target-stage .battle-hp { order: 0; width: 100%; padding: 4px 12px 0; }
-  .battle-target-stage .battle-target-name, .arena-stage .mob-name { overflow-wrap: anywhere; }
   [data-city-arena] .combat-damage { font-size: 1.06rem; }
   :is(.mob-target,.battle-target-stage > button,.btn-attack,.attack-btn) {
     -webkit-tap-highlight-color: transparent; -webkit-touch-callout: none; user-select: none;
@@ -145,7 +136,6 @@
   }
   [data-city-arena] .boss-portrait { width: 1.2em; height: 1.2em; }
   .arena-stage .mob-stage, .battle-target-stage > button { margin-block: auto 14%; }
-  .arena-stage .arena-hp { padding-inline: 12px; }
   html.large-text .arena-diorama[data-city-arena] .arena-stage,
   html.large-text .battle-card[data-city-arena] .battle-target-stage {
     min-height: clamp(166px, calc(100svh - 442px - env(safe-area-inset-bottom, 0px)), 110vw);
@@ -159,7 +149,6 @@
   html.large-text .arena-heading .round-track-label { font-size: .69rem; }
   html.large-text .arena-heading .round-track-note:not(.round-track-first-guide) { display: none; }
   html.large-text [data-city-arena] :is(.mob-target,.battle-target-stage > button) { font-size: 64px !important; min-height: 64px; }
-  html.large-text [data-city-arena] :is(.mob-name,.battle-target-name) { font-size: 1.05rem; }
   [data-city-arena] .affix-chip { background-color: #122338; }
   .home-combat .combat-actions a { padding-inline: 8px; }
   .arena-diorama .combat-actions > :is(button,a), .battle-card .battle-attack .attack-btn,
