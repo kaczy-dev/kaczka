@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ZONES, ZONES_BY_LEVEL, zoneTier } from "@/game/data";
 import { nextPassportZone, PASSPORT_ZONES } from "@/game/cityPassport";
+import { cityDiscoveryTotal, useCityDiscoveries } from "@/game/cityDiscoveries";
 import type { GameState } from "@/game/useGameState";
 
 const cityPoints = [
@@ -27,6 +28,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
   onSelect: (zoneId: number) => void;
 }) {
   const [list, setList] = useState<HTMLUListElement | null>(null);
+  const discoveries = useCityDiscoveries();
   const currentRowRef = useRef<HTMLLIElement>(null);
   const currentLandmark = ZONES[currentZoneId].landmark;
   const next = currentLandmark && cityStamps.includes(currentLandmark) ? nextPassportZone(cityStamps) : undefined;
@@ -108,7 +110,9 @@ export const ZoneAtlas = memo(function ZoneAtlas({
         <header>
           <div className="pr-10">
             <DialogTitle className="font-display text-xl">Atlas stref</DialogTitle>
-            <DialogDescription>Pieczątki {cityStamps.length}/{PASSPORT_ZONES.length} · Pokonaj bossa w każdej strefie.</DialogDescription>
+            <DialogDescription>
+              Pieczątki {cityStamps.length}/{PASSPORT_ZONES.length} · Odkrywki {discoveries.length}/{cityDiscoveryTotal}
+            </DialogDescription>
           </div>
           {suggestedZone && (
             <DialogClose asChild>
@@ -132,6 +136,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
             const current = zone.id === currentZoneId;
             const locked = zoneTier(zone) > unlockedZone;
             const stamped = zone.landmark && cityStamps.includes(zone.landmark);
+            const discovered = zone.landmark && discoveries.includes(zone.landmark);
             const scene = zone.landmark ? szczecinScenes[zone.landmark] : null;
 
             return (
@@ -158,6 +163,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
                       {zone.landmark && (stamped || !locked) && (
                         <span className={stamped ? "atlas-stamped" : undefined}>{stamped ? "✓ Pieczątka zdobyta" : "Pieczątka do zdobycia"}</span>
                       )}
+                      {discovered && <span className="atlas-stamped">✓ Odkrywka znaleziona</span>}
                     </span>
                     {locked && <LockKeyhole className="atlas-lock" size={15} aria-label="Zablokowana" />}
                   </button>

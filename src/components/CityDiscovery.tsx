@@ -1,11 +1,11 @@
 import { Compass } from "lucide-react";
-import { useState } from "react";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import type { Zone } from "@/game/data";
+import { cityDiscoveryTotal, collectCityDiscovery, useCityDiscoveries } from "@/game/cityDiscoveries";
 
 type Landmark = NonNullable<Zone["landmark"]>;
 
@@ -21,28 +21,12 @@ const discoveries = {
 } satisfies Record<Landmark, readonly [string, string, string]>;
 
 export function CityDiscovery({ landmark }: { landmark: Landmark }) {
-  const [collected, setCollected] = useState(false);
+  const collectedLandmarks = useCityDiscoveries();
+  const collected = collectedLandmarks.includes(landmark);
   const [action, title, story] = discoveries[landmark];
-  const storageKey = `kaczygang.city-discovery.${landmark}`;
-
-  function collect() {
-    try {
-      localStorage.setItem(storageKey, "1");
-    } catch {
-      // The discovery still works for the current visit when storage is disabled.
-    }
-    setCollected(true);
-  }
 
   return (
-    <Dialog onOpenChange={open => {
-      if (!open) return;
-      try {
-        if (localStorage.getItem(storageKey) === "1") setCollected(true);
-      } catch {
-        // Storage can be disabled by the browser.
-      }
-    }}>
+    <Dialog>
       <DialogTrigger asChild>
         <button type="button" className="city-discovery-button" aria-label="Rozejrzyj się" title="Rozejrzyj się">
           <Compass size={21} aria-hidden />
@@ -54,9 +38,14 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
         <img src={szczecinScenes[landmark].medium} alt={szczecinScenes[landmark].description}
           width={960} height={640} className="aspect-video w-full rounded-lg object-cover" />
         {collected ? (
-          <p role="status" className="text-sm leading-relaxed">{story}</p>
+          <div role="status" className="space-y-2 text-sm leading-relaxed">
+            <p>{story}</p>
+            <p className="font-semibold">{collectedLandmarks.length === cityDiscoveryTotal
+              ? "Szczeciński szlak ukończony"
+              : `Odkrywki ${collectedLandmarks.length}/${cityDiscoveryTotal}`}</p>
+          </div>
         ) : (
-          <Button type="button" onClick={collect}>{action} · odkryj</Button>
+          <Button type="button" onClick={() => collectCityDiscovery(landmark)}>{action} · odkryj</Button>
         )}
         {landmark === "dworzec-niebuszewo" && collected && (
           <details className="rounded-lg border border-border p-3 text-sm">
