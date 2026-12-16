@@ -40,7 +40,9 @@ export function CombatTargetStatus({ state, name, boss, stats }: Props) {
       </BarTooltip>
       {wave && (
         <p className="combat-wave-label" role="status">
-          {wave.timing === "active" && "Boss odsłonięty · Fala ×2"}
+          {wave.timing === "active" && (
+            <>Boss odsłonięty · Fala ×2{wave.furyBonus > 0 && ` · Furia +${wave.furyBonus}%`}</>
+          )}
           {wave.timing === "upcoming" && `Zachowaj Falę · ${wave.min}–${wave.max}% HP`}
           {wave.timing === "passed" && "Okno minęło · Fala bez premii"}
         </p>

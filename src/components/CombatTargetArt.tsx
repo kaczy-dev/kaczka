@@ -14,6 +14,8 @@ const effects = {
   "dworzec-niebuszewo": "signal",
   lasztownia: "sparks",
   zamek: "feathers",
+  manhattan: "market-dust",
+  "pub-klatka-43": "neon",
 } as const satisfies Record<NonNullable<Zone["landmark"]>, string>;
 
 export function bossEffect(zoneId: number) {
@@ -27,8 +29,15 @@ interface Feedback {
   kind: "hit" | "defeat";
 }
 
-export function CombatTargetArt({ state, mob, popKey, criticalHit }: { state: GameState; mob: Mob; popKey: number; criticalHit: number }) {
+export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: {
+  state: GameState;
+  mob: Mob;
+  popKey: number;
+  criticalHit: number;
+  manualHit?: number;
+}) {
   const portrait = useRef<HTMLSpanElement>(null);
+  const pose = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!criticalHit || shouldReduceMotion()) return;
     const flash = portrait.current?.animate([
@@ -40,6 +49,16 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit }: { state: Ga
   const { zoneId, mobIndex, mobHp, lastSavedTs } = state;
   const bossKills = state.totals.bossKills;
   const boss = mobIndex === MOBS_PER_BOSS - 1;
+  useEffect(() => {
+    if (manualHit == null || boss || shouldReduceMotion()) return;
+    const recoil = pose.current?.animate([
+      { transform: "translateX(0) scale(1)" },
+      { transform: "translate(7%, 4%) rotate(5deg) scale(1.05, .94)", offset: .24 },
+      { transform: "translate(-2%, 0) rotate(-2deg)", offset: .67 },
+      { transform: "translateX(0) scale(1)" },
+    ], { duration: 210, easing: "ease-out" });
+    return () => recoil?.cancel();
+  }, [manualHit, boss]);
   const previous = useRef({ zoneId, boss, mobHp, bossKills, lastSavedTs });
   const sequence = useRef(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
@@ -69,7 +88,7 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit }: { state: Ga
     <span ref={portrait} className="combat-target-art relative inline-block" aria-hidden="true">
       <span className="target-pulse" />
       <span key={`pose-${popKey}`} className="inline-block animate-pop">
-        <span key={hit ? current.id : "idle"} className="combat-target-pose" data-boss-hit={hit ? effect : undefined}>
+        <span ref={pose} key={hit ? current.id : "idle"} className="combat-target-pose" data-boss-hit={hit ? effect : undefined}>
           <MobPortrait zone={ZONES[zoneId]} boss={boss} emoji={mob.emoji} />
         </span>
       </span>

@@ -12,9 +12,11 @@ export interface Mob {
 export interface Zone {
   id: number;
   name: string;
-  landmark?: "waly-chrobrego" | "park-kasprowicza" | "lucznicza" | "dworzec-niebuszewo" | "lasztownia" | "zamek" | "szmaragdowe" | "quistorp";
+  landmark?: "waly-chrobrego" | "park-kasprowicza" | "lucznicza" | "dworzec-niebuszewo" | "lasztownia" | "zamek" | "szmaragdowe" | "quistorp" | "manhattan" | "pub-klatka-43";
+  passport?: false;
   place?: string;
   waveWeakness?: "opening" | "crossing" | "finisher";
+  furyWhileExposed?: number;
   souvenirs?: Partial<Record<Slot, string[]>>;
   unlockLevel: number;
   baseHp: number;
@@ -113,6 +115,28 @@ export const ZONES: Zone[] = [
     ],
     boss: { name: "Gryf z Wieży Zegarowej", emoji: "🦅", hpMul: 13, goldMul: 9, xpMul: 8 },
     souvenirs: { helmet: ["Hełm z gryfem"], amulet: ["Medalion Wieży Zegarowej"] },
+  },
+  {
+    id: 8, name: "Manhattan", landmark: "manhattan", unlockLevel: 5, passport: false,
+    place: "Targowisko przy Staszica", waveWeakness: "opening",
+    baseHp: 80, baseGold: 9, baseXp: 14,
+    mobs: [
+      { name: "Gołąb spod markizy", emoji: "🐦", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Kaczor od skrzynek", emoji: "🥬", hpMul: 1.4, goldMul: 1.25, xpMul: 1.2 },
+    ],
+    boss: { name: "Król Straganów", emoji: "🦆", hpMul: 11, goldMul: 7, xpMul: 6 },
+    souvenirs: { weapon: ["Mosiężna waga"], amulet: ["Żeton sprzedawcy"] },
+  },
+  {
+    id: 9, name: "Pub Klatka 43", landmark: "pub-klatka-43", unlockLevel: 12, passport: false,
+    place: "Łucznicza 43 · Wnętrze pubu", waveWeakness: "finisher", furyWhileExposed: 20,
+    baseHp: 280, baseGold: 22, baseXp: 32,
+    mobs: [
+      { name: "Kaczor z rezerwacji", emoji: "🐤", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Stały bywalec", emoji: "🦆", hpMul: 1.4, goldMul: 1.3, xpMul: 1.2 },
+    ],
+    boss: { name: "Bramkarz z Klatki", emoji: "🦆", hpMul: 13, goldMul: 9, xpMul: 8 },
+    souvenirs: { armor: ["Kurtka bramkarza"], amulet: ["Brelok Klatki 43"] },
   },
 ];
 

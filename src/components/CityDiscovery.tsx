@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import type { Zone } from "@/game/data";
 import { cityDiscoveryTotal, cityPostcards, collectCityDiscovery, useCityDiscoveries } from "@/game/cityDiscoveries";
+import { cityTrailFor, cityTrailProgress } from "@/game/cityTrails";
 
 type Landmark = NonNullable<Zone["landmark"]>;
 
@@ -19,6 +20,8 @@ const discoveries = {
   quistorp: ["Fragment muru", "Wieża w Lesie Arkońskim", "Wśród drzew zostały fragmenty wieży widokowej. Za odłamkiem cegły ktoś schował szkic dawnej budowli."],
   lasztownia: ["Iluminacja", "Światła Dźwigozaurów", "Na Starówce zapalają się po kolei trzy żurawie. Ich barwy drżą w wodzie razem z odbiciem szczecińskiego nabrzeża."],
   zamek: ["Zegar", "Zegar na dziedzińcu", "Na zamkowym zegarze szukaj twarzy i lwów. Kaczy przewodnik twierdzi, że jeden z lwów właśnie mrugnął."],
+  manhattan: ["Skrzynka przy straganie", "Poranek na Manhattanie", "Pod skrzynką leży mosiężny żeton sprzedawcy. Na odwrocie ktoś wydrapał numer 43."],
+  "pub-klatka-43": ["Neon nad barem", "Klatka 43 po zmroku", "Neon mruga dwa razy. Pod nim leży podkładka, na której ktoś naszkicował stoisko z Manhattanu."],
 } satisfies Record<Landmark, readonly [string, string, string]>;
 
 export function CityDiscovery({ landmark }: { landmark: Landmark }) {
@@ -28,6 +31,8 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
   const [activation, setActivation] = useState(0);
   const postcard = cityPostcards[landmark];
   const scene = szczecinScenes[landmark];
+  const trail = cityTrailFor(landmark);
+  const progress = trail ? cityTrailProgress(trail, collectedLandmarks) : null;
 
   return (
     <Dialog>
@@ -66,6 +71,13 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
             </div>
           </div>}
         </div>
+        {collected && trail && progress && (
+          <section aria-label={trail.title} className="space-y-1 rounded-lg border border-border p-3 text-sm">
+            <h2 className="font-semibold">{trail.title} · {progress.collected}/{trail.landmarks.length}</h2>
+            <p className="text-muted-foreground">{progress.complete ? `W albumie czeka: ${trail.keepsake}.`
+              : `Kolejny trop: ${progress.next?.name}.`}</p>
+          </section>
+        )}
         {landmark === "dworzec-niebuszewo" && collected && (
           <details className="rounded-lg border border-border p-3 text-sm">
             <summary className="cursor-pointer">Kierunek stadion Pogoni</summary>

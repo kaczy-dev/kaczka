@@ -11,6 +11,8 @@ const cityFightNames = {
   "dworzec-niebuszewo": "Doping Portowców",
   lasztownia: "Sygnał Dźwigozaurów",
   zamek: "Pobudka na dziedzińcu",
+  manhattan: "Poranny ruch na targu",
+  "pub-klatka-43": "Doping spod baru",
 } satisfies Record<Landmark, string>;
 
 export const cityFuryBonus = 20;

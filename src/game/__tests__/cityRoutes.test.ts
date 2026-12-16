@@ -2,14 +2,62 @@ import { describe, expect, it, vi } from "vitest";
 import { generateItem, MOBS_PER_BOSS, xpForLevel, ZONES } from "../data";
 import { readSavedGame } from "../savedGame";
 import { PASSPORT_REWARD, PASSPORT_ZONES } from "../cityPassport";
+import { nextCityDiscovery } from "../cityDiscoveries";
+import { cityTrailFor, cityTrailProgress, cityTrails } from "../cityTrails";
 import { goldenWaveWindow } from "../skills";
 import { clickDamage, createInitialState, gameReducer, hydrate, rollAttack, simulateOffline } from "../useGameState";
 
 const station = ZONES.find(zone => zone.landmark === "dworzec-niebuszewo")!;
 const docks = ZONES.find(zone => zone.landmark === "lasztownia")!;
 const castle = ZONES.find(zone => zone.landmark === "zamek")!;
+const market = ZONES.find(zone => zone.landmark === "manhattan")!;
+const pub = ZONES.find(zone => zone.landmark === "pub-klatka-43")!;
+const landmarks = ZONES.flatMap(zone => zone.landmark ? [zone.landmark] : []);
 
 describe("szczecińskie trasy", () => {
+  it("przypisuje każdą kartę do jednego szlaku i domyka historię niezależnie od kolejności kart", () => {
+    const assigned = cityTrails.flatMap(trail => trail.landmarks);
+    expect(assigned.slice().sort()).toEqual([...landmarks].sort());
+    const trail = cityTrailFor("dworzec-niebuszewo")!;
+    expect(cityTrailProgress(trail, ["park-kasprowicza", "dworzec-niebuszewo"])).toMatchObject({
+      collected: 2, complete: false, next: { landmark: "lucznicza" },
+    });
+    expect(cityTrailProgress(trail, ["park-kasprowicza", "dworzec-niebuszewo", "lucznicza"])).toEqual({
+      collected: 3, complete: true, next: undefined,
+    });
+  });
+
+  it("proponuje odkrywkę w bieżącej strefie, a po niej kolejną z atlasu", () => {
+    expect(nextCityDiscovery([], station.id, 0)?.id).toBe(station.id);
+    expect(nextCityDiscovery(["dworzec-niebuszewo"], station.id, 0)?.landmark).toBe("waly-chrobrego");
+    const remainingLocked = nextCityDiscovery(["dworzec-niebuszewo", "waly-chrobrego"], station.id, 0);
+    expect(remainingLocked?.unlockLevel).toBe(5);
+    expect(nextCityDiscovery(landmarks, station.id, 0)).toBeUndefined();
+  });
+
+  it("odblokowuje nowe areny na dotychczasowych progach i zachowuje osiem pieczątek", () => {
+    const levelFive = hydrate({ version: 7, level: 5 });
+    const levelTwelve = hydrate({ version: 7, level: 12 });
+    expect(gameReducer(levelFive, { type: "selectZone", zoneId: market.id }).zoneId).toBe(market.id);
+    expect(gameReducer(levelFive, { type: "selectZone", zoneId: pub.id })).toBe(levelFive);
+    const entered = gameReducer(levelTwelve, { type: "selectZone", zoneId: pub.id });
+    expect(hydrate(readSavedGame(entered)).zoneId).toBe(pub.id);
+    expect(PASSPORT_ZONES).toHaveLength(8);
+    const result = gameReducer({ ...entered, mobHp: 1, mobIndex: MOBS_PER_BOSS - 1 }, { type: "click", dmg: 2, crit: false });
+    expect(result.cityStamps).toEqual(entered.cityStamps);
+  });
+
+  it("wzmacnia Furię w Klatce 43 tylko przy odsłoniętym bramkarzu", () => {
+    const fresh = createInitialState();
+    const state = {
+      ...fresh, level: 12, zoneId: pub.id, mobIndex: MOBS_PER_BOSS - 1, mobHp: 35, mobMaxHp: 100,
+      skills: { ...fresh.skills, furia: { activeUntil: 2000, cdUntil: 5000 } },
+    };
+    expect(rollAttack(state, 1, 1000, .99).dmg).toBe(Math.round(clickDamage(state) * 3));
+    expect(rollAttack({ ...state, mobHp: 36 }, 1, 1000, .99).dmg).toBe(Math.round(clickDamage(state) * 2.5));
+    expect(rollAttack(state, 1, 2000, .99).dmg).toBe(clickDamage(state));
+  });
+
   it("nazywa lokalny łup późnych stref, zachowując poziom przedmiotu", () => {
     expect(generateItem(3, "amulet", "rare")).toMatchObject({
       name: "Szmaragd z Puszczy Bukowej", itemLevel: 4, tier: "rare",

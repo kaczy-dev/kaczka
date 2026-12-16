@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import { ZONES, type Zone } from "./data";
+import { ZONES, ZONES_BY_LEVEL, zoneTier, type Zone } from "./data";
 
 type Landmark = NonNullable<Zone["landmark"]>;
 
@@ -12,6 +12,8 @@ export const cityPostcards = {
   quistorp: { name: "Szkic dawnej wieży", x: 65, y: 48, effect: "spark" },
   lasztownia: { name: "Nocne Dźwigozaury", x: 24, y: 43, effect: "light" },
   zamek: { name: "Lwy z zamkowego zegara", x: 65, y: 38, effect: "spark" },
+  manhattan: { name: "Żeton z Manhattanu", x: 83, y: 69, effect: "spark" },
+  "pub-klatka-43": { name: "Podkładka z Klatki 43", x: 77, y: 47, effect: "light" },
 } satisfies Record<Landmark, { name: string; x: number; y: number; effect: "light" | "spark" | "ripple" }>;
 
 const storagePrefix = "kaczygang.city-discovery.";
@@ -56,3 +58,9 @@ export function collectCityDiscovery(landmark: Landmark) {
 }
 
 export const cityDiscoveryTotal = landmarks.length;
+
+export function nextCityDiscovery(collected: readonly Landmark[], currentZoneId: number, unlockedZone: number) {
+  const pending = ZONES_BY_LEVEL.filter(zone => zone.landmark && !collected.includes(zone.landmark));
+  const current = pending.find(zone => zone.id === currentZoneId && zoneTier(zone) <= unlockedZone);
+  return current ?? pending[0];
+}

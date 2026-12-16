@@ -2,7 +2,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
-import { SKILL_BY_ID, emptySkills, activeMultipliers, goldenWaveMultiplier, isReady, startSkill, type SkillId, type SkillsState } from "./skills";
+import { SKILL_BY_ID, emptySkills, activeMultipliers, goldenWaveMultiplier, goldenWaveWindow, isReady, startSkill, type SkillId, type SkillsState } from "./skills";
 import { cityCombatEvent, cityFuryBonus } from "./cityCombatEvents";
 import { emptyDaily, rollDailyQuests, todayKey, isQuestComplete, isYesterday, templateFor, type DailyState } from "./quests";
 import { formatDuration, trackEvent } from "./events";
@@ -243,10 +243,17 @@ export function comboBonus(combo: number) {
 
 export function rollAttack(state: GameState, combo: number, now: number, roll: number) {
   const mults = activeMultipliers(state.skills, now);
-  const cityBonusActive = state.mobIndex !== MOBS_PER_BOSS - 1 && state.skills.furia.activeUntil > now &&
-    cityCombatEvent(ZONES[state.zoneId].landmark, state.totals.roundsWon + 1, state.round.points, state.round.target)?.timing === "active";
-  const eventMultiplier = cityBonusActive ? 1 + cityFuryBonus / 100 : 1;
-  const base = Math.round(clickDamage(state) * mults.clickDmgMul * eventMultiplier);
+  let localBonus = 0;
+  if (state.skills.furia.activeUntil > now) {
+    if (state.mobIndex === MOBS_PER_BOSS - 1) {
+      const opening = goldenWaveWindow(state);
+      if (opening?.timing === "active") localBonus = opening.furyBonus;
+    } else {
+      const event = cityCombatEvent(ZONES[state.zoneId].landmark, state.totals.roundsWon + 1, state.round.points, state.round.target);
+      if (event?.timing === "active") localBonus = cityFuryBonus;
+    }
+  }
+  const base = Math.round(clickDamage(state) * mults.clickDmgMul * (1 + localBonus / 100));
   const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus);
   const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus(combo) * base;
   return { dmg, crit };
@@ -467,7 +474,8 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   const expeditionGold = isBoss
     ? expeditionRewards(expeditionRounds + 1) - expeditionRewards(expeditionRounds)
     : 0;
-  const stamp = ZONES[s.zoneId].landmark;
+  const zone = ZONES[s.zoneId];
+  const stamp = zone.passport === false ? undefined : zone.landmark;
   const newStamp = isBoss && stamp && !s.cityStamps.includes(stamp) ? stamp : undefined;
   const cityStamps = newStamp ? [...s.cityStamps, newStamp] : s.cityStamps;
   const passportGold = newStamp && cityStamps.length === PASSPORT_ZONES.length ? PASSPORT_REWARD : 0;

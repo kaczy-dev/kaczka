@@ -32,11 +32,20 @@ import towerThumb from "@/assets/quistorp-320.webp";
 import towerSmall from "@/assets/quistorp-640.webp";
 import towerMedium from "@/assets/quistorp-960.webp";
 import towerLarge from "@/assets/quistorp-1280.webp";
+import marketThumb from "@/assets/manhattan-320.webp";
+import marketSmall from "@/assets/manhattan-640.webp";
+import marketMedium from "@/assets/manhattan-960.webp";
+import marketLarge from "@/assets/manhattan-1280.webp";
+import pubThumb from "@/assets/pub-klatka-43-320.webp";
+import pubSmall from "@/assets/pub-klatka-43-640.webp";
+import pubMedium from "@/assets/pub-klatka-43-960.webp";
+import pubLarge from "@/assets/pub-klatka-43-1280.webp";
 import type { Zone } from "@/game/data";
 import "./szczecin-scene.css";
 import "./mobile-combat.css";
 import "./desktop-combat.css";
 import "./combat-stage.css";
+import "./city-scene-motion.css";
 
 type Landmark = NonNullable<Zone["landmark"]>;
 
@@ -49,6 +58,8 @@ export const szczecinScenes = {
   zamek: { thumb: castleThumb, small: castleSmall, medium: castleMedium, large: castleLarge, effect: "courtyard-rays", description: "Jasne skrzydła zamku i Wieża Zegarowa nad brukowanym dziedzińcem." },
   szmaragdowe: { thumb: emeraldThumb, small: emeraldSmall, medium: emeraldMedium, large: emeraldLarge, effect: "emerald-reflections", description: "Szmaragdowa tafla jeziora między zalesionymi zboczami Puszczy Bukowej." },
   quistorp: { thumb: towerThumb, small: towerSmall, medium: towerMedium, large: towerLarge, effect: "quistorp-rays", description: "Kamienne arkady i ceglane ruiny wieży w jesiennym Lesie Arkońskim." },
+  manhattan: { thumb: marketThumb, small: marketSmall, medium: marketMedium, large: marketLarge, effect: "market-canopy-light", description: "Aleja targowiska Manhattan między pawilonami i skrzynkami warzyw." },
+  "pub-klatka-43": { thumb: pubThumb, small: pubSmall, medium: pubMedium, large: pubLarge, effect: "pub-window-glow", description: "Autorskie wnętrze Pubu Klatka 43 z drewnianym barem i ciepłym neonem." },
 } satisfies Record<Landmark, { thumb: string; small: string; medium: string; large: string; effect: string; description: string }>;
 
 interface SceneProps {
@@ -146,7 +157,11 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss }:
         <Panorama key={landmark} landmark={landmark} pending={landmark !== shown} onReady={setShown} />
       ))}
       <span className={szczecinScenes[zone.landmark].effect} />
-      {zone.landmark === "dworzec-niebuszewo" && <span className="station-headlights" />}
+      {shown === zone.landmark && (shown === "dworzec-niebuszewo" || shown === "waly-chrobrego") && (
+        <div className="city-scene-motion">
+          {shown === "dworzec-niebuszewo" ? <span className="scene-tram" /> : <span className="scene-ship" />}
+        </div>
+      )}
       {sceneWeather[zone.landmark] && (
         <span className="city-weather" data-weather={sceneWeather[zone.landmark]} />
       )}

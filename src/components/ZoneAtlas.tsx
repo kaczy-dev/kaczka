@@ -1,6 +1,7 @@
-import { ArrowRight, LockKeyhole, Map, MapPin } from "lucide-react";
+import { ArrowRight, BookOpen, LockKeyhole, Map, MapPin } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { memo, useEffect, useRef, useState } from "react";
+import { CityAlbum } from "@/components/CityAlbum";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import { StadiumPanorama } from "@/components/StadiumPanorama";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,8 @@ export const ZoneAtlas = memo(function ZoneAtlas({
   cityStamps: GameState["cityStamps"];
   onSelect: (zoneId: number) => void;
 }) {
+  const [open, setOpen] = useState(false);
+  const [showAlbum, setShowAlbum] = useState(false);
   const [list, setList] = useState<HTMLUListElement | null>(null);
   const discoveries = useCityDiscoveries();
   const currentRowRef = useRef<HTMLLIElement>(null);
@@ -91,7 +94,10 @@ export const ZoneAtlas = memo(function ZoneAtlas({
   }, [list]);
 
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={value => {
+      if (value) setShowAlbum(false);
+      setOpen(value);
+    }}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" aria-label={`Atlas stref · ${ZONES[currentZoneId].name}`} className="zone-atlas-trigger min-h-11 max-w-full gap-2 px-2">
           <Map size={19} aria-hidden />
@@ -109,13 +115,20 @@ export const ZoneAtlas = memo(function ZoneAtlas({
       >
         <header>
           <div className="pr-10">
-            <DialogTitle className="font-display text-xl">Atlas stref</DialogTitle>
+            <DialogTitle className="font-display text-xl">{showAlbum ? "Album szczecińskiego szlaku" : "Atlas stref"}</DialogTitle>
             <DialogDescription>
-              Pieczątki {cityStamps.length}/{PASSPORT_ZONES.length} · Odkrywki {discoveries.length}/{cityDiscoveryTotal}
-              {discoveries.length === cityDiscoveryTotal && " · Szlak ukończony"}
+              {showAlbum ? "Karty odkryte na planszach Szczecina." : (
+                <>Pieczątki {cityStamps.length}/{PASSPORT_ZONES.length} · Odkrywki {discoveries.length}/{cityDiscoveryTotal}
+                  {discoveries.length === cityDiscoveryTotal && " · Szlak ukończony"}</>
+              )}
             </DialogDescription>
           </div>
-          {suggestedZone && (
+          <Button type="button" variant="outline" className="mt-2 min-h-11"
+            onClick={() => setShowAlbum(value => !value)}>
+            {showAlbum ? <Map size={17} aria-hidden /> : <BookOpen size={17} aria-hidden />}
+            {showAlbum ? "Wróć do atlasu" : "Otwórz album"}
+          </Button>
+          {!showAlbum && suggestedZone && (
             <DialogClose asChild>
               <Button
                 type="button"
@@ -132,6 +145,12 @@ export const ZoneAtlas = memo(function ZoneAtlas({
             </DialogClose>
           )}
         </header>
+        {showAlbum ? (
+          <CityAlbum currentZoneId={currentZoneId} unlockedZone={unlockedZone} onTravel={zoneId => {
+            if (zoneId !== currentZoneId) onSelect(zoneId);
+            setOpen(false);
+          }} />
+        ) : (
         <ul ref={setList} aria-label="Strefy Szczecina" tabIndex={0} className="atlas-zone-list relative grid min-h-0 gap-2 overflow-y-auto overscroll-contain p-1 sm:grid-cols-2">
           {ZONES_BY_LEVEL.map(zone => {
             const current = zone.id === currentZoneId;
@@ -161,7 +180,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
                     <span className="atlas-zone-copy">
                       <strong>{zone.name}</strong>
                       <span className={current ? "atlas-current-label" : undefined}>{current ? "Aktualna strefa" : locked ? `Od poziomu ${zone.unlockLevel}` : "Przejdź do strefy"}</span>
-                      {zone.landmark && (stamped || !locked) && (
+                      {zone.landmark && zone.passport !== false && (stamped || !locked) && (
                         <span className={stamped ? "atlas-stamped" : undefined}>{stamped ? "✓ Pieczątka zdobyta" : "Pieczątka do zdobycia"}</span>
                       )}
                       {postcard && <span className="atlas-stamped">✓ Karta: {postcard.name}</span>}
@@ -199,6 +218,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
             ))}
           </li>
         </ul>
+        )}
       </DialogContent>
     </Dialog>
   );

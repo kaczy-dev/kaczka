@@ -47,9 +47,24 @@
     linear-gradient(-40deg, transparent 41%, #ffefb5 43%, transparent 45%) right / 50% 100% no-repeat;
 }
 
+[data-boss-effect="market-dust"][data-boss-event="hit"] {
+  inset: auto -25% -4%;
+  height: 55%;
+  background: radial-gradient(ellipse at 30% 67%, #e6bc796f, transparent 53%),
+    radial-gradient(ellipse at 73% 76%, #a67e526e, transparent 53%);
+  transform-origin: 50% 90%;
+}
+
+[data-boss-effect="neon"][data-boss-event="hit"] {
+  background: radial-gradient(ellipse at 70% 39%, #ffc55a94, transparent 52%),
+    radial-gradient(ellipse at 35% 68%, #e365b95c, transparent 60%);
+}
+
 [data-boss-hit="signal"] { animation: boss-ripple-hit .24s ease-out; }
 [data-boss-hit="sparks"] { animation: boss-lantern-hit .27s ease-out; transform-origin: 50% 90%; }
 [data-boss-hit="feathers"] { animation: boss-wing-hit .28s ease-out; }
+[data-boss-hit="market-dust"] { animation: boss-ripple-hit .28s ease-out; transform-origin: 50% 95%; }
+[data-boss-hit="neon"] { animation: boss-lantern-hit .27s ease-out; transform-origin: 50% 95%; }
 @keyframes boss-wing-hit { 40% { transform: translateY(-10%) rotate(5deg); } }
 
 [data-boss-hit="lantern"] { animation: boss-lantern-hit .27s ease-out; }
@@ -76,6 +91,8 @@
 [data-boss-effect="signal"][data-boss-event="defeat"] { animation: boss-arrow-defeat .61s ease-in both; }
 [data-boss-effect="sparks"][data-boss-event="defeat"] { animation: boss-lantern-defeat .61s ease-in both; }
 [data-boss-effect="feathers"][data-boss-event="defeat"] { animation: boss-wing-defeat .61s ease-in both; }
+[data-boss-effect="market-dust"][data-boss-event="defeat"] { animation: boss-ripple-defeat .61s ease-in both; }
+[data-boss-effect="neon"][data-boss-event="defeat"] { animation: boss-lantern-defeat .61s ease-in both; }
 @keyframes boss-wing-defeat {
   from { opacity: 1; transform: translateX(-50%); }
   to { opacity: 0; transform: translate(-32%, -48%) rotate(12deg) scale(.65); }

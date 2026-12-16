@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 
 export function compactCombat() {
@@ -7,6 +7,22 @@ export function compactCombat() {
 
 type Position = { clientX: number; clientY: number; pointerId?: number; currentTarget?: EventTarget };
 
+export function observeCombatInterruptions(cancel: () => void) {
+  const orientation = window.matchMedia("(orientation: portrait)");
+  orientation.addEventListener("change", cancel);
+  document.addEventListener("visibilitychange", cancel);
+  window.addEventListener("pagehide", cancel);
+  window.addEventListener("blur", cancel);
+  window.addEventListener("scroll", cancel, { capture: true, passive: true });
+  return () => {
+    orientation.removeEventListener("change", cancel);
+    document.removeEventListener("visibilitychange", cancel);
+    window.removeEventListener("pagehide", cancel);
+    window.removeEventListener("blur", cancel);
+    window.removeEventListener("scroll", cancel, true);
+  };
+}
+
 export function createCombatGesture() {
   let start: { x: number; y: number; id?: number; target?: EventTarget } | null = null;
   let ready = false;
@@ -14,7 +30,7 @@ export function createCombatGesture() {
   let cancelled = false;
   function checkMovement(event: Position) {
     const point = start;
-    if (point && Math.hypot(event.clientX - point.x, event.clientY - point.y) > 10) {
+    if (point && point.id === event.pointerId && Math.hypot(event.clientX - point.x, event.clientY - point.y) > 10) {
       cancelled = true;
     }
     return cancelled;
@@ -50,32 +66,42 @@ export function createCombatGesture() {
 
 export function useAttackButton(attack: () => void) {
   const [gesture] = useState(createCombatGesture);
+  const animation = useRef<Animation | null>(null);
   useEffect(() => {
-    const cancel = () => gesture.onPointerCancel();
-    document.addEventListener("visibilitychange", cancel);
-    window.addEventListener("blur", cancel);
+    const cancel = () => {
+      gesture.onPointerCancel();
+      animation.current?.cancel();
+      animation.current = null;
+    };
+    const stop = observeCombatInterruptions(cancel);
     return () => {
-      document.removeEventListener("visibilitychange", cancel);
-      window.removeEventListener("blur", cancel);
+      stop();
+      cancel();
     };
   }, [gesture]);
   return {
     onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
-      if (!event.isPrimary) return;
+      if (!event.isPrimary || event.button !== 0) return;
       gesture.onPointerDown(event);
       if (event.pointerType !== "touch" || shouldReduceMotion()) return;
       // Wskaźnik dotyku działa niezależnie od przeliczenia obrażeń i zapisu gry.
       const pulse = event.currentTarget.closest(".arena-diorama, .battle-card")
         ?.querySelector(".target-pulse");
-      pulse?.animate([
+      animation.current?.cancel();
+      animation.current = pulse?.animate([
         { opacity: 1, transform: "scale(.68)" },
         { opacity: 0, transform: "scale(1.34)" },
-      ], { duration: 245, easing: "ease-out" });
+      ], { duration: 245, easing: "ease-out" }) ?? null;
     },
     onPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
       if (event.isPrimary) gesture.onPointerMove(event);
     },
-    onPointerCancel: gesture.onPointerCancel,
+    onPointerCancel(event: React.PointerEvent<HTMLButtonElement>) {
+      if (!event.isPrimary) return;
+      gesture.onPointerCancel();
+      animation.current?.cancel();
+      animation.current = null;
+    },
     onPointerUp(event: React.PointerEvent<HTMLButtonElement>) {
       if (!event.isPrimary) return;
       const tapped = gesture.onPointerUp(event);

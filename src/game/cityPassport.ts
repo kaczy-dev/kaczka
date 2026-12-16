@@ -3,7 +3,7 @@ import { ZONES_BY_LEVEL, zoneTier, type Zone } from "./data";
 type Stamp = NonNullable<Zone["landmark"]>;
 
 export const PASSPORT_ZONES = ZONES_BY_LEVEL.filter(
-  (zone): zone is Zone & { landmark: Stamp } => zone.landmark !== undefined,
+  (zone): zone is Zone & { landmark: Stamp } => zone.landmark !== undefined && zone.passport !== false,
 );
 export const PASSPORT_REWARD = 300;
 

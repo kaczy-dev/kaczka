@@ -1,4 +1,5 @@
 import { useMobileCombat } from "@/hooks/use-mobile";
+import { combatNumber } from "@/game/combatNumber";
 import { Coins, Swords } from "lucide-react";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -205,7 +206,7 @@ function BattlePage() {
     const animate = !shouldReduceMotion();
     if (animate) {
       if (crit) setCriticalHit(sequence => sequence + 1);
-      if (!isBoss || !bossEffect(zone.id)) restartMobShake(250);
+      if (isBoss && !bossEffect(zone.id)) restartMobShake(250);
       if (!compactCombat()) setSlashKey(k => k + 1);
     }
     showDamage(dmg, crit);
@@ -236,8 +237,9 @@ function BattlePage() {
         </h1>
         <div className="flex shrink-0 items-center gap-2">
           <Link to="/training" className="inline-flex min-h-11 items-center text-sm text-primary hover:underline">Trening</Link>
-          <Badge variant="secondary" className="text-xs sm:text-base px-2 sm:px-3 py-1 gold-badge">
-            <span className="text-gold mr-1"><Coins aria-hidden size={16} /></span>{state.gold}
+          <Badge variant="secondary" aria-label={`Złoto: ${state.gold}`} title={state.gold.toLocaleString("pl-PL")}
+            className="text-xs sm:text-base px-2 sm:px-3 py-1 gold-badge">
+            <span className="text-gold mr-1"><Coins aria-hidden size={16} /></span>{combatNumber(state.gold)}
           </Badge>
         </div>
       </header>
@@ -332,10 +334,11 @@ function BattlePage() {
             <button
               {...attackInput}
               aria-label={`Atakuj ${currentMob.name}`}
-              className={`battle-target-button relative touch-manipulation text-7xl sm:text-[7rem] leading-none transition-transform active:scale-95 cursor-pointer ${mobShake && !(isBoss && bossEffect(zone.id)) ? "animate-shake" : ""} ${isBoss ? "boss-aura" : ""}`}
+              className={`battle-target-button relative touch-manipulation text-7xl sm:text-[7rem] leading-none transition-transform active:scale-95 cursor-pointer ${mobShake && isBoss && !bossEffect(zone.id) ? "animate-shake" : ""} ${isBoss ? "boss-aura" : ""}`}
             >
               {!isBoss && <span className="absolute inset-0 blur-2xl opacity-60" aria-hidden>{currentMob.emoji}</span>}
-              <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit} />
+              <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit}
+                manualHit={burst?.targetKills === state.totals.kills ? burst.time : undefined} />
             </button>
           </div>
 

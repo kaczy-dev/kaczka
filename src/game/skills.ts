@@ -20,6 +20,7 @@ export function goldenWaveWindow(state: { zoneId: number; mobIndex: number; mobH
     min,
     max,
     condition,
+    furyBonus: ZONES[state.zoneId].furyWhileExposed ?? 0,
   };
 }
 

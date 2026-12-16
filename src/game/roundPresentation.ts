@@ -11,6 +11,8 @@ const localLines: Record<Landmark, { nearBoss: string; victory: string }> = {
   zamek: { nearBoss: "Gryf zszedł z wieży", victory: "Gryf złożył skargę. Twierdzi, że kaczek było za dużo." },
   szmaragdowe: { nearBoss: "Coś pluska w toni", victory: "Czarnodzioby bierze przerwę. Jezioro znów tylko bulgocze." },
   quistorp: { nearBoss: "Korona się trzęsie", victory: "Król Kaczor abdykował. Koronę odniosła kaczka." },
+  manhattan: { nearBoss: "Król Straganów wychodzi z pawilonu", victory: "Król Straganów oddał wagę. Rachunek za kapustę nadal się zgadza." },
+  "pub-klatka-43": { nearBoss: "Bramkarz odkłada klucze", victory: "Bramkarz zszedł z parkietu. Następną rundę stawia kasa." },
 };
 
 export const ROUND_MARKS = [25, 50, 75] as const;

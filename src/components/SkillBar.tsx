@@ -1,5 +1,5 @@
 import { Zap, Waves, Tornado, LockKeyhole } from "lucide-react";
-import { createCombatGesture } from "@/hooks/useCombatInput";
+import { createCombatGesture, observeCombatInterruptions } from "@/hooks/useCombatInput";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { useEffect, useRef, useState } from "react";
 import { goldenWaveWindow, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
@@ -124,9 +124,13 @@ export function SkillBar({ state, onCast, visibleSkills }: Props) {
 
     refresh();
     document.addEventListener("visibilitychange", refresh);
+    window.addEventListener("pageshow", refresh);
+    window.addEventListener("focus", refresh);
     return () => {
       window.clearTimeout(timer);
       document.removeEventListener("visibilitychange", refresh);
+      window.removeEventListener("pageshow", refresh);
+      window.removeEventListener("focus", refresh);
     };
   }, [latestDeadline]);
 
@@ -136,11 +140,9 @@ export function SkillBar({ state, onCast, visibleSkills }: Props) {
     const close = () => setOpenId(null);
     const onKey = (e: KeyboardEvent) => { if (e.key === "Escape") close(); };
     window.addEventListener("pointerdown", close);
-    window.addEventListener("scroll", close, true);
     window.addEventListener("keydown", onKey);
     return () => {
       window.removeEventListener("pointerdown", close);
-      window.removeEventListener("scroll", close, true);
       window.removeEventListener("keydown", onKey);
     };
   }, [openId]);
@@ -148,15 +150,14 @@ export function SkillBar({ state, onCast, visibleSkills }: Props) {
   useEffect(() => {
     const cancel = () => {
       gesture.onPointerCancel();
-      if (pressTimer.current) window.clearTimeout(pressTimer.current);
+      if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
+      pressTimer.current = null;
       setOpenId(null);
     };
-    document.addEventListener("visibilitychange", cancel);
-    window.addEventListener("orientationchange", cancel);
+    const stop = observeCombatInterruptions(cancel);
     return () => {
-      document.removeEventListener("visibilitychange", cancel);
-      window.removeEventListener("orientationchange", cancel);
-      if (pressTimer.current) window.clearTimeout(pressTimer.current);
+      stop();
+      if (pressTimer.current !== null) window.clearTimeout(pressTimer.current);
     };
   }, [gesture]);
 
@@ -232,17 +233,20 @@ export function SkillBar({ state, onCast, visibleSkills }: Props) {
                   aria-keyshortcuts={def.hotkey.toLowerCase()}
                   className={cls} data-skill={def.id} data-boss-window={waveReady || undefined}
                   onPointerDown={event => {
+                    if (!event.isPrimary || event.button !== 0) return;
                     gesture.onPointerDown(event);
                     if (event.pointerType === "touch") startPress(def.id, event.currentTarget);
                   }}
                   onPointerMove={event => {
-                    if (gesture.onPointerMove(event)) endPress();
+                    if (event.isPrimary && gesture.onPointerMove(event)) endPress();
                   }}
                   onPointerUp={event => {
+                    if (!event.isPrimary) return;
                     gesture.onPointerUp(event);
                     endPress();
                   }}
-                  onPointerCancel={() => {
+                  onPointerCancel={event => {
+                    if (!event.isPrimary) return;
                     gesture.onPointerCancel();
                     endPress();
                   }}

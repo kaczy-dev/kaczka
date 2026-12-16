@@ -343,7 +343,7 @@ function KaczygangPage() {
             </span>
             <span className="gold-chip text-xs sm:text-sm" aria-label={`Złoto: ${state.gold}`}>
               <span className="coin" aria-hidden><Coins size={16} /></span>
-              <span className="tabular-nums">{state.gold}</span>
+              <span className="tabular-nums" title={state.gold.toLocaleString("pl-PL")}>{combatNumber(state.gold)}</span>
             </span>
           </div>
         </div>
@@ -452,9 +452,10 @@ function KaczygangPage() {
             <button
               {...attackInput}
               aria-label={`Atakuj ${currentMob.name}`}
-              className={`mob-target touch-manipulation relative text-6xl sm:text-8xl mb-3 transition-transform active:scale-95 cursor-pointer ${isBoss ? "boss-aura" : ""} ${shake && !(isBoss && bossEffect(zone.id)) ? "animate-shake" : ""}`}
+              className={`mob-target touch-manipulation relative text-6xl sm:text-8xl mb-3 transition-transform active:scale-95 cursor-pointer ${isBoss ? "boss-aura" : ""} ${shake && isBoss && !bossEffect(zone.id) ? "animate-shake" : ""}`}
             >
-              <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit} />
+              <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit}
+                manualHit={burst?.targetKills === state.totals.kills ? burst.time : undefined} />
             </button>
             <div className="mob-floor" aria-hidden />
           </div>

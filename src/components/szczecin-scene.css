@@ -1,4 +1,6 @@
 .szczecin-scene {
+  --panorama-x: 46%;
+  --panorama-y: 52%;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -17,7 +19,7 @@
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 46% 52%;
+  object-position: var(--panorama-x) var(--panorama-y);
 }
 
 .szczecin-scene::after {
@@ -224,27 +226,6 @@
   background: radial-gradient(ellipse at 50% 56%, #07131d4d, transparent 56%), #102c621a;
 }
 
-.station-headlights {
-  position: absolute;
-  inset: 49% auto auto 4%;
-  width: 22%;
-  height: 14%;
-  background: radial-gradient(ellipse at 34% 50%, #fff1b1b8, transparent 22%),
-    radial-gradient(ellipse at 62% 50%, #ffe1a3b8, transparent 22%),
-    radial-gradient(ellipse at 50% 65%, #f8c46d80, transparent 67%);
-  animation: station-tram-pass 12s ease-in-out infinite;
-}
-
-@keyframes station-tram-pass {
-  0%, 62% { opacity: 0; transform: translate(-45%, -20%) scale(.65); }
-  72% { opacity: .9; }
-  100% { opacity: 0; transform: translate(170%, 72%) scale(1.7); }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .station-headlights { animation: none; opacity: .38; }
-}
-
 .boss-portrait { display: block; width: 1.15em; height: 1.15em; object-fit: contain; }
 .battle-readings { background: #10191ce8; color: #fff8e9; }
 .combat-damage {
@@ -433,7 +414,7 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   }
   [data-city-arena] :is(.impact-ring,.attack-slash,.slash-fx) { display: none; }
   [data-city-arena] .battle-target-stage { margin-inline: .75rem; }
-  [data-city-arena] .szczecin-scene img { object-position: center var(--mobile-scene-y, 50%); }
+  [data-city-arena] .szczecin-scene { --panorama-x: var(--mobile-scene-x, 50%); --panorama-y: var(--mobile-scene-y, 50%); }
   .szczecin-scene[data-landmark="waly-chrobrego"] { --mobile-scene-y: 66%; }
   .szczecin-scene[data-landmark="park-kasprowicza"] { --mobile-scene-y: 54%; }
   .szczecin-scene[data-landmark="lucznicza"] { --mobile-scene-y: 63%; }
@@ -442,6 +423,8 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   .szczecin-scene[data-landmark="zamek"] { --mobile-scene-y: 28%; }
   .szczecin-scene[data-landmark="szmaragdowe"] { --mobile-scene-y: 64%; }
   .szczecin-scene[data-landmark="quistorp"] { --mobile-scene-y: 38%; }
+  .szczecin-scene[data-landmark="manhattan"] { --mobile-scene-x: 34%; }
+  .szczecin-scene[data-landmark="pub-klatka-43"] { --mobile-scene-x: 78%; }
 
   [data-city-arena] .szczecin-scene::after {
     background: linear-gradient(0deg, #07152282, transparent 20%);

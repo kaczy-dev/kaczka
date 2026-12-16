@@ -6,6 +6,8 @@ import parkKeeper from "@/assets/boss-opiekun.webp";
 import archer from "@/assets/boss-lucznik.webp";
 import emeraldKnight from "@/assets/boss-czarnodzioby.webp";
 import duckKing from "@/assets/boss-krol-kaczor.webp";
+import marketKing from "@/assets/boss-krol-straganow.webp";
+import pubBouncer from "@/assets/boss-bramkarz.webp";
 import type { Zone } from "@/game/data";
 
 const portraits: Record<NonNullable<Zone["landmark"]>, string> = {
@@ -17,6 +19,8 @@ const portraits: Record<NonNullable<Zone["landmark"]>, string> = {
   zamek: griffin,
   szmaragdowe: emeraldKnight,
   quistorp: duckKing,
+  manhattan: marketKing,
+  "pub-klatka-43": pubBouncer,
 };
 
 export function MobPortrait({ zone, boss, emoji }: { zone: Zone; boss: boolean; emoji: string }) {

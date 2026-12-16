@@ -47,3 +47,12 @@ it("anuluje atak po przewinięciu lub przerwaniu dotyku i obsługuje klawiaturę
   expect(gesture.acceptClick(1)).toBe(false);
   expect(gesture.acceptClick(0)).toBe(true);
 });
+
+it("ignoruje ruch drugiego palca przy dotyku przycisku", () => {
+  const gesture = createCombatGesture();
+  const first = { ...point, pointerId: 7 };
+  gesture.onPointerDown(first);
+  expect(gesture.onPointerMove({ ...point, clientY: 280, pointerId: 8 })).toBe(false);
+  expect(gesture.onPointerUp(first)).toBe(true);
+  expect(gesture.acceptClick(1)).toBe(true);
+});
