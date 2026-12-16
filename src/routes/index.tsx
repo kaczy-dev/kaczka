@@ -341,7 +341,7 @@ function KaczygangPage() {
               <span className="level-chip-num tabular-nums">{state.level}</span>
             </span>
             <span className="gold-chip text-xs sm:text-sm" aria-label={`Złoto: ${state.gold}`}>
-              <span className="coin" aria-hidden><Coins size={16} /></span>
+              <span key={state.totals.kills} className="coin" aria-hidden><Coins size={16} /></span>
               <span className="tabular-nums" title={state.gold.toLocaleString("pl-PL")}>{combatNumber(state.gold)}</span>
             </span>
           </div>

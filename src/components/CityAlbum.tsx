@@ -1,7 +1,7 @@
 import { ArrowRight, BookOpen, Check, Compass, LockKeyhole } from "lucide-react";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import { Button } from "@/components/ui/button";
-import { cityDiscoveryTotal, cityPostcards, nextCityDiscovery, useCityDiscoveries } from "@/game/cityDiscoveries";
+import { cityDiscoveryTotal, cityPostcards, nextCityDiscovery, useHiddenDucks, useCityDiscoveries } from "@/game/cityDiscoveries";
 import { cityTrailProgress, cityTrails } from "@/game/cityTrails";
 import { ZONES, zoneTier } from "@/game/data";
 
@@ -10,6 +10,7 @@ export function CityAlbum({ currentZoneId, unlockedZone, onTravel }: {
   unlockedZone: number;
   onTravel: (zoneId: number) => void;
 }) {
+  const ducks = useHiddenDucks();
   const collected = useCityDiscoveries();
   const next = nextCityDiscovery(collected, currentZoneId, unlockedZone);
   const current = next?.id === currentZoneId;
@@ -24,6 +25,7 @@ export function CityAlbum({ currentZoneId, unlockedZone, onTravel }: {
         </div>
         <progress value={collected.length} max={cityDiscoveryTotal} aria-label="Zebrane karty"
           className="block h-2 w-full accent-primary" />
+        <p className="text-xs text-amber-200">Ukryte kaczki · {ducks.length}/{cityDiscoveryTotal}</p>
         {next && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2">
             <div className="min-w-0 text-sm">
@@ -68,7 +70,7 @@ export function CityAlbum({ currentZoneId, unlockedZone, onTravel }: {
                       </div>
                     )}
                     <div className="space-y-1 p-2 text-xs">
-                      <h4 className="break-words text-sm font-semibold">{zone.name}</h4>
+                      <h4 className="break-words text-sm font-semibold">{zone.name}{ducks.includes(landmark) && <span aria-label="Kaczka znaleziona"> 🐥</span>}</h4>
                       <p className="flex items-start gap-1.5 break-words text-muted-foreground">
                         <Icon size={14} className="mt-0.5 shrink-0" aria-hidden />
                         <span>{discovered ? cityPostcards[landmark].name : locked ? `Od poziomu ${zone.unlockLevel}` : "Do odkrycia"}</span>

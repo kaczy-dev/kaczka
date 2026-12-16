@@ -1,3 +1,4 @@
+import { GraphicsSettings } from "@/graphics/GraphicsSettings";
 import { useEffect, useRef, useState } from "react";
 import { useA11ySettings, A11Y_PRESETS, type Colorblind, type NarratorMode } from "@/hooks/useA11ySettings";
 import { Switch } from "@/components/ui/switch";
@@ -187,6 +188,7 @@ export function AccessibilityPanel() {
             </TooltipContent>
           </Tooltip>
 
+          <GraphicsSettings />
           {/* Reduce motion */}
           <Tooltip open={openId === "rm"} onOpenChange={(o) => setOpenId(o ? "rm" : openId === "rm" ? null : openId)}>
             <TooltipTrigger asChild>

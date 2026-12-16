@@ -64,3 +64,28 @@ export function nextCityDiscovery(collected: readonly Landmark[], currentZoneId:
   const current = pending.find(zone => zone.id === currentZoneId && zoneTier(zone) <= unlockedZone);
   return current ?? pending[0];
 }
+
+const duckPrefix = "kaczygang.city-discovery.duck.";
+const sessionDucks = new Set<Landmark>();
+
+function duckSnapshot() {
+  try {
+    return landmarks.filter(id => sessionDucks.has(id) || localStorage.getItem(duckPrefix + id) === "1").join(",");
+  } catch {
+    return landmarks.filter(id => sessionDucks.has(id)).join(",");
+  }
+}
+
+export function useHiddenDucks() {
+  const snapshot = useSyncExternalStore(subscribe, duckSnapshot, serverSnapshot);
+  return landmarks.filter(id => snapshot.split(",").includes(id));
+}
+
+export function findHiddenDuck(id: Landmark) {
+  try {
+    localStorage.setItem(duckPrefix + id, "1");
+  } catch {
+    sessionDucks.add(id);
+  }
+  window.dispatchEvent(new Event(changed));
+}

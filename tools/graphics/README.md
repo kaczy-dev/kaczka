@@ -1,0 +1,17 @@
+# Kontrola grafiki
+
+Uruchom w katalogu głównym projektu `npm run build` i `npm run preview -- --host 127.0.0.1 --port 4173`. W drugim terminalu uruchom poniższe polecenia. Instalacja testowa pozostanie w lokalnym katalogu narzędzi.
+
+```sh
+npm install --prefix tools/graphics --ignore-scripts --no-save --package-lock=false playwright-core@1.66.0
+node tools/graphics/node_modules/playwright-core/cli.js install chromium firefox webkit
+node tools/graphics/smoke.mjs chromium
+node tools/graphics/smoke.mjs firefox
+node tools/graphics/smoke.mjs webkit
+```
+
+Skrypt używa nowego profilu i lokalnego adresu. Wymaga WebGL. Sprawdza 30 portretów, zmianę stref, ukryte kaczki, Furię oraz ograniczenie ruchu. Przy braku WebGL wykonaj osobną próbę gry z nieruchomą panoramą.
+
+W ustawieniach dostępności wybierz jakość grafiki. Tryb eksperymentalny wymaga Ultra i parametru `?gpu=webgpu`. Domyślnie działa WebGL. Tryb oszczędny wyłącza warstwę GPU. Sprawdź również ponowne otwarcie karty, obrót ekranu i wyłączenie efektów podczas walki.
+
+Plik `mcp.example.json` zawiera opcjonalne konfiguracje testowe. Używają osobnych profili. Przy braku Chrome podaj lokalną ścieżkę przeglądarki przez `--executable-path` w Playwright i `--executablePath` w DevTools. Zmierz w DevTools start Areny oraz ciągły atak. Przy porównywaniu klatek zachowaj tę samą godzinę Szczecina i ten sam rozmiar planszy.

@@ -1,3 +1,6 @@
+import { Details } from "@/graphics/Details";
+import { useGraphics } from "@/graphics/Graphics";
+import { lightAt } from "@/graphics/scenes";
 import { memo, useEffect, useRef, useState } from "react";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import waterfrontThumb from "@/assets/waly-chrobrego-320.webp";
@@ -84,9 +87,7 @@ const szczecinHour = new Intl.DateTimeFormat("en-GB", {
 
 function readSceneLight() {
   const hour = Number(szczecinHour.format(Date.now()));
-  if (hour < 6 || hour >= 21) return "night";
-  if (hour < 8 || hour >= 18) return "twilight";
-  return "day";
+  return lightAt(hour);
 }
 
 function Panorama({ landmark, pending, onReady }: {
@@ -126,7 +127,7 @@ function Panorama({ landmark, pending, onReady }: {
   return (
     <picture style={pending ? { position: "absolute", inset: 0 } : undefined}>
       {!fallback && <source media="(max-width: 420px)" srcSet={compactSources} sizes="100vw" />}
-      <img ref={image} style={{ opacity: pending ? 0 : 1 }}
+      <img ref={image} fetchPriority="high" style={{ opacity: pending ? 0 : 1 }}
         src={scene.small}
         srcSet={fallback ? undefined : `${compactSources}, ${scene.large} 1280w`}
         onError={() => setFallback(true)}
@@ -138,6 +139,7 @@ function Panorama({ landmark, pending, onReady }: {
 }
 
 export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss }: SceneProps) {
+  const sceneRef = useGraphics();
   const [shown, setShown] = useState(zone.landmark);
   const [light, setLight] = useState(readSceneLight);
   useEffect(() => {
@@ -152,7 +154,7 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss }:
   if (!zone.landmark) return null;
   const layers = shown && shown !== zone.landmark ? [shown, zone.landmark] : [zone.landmark];
   return (
-    <div className="szczecin-scene" data-landmark={zone.landmark} data-light={light} aria-hidden="true">
+    <div ref={sceneRef} className="szczecin-scene" data-landmark={zone.landmark} data-light={light} aria-hidden="true">
       {layers.map(landmark => (
         <Panorama key={landmark} landmark={landmark} pending={landmark !== shown} onReady={setShown} />
       ))}
@@ -162,6 +164,7 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss }:
           {shown === "dworzec-niebuszewo" ? <span className="scene-tram" /> : <span className="scene-ship" />}
         </div>
       )}
+      {shown === zone.landmark && <Details id={shown} />}
       {sceneWeather[zone.landmark] && (
         <span className="city-weather" data-weather={sceneWeather[zone.landmark]} />
       )}

@@ -6,6 +6,7 @@ export interface Mob {
   name: string;
   emoji: string;
   art?: MobArt;
+  variant?: "mud" | "knight" | "dark" | "royal" | "mage" | "ticket" | "docker" | "squire" | "jester" | "market" | "crate" | "suit" | "regular";
   hpMul: number;
   goldMul: number;
   xpMul: number;
@@ -45,7 +46,7 @@ export const ZONES: Zone[] = [
     baseHp: 80, baseGold: 9, baseXp: 14,
     mobs: [
       { name: "Bojowa Kaczka", emoji: "🦆", art: "guard", hpMul: 1, goldMul: 1, xpMul: 1 },
-      { name: "Błotny Kaczor", emoji: "🦆", art: "mallard", hpMul: 1.4, goldMul: 1.2, xpMul: 1.2 },
+      { name: "Błotny Kaczor", variant: "mud", emoji: "🦆", art: "mallard", hpMul: 1.4, goldMul: 1.2, xpMul: 1.2 },
     ],
     boss: { name: "Opiekun Rusałki", emoji: "🦆", hpMul: 10, goldMul: 7, xpMul: 6 },
   },
@@ -66,8 +67,8 @@ export const ZONES: Zone[] = [
     souvenirs: { armor: ["Pancerz Czarnodziobego"], amulet: ["Szmaragd z Puszczy Bukowej"] },
     baseHp: 900, baseGold: 55, baseXp: 70,
     mobs: [
-      { name: "Kaczy Rycerz", emoji: "🛡️", art: "guard", hpMul: 1, goldMul: 1, xpMul: 1 },
-      { name: "Mroczna Kaczka", emoji: "🦇", art: "cloak", hpMul: 1.5, goldMul: 1.4, xpMul: 1.3 },
+      { name: "Kaczy Rycerz", variant: "knight", emoji: "🛡️", art: "guard", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Mroczna Kaczka", variant: "dark", emoji: "🦇", art: "cloak", hpMul: 1.5, goldMul: 1.4, xpMul: 1.3 },
     ],
     boss: { name: "Rycerz Czarnodzioby", emoji: "⚔️", hpMul: 14, goldMul: 11, xpMul: 10 },
   },
@@ -77,8 +78,8 @@ export const ZONES: Zone[] = [
     souvenirs: { helmet: ["Korona z Wzgórza Arkony"], weapon: ["Berło Króla Kaczora"] },
     baseHp: 3200, baseGold: 140, baseXp: 160,
     mobs: [
-      { name: "Strażnik Króla", emoji: "👑", art: "guard", hpMul: 1, goldMul: 1, xpMul: 1 },
-      { name: "Kaczy Mag", emoji: "🔮", art: "cloak", hpMul: 1.6, goldMul: 1.5, xpMul: 1.4 },
+      { name: "Strażnik Króla", variant: "royal", emoji: "👑", art: "guard", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Kaczy Mag", variant: "mage", emoji: "🔮", art: "cloak", hpMul: 1.6, goldMul: 1.5, xpMul: 1.4 },
     ],
     boss: { name: "KRÓL KACZOR", emoji: "👑", hpMul: 18, goldMul: 16, xpMul: 14 },
   },
@@ -88,7 +89,7 @@ export const ZONES: Zone[] = [
     baseHp: 20, baseGold: 3, baseXp: 6,
     mobs: [
       { name: "Gołąb z pętli", emoji: "🐦", art: "pigeon", hpMul: 0.9, goldMul: 1, xpMul: 1 },
-      { name: "Kaczor bez biletu", emoji: "🎫", art: "mallard", hpMul: 1.3, goldMul: 1.1, xpMul: 1.1 },
+      { name: "Kaczor bez biletu", variant: "ticket", emoji: "🎫", art: "mallard", hpMul: 1.3, goldMul: 1.1, xpMul: 1.1 },
     ],
     boss: { name: "Zawiadowca Piórko", emoji: "🪿", hpMul: 8, goldMul: 6, xpMul: 5 },
     souvenirs: {
@@ -102,7 +103,7 @@ export const ZONES: Zone[] = [
     baseHp: 80, baseGold: 9, baseXp: 14,
     mobs: [
       { name: "Mewa z nabrzeża", emoji: "🪶", art: "gull", hpMul: 0.9, goldMul: 1, xpMul: 1 },
-      { name: "Kaczor doker", emoji: "⚓", art: "mallard", hpMul: 1.5, goldMul: 1.2, xpMul: 1.2 },
+      { name: "Kaczor doker", variant: "docker", emoji: "⚓", art: "mallard", hpMul: 1.5, goldMul: 1.2, xpMul: 1.2 },
     ],
     boss: { name: "Mechaniczny Dźwigozaur", emoji: "🦕", hpMul: 11, goldMul: 7, xpMul: 6 },
     souvenirs: { weapon: ["Hak Dźwigozaura"], amulet: ["Zawieszka z puszki paprykarza"] },
@@ -112,8 +113,8 @@ export const ZONES: Zone[] = [
     place: "Duży Dziedziniec · Wieża Zegarowa", waveWeakness: "finisher",
     baseHp: 280, baseGold: 22, baseXp: 32,
     mobs: [
-      { name: "Kaczy giermek", emoji: "🛡️", art: "guard", hpMul: 1, goldMul: 1, xpMul: 1 },
-      { name: "Błazen spod zegara", emoji: "🃏", art: "cloak", hpMul: 1.4, goldMul: 1.3, xpMul: 1.2 },
+      { name: "Kaczy giermek", variant: "squire", emoji: "🛡️", art: "guard", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Błazen spod zegara", variant: "jester", emoji: "🃏", art: "cloak", hpMul: 1.4, goldMul: 1.3, xpMul: 1.2 },
     ],
     boss: { name: "Gryf z Wieży Zegarowej", emoji: "🦅", hpMul: 13, goldMul: 9, xpMul: 8 },
     souvenirs: { helmet: ["Hełm z gryfem"], amulet: ["Medalion Wieży Zegarowej"] },
@@ -123,8 +124,8 @@ export const ZONES: Zone[] = [
     place: "Targowisko przy Staszica", waveWeakness: "opening",
     baseHp: 80, baseGold: 9, baseXp: 14,
     mobs: [
-      { name: "Gołąb spod markizy", emoji: "🐦", art: "pigeon", hpMul: 1, goldMul: 1, xpMul: 1 },
-      { name: "Kaczor od skrzynek", emoji: "🥬", art: "mallard", hpMul: 1.4, goldMul: 1.25, xpMul: 1.2 },
+      { name: "Gołąb spod markizy", variant: "market", emoji: "🐦", art: "pigeon", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Kaczor od skrzynek", variant: "crate", emoji: "🥬", art: "mallard", hpMul: 1.4, goldMul: 1.25, xpMul: 1.2 },
     ],
     boss: { name: "Król Straganów", emoji: "🦆", hpMul: 11, goldMul: 7, xpMul: 6 },
     souvenirs: { weapon: ["Mosiężna waga"], amulet: ["Żeton sprzedawcy"] },
@@ -134,8 +135,8 @@ export const ZONES: Zone[] = [
     place: "Łucznicza 43 · Wnętrze pubu", waveWeakness: "finisher", furyWhileExposed: 20,
     baseHp: 280, baseGold: 22, baseXp: 32,
     mobs: [
-      { name: "Kaczor z rezerwacji", emoji: "🐤", art: "chick", hpMul: 1, goldMul: 1, xpMul: 1 },
-      { name: "Stały bywalec", emoji: "🦆", art: "mallard", hpMul: 1.4, goldMul: 1.3, xpMul: 1.2 },
+      { name: "Kaczor z rezerwacji", variant: "suit", emoji: "🐤", art: "chick", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Stały bywalec", variant: "regular", emoji: "🦆", art: "mallard", hpMul: 1.4, goldMul: 1.3, xpMul: 1.2 },
     ],
     boss: { name: "Bramkarz z Klatki", emoji: "🦆", hpMul: 13, goldMul: 9, xpMul: 8 },
     souvenirs: { armor: ["Kurtka bramkarza"], amulet: ["Brelok Klatki 43"] },

@@ -1,3 +1,6 @@
+import { playTramBell } from "@/game/audio";
+import duck from "@/assets/mob-chick.webp";
+import {emitVisual} from "@/graphics/Graphics";
 import { Bookmark, Check, Compass, MapPin } from "lucide-react";
 import { useState } from "react";
 import {
@@ -6,7 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import type { Zone } from "@/game/data";
-import { cityDiscoveryTotal, cityPostcards, collectCityDiscovery, useCityDiscoveries } from "@/game/cityDiscoveries";
+import { cityDiscoveryTotal, cityPostcards, collectCityDiscovery, useHiddenDucks, findHiddenDuck, useCityDiscoveries } from "@/game/cityDiscoveries";
 import { cityTrailFor, cityTrailProgress } from "@/game/cityTrails";
 
 type Landmark = NonNullable<Zone["landmark"]>;
@@ -25,6 +28,8 @@ const discoveries = {
 } satisfies Record<Landmark, readonly [string, string, string]>;
 
 export function CityDiscovery({ landmark }: { landmark: Landmark }) {
+  const ducks = useHiddenDucks();
+  const found = ducks.includes(landmark);
   const collectedLandmarks = useCityDiscoveries();
   const collected = collectedLandmarks.includes(landmark);
   const [action, title, story] = discoveries[landmark];
@@ -44,15 +49,25 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
       <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-xl">
         <DialogTitle className="pr-7">{title}</DialogTitle>
         <DialogDescription>Wybierz znacznik na ilustracji, aby odkryć kartę miejsca.</DialogDescription>
-        <div className="city-discovery-photo">
+        <div className="city-discovery-photo" data-place={landmark}>
           <img src={scene.small} srcSet={`${scene.thumb} 320w, ${scene.small} 640w, ${scene.medium} 960w`}
             sizes="(max-width: 448px) calc(100vw - 72px), 400px" alt={scene.description}
             width={960} height={640} decoding="async" className="block aspect-[3/2] w-full object-cover" />
+          {collected && (
+            <button type="button" className="secret-duck" disabled={found}
+              style={{ left: postcard.x > 50 ? "18%" : "77%", top: postcard.y > 60 ? "31%" : "72%" }}
+              aria-label={found ? "Kaczka znaleziona" : "Znajdź ukrytą kaczkę"}
+              onClick={() => { findHiddenDuck(landmark); emitVisual("discover"); }}>
+              <img src={duck} alt="" width={24} height={24} />
+            </button>
+          )}
           <div className="city-discovery-point" style={{ left: `${postcard.x}%`, top: `${postcard.y}%` }}>
             {activation > 0 && <span key={activation} className="city-discovery-effect" data-effect={postcard.effect} aria-hidden />}
             <button type="button" className="city-discovery-button" title={action}
               aria-label={collected ? `${action} · odkryte` : `${action} · odkryj`}
               onClick={() => {
+                if (landmark === "dworzec-niebuszewo") playTramBell();
+                emitVisual("discover");
                 if (!collected) collectCityDiscovery(landmark);
                 setActivation(value => value + 1);
               }}>
@@ -62,6 +77,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
         </div>
         <div role="status">
           {collected && <div className="space-y-2 text-sm leading-relaxed">
+            <p className="text-amber-200">{found ? "Kaczka w albumie · "+ducks.length+"/"+cityDiscoveryTotal : "Na zdjęciu ukryła się kaczka. Znajdź ją!"}</p>
             <p>{story}</p>
             <div className="rounded-lg border border-[#578e88] bg-[#143331] p-3 text-white">
               <p className="flex items-center gap-2 font-semibold"><Bookmark size={16} aria-hidden />{postcard.name}</p>

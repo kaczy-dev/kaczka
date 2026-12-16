@@ -130,3 +130,11 @@ export function stopMusic() {
   if (musicTimer !== null) window.clearInterval(musicTimer);
   musicTimer = null;
 }
+
+export function playTramBell() {
+  if (!loadVolumes().sfx) return;
+  for (const delay of [0, .23]) {
+    tone("sfx", 987, .48, "sine", delay, .36);
+    tone("sfx", 1482, .28, "sine", delay, .14);
+  }
+}
