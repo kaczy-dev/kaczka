@@ -156,7 +156,7 @@ export async function createRenderer(
     w = Math.max(host.clientWidth, 1);
     h = Math.max(host.clientHeight, 1);
     gpu.resize(w, h, Math.min(devicePixelRatio, [1, 1, 1.5, 2][tier]));
-    waterRipples.resize(host, host.dataset.landmark as Landmark, w, h);
+    waterRipples.resize(host, host.dataset.panorama as Landmark, w, h);
   }
   const observer = new ResizeObserver(resize);
   observer.observe(host);
@@ -220,7 +220,7 @@ export async function createRenderer(
     clock += Math.min(50, dt) / 1000;
     if (canvas.dataset.tier !== String(tier)) canvas.dataset.tier = String(tier);
     if (lightFilter) lightFilter.resources.lightUniforms.uniforms.uTime = clock;
-    const id = host.dataset.landmark as Landmark,
+    const id = host.dataset.panorama as Landmark,
       scene = scenes[id];
     if (id !== currentLandmark) {
       currentLandmark = id;

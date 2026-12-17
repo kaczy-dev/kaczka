@@ -37,7 +37,6 @@ export const scenes: Record<Landmark, SceneDefinition> = {
     foreground: "leaves",
     light: 0xffac55,
     source: [0.18, 0.43],
-    water: 0.87,
   },
   szmaragdowe: {
     weather: "mist",

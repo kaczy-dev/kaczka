@@ -2,9 +2,9 @@ import { Container, Graphics, Sprite, type Texture } from "pixi.js";
 import type { Landmark } from "./scenes";
 
 type Point = readonly [number, number];
-type Surface = { shore: readonly Point[]; tint: number; speed: number };
+type Surface = { shore: readonly Point[]; tint: number; speed: number; pavement?: true };
 
-// Shorelines traced on the original panoramas.
+// Water and pavement traced on the original panoramas.
 const surfaces: Partial<Record<Landmark, Surface>> = {
   "waly-chrobrego": {
     shore: [
@@ -55,6 +55,18 @@ const surfaces: Partial<Record<Landmark, Surface>> = {
     ],
     tint: 0xffa0e3,
     speed: 0.45,
+  },
+  lucznicza: {
+    shore: [
+      [0.05, 0.99],
+      [0.42, 0.8],
+      [0.66, 0.73],
+      [0.81, 0.69],
+      [0.7, 1],
+    ],
+    tint: 0xffdfae,
+    speed: 0.86,
+    pavement: true,
   },
 };
 
@@ -141,7 +153,7 @@ export function createWaterRipples(stage: Container, ringTexture: Texture, light
     if (!surface) return false;
     if (!rows.length) return true;
     layer.x = drift;
-    const { tint, speed } = surface;
+    const { tint, speed, pavement } = surface;
     const rowAt = (depth: number) => rows[Math.floor(depth * (rows.length - 1))];
     highlights.forEach((sprite, index) => {
       sprite.visible = index < 6 + tier * 4;
@@ -151,8 +163,8 @@ export function createWaterRipples(stage: Container, ringTexture: Texture, light
       const phase = time * (speed + depth) + index * 2.4;
       const x = row.left + (row.right - row.left) * ((index * 0.41 + 0.13) % 1);
       sprite.position.set(x + Math.sin(phase * 2) * (3 + 5 * depth), row.y + Math.cos(phase) * 2);
-      sprite.width = (10 + 22 * depth) * (0.8 + 0.2 * Math.cos(phase));
-      sprite.height = 1.5 + depth * 2.2;
+      sprite.width = (pavement ? 4 + 8 * depth : 10 + 22 * depth) * (0.8 + 0.2 * Math.cos(phase));
+      sprite.height = pavement ? 2 + depth * 4 : 1.5 + depth * 2.2;
       sprite.alpha = (0.13 + 0.15 * Math.max(0, Math.sin(phase * 3))) * (night ? 1.15 : 1);
       sprite.tint = index % 4 === 0 ? 0xf0faff : tint;
     });
@@ -170,7 +182,8 @@ export function createWaterRipples(stage: Container, ringTexture: Texture, light
         impact && disturbance
           ? Math.max(row.left, Math.min(row.right, disturbance.x - drift))
           : row.left + (row.right - row.left) * ((index * 0.37 + 0.15) % 1);
-      sprite.width = 3 + age * (impact ? 105 : 21 + depth * 32);
+      const diameter = impact ? 105 : pavement ? 12 + depth * 18 : 21 + depth * 32;
+      sprite.width = 3 + age * diameter;
       sprite.height = sprite.width * (0.12 + depth * 0.14);
       sprite.alpha = Math.sin(Math.PI * age) * (impact ? 0.57 : 0.22);
       sprite.tint = impact ? 0xffe6a3 : tint;

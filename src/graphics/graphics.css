@@ -24,7 +24,7 @@
 .szczecin-scene:has(.city-gpu) :is(picture, .city-scene-motion) {
   transform: translateX(var(--drift, 0px)) scale(1.02);
 }
-.szczecin-scene:has(.city-gpu) :is(.city-weather[data-weather="rain"], .odra-reflections, .emerald-reflections) {
+.szczecin-scene:has(.city-gpu) :is(.city-weather[data-weather="rain"], .odra-reflections, .emerald-reflections, .street-ripples) {
   display: none;
 }
 .szczecin-scene[data-quality="low"] :is(span, .city-scene-motion) {
