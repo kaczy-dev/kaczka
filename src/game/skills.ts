@@ -1,4 +1,5 @@
 import { MOBS_PER_BOSS, ZONES } from "./data";
+import { enemyPhase } from "./enemyTraits";
 
 const waveWindows = {
   opening: { min: 75, max: 100, condition: "od 75% HP wzwyż" },
@@ -25,7 +26,8 @@ export function goldenWaveWindow(state: { zoneId: number; mobIndex: number; mobH
 }
 
 export function goldenWaveMultiplier(state: Parameters<typeof goldenWaveWindow>[0]) {
-  return goldenWaveWindow(state)?.timing === "active" ? 16 : 8;
+  const bossBonus = goldenWaveWindow(state)?.timing === "active" ? 2 : 1;
+  return 8 * Math.max(bossBonus, enemyPhase(state)?.waveBonus ?? 1);
 }
 
 // Aktywne skille z cooldownem. Wartości balansowalne w jednym miejscu.

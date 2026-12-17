@@ -94,7 +94,39 @@ const traits: Partial<Record<NonNullable<Mob["variant"]>, EnemyTrait>> = {
 
 type Landmark = NonNullable<(typeof ZONES)[number]["landmark"]>;
 
-const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase>> = {
+const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase | undefined>> = {
+  quistorp: (health) => {
+    if (health > 0.7)
+      return { title: "Królewska herbata", hint: "Między 55% a 70% HP para wzmocni Falę." };
+    if (health < 0.55) return undefined;
+    return {
+      title: "Król przechylił czajnik!",
+      hint: "Złota Fala zadaje o 50% więcej.",
+      tone: "exposed",
+      waveBonus: 1.5,
+    };
+  },
+  szmaragdowe: (health) => {
+    if (health > 0.5)
+      return { title: "Połysk zbroi", hint: "Przy połowie HP polerowana zbroja straci połysk." };
+    return {
+      title: "Zbroja do polerki",
+      hint: "Ataki pod Furią zadają o 20% więcej.",
+      tone: "exposed",
+      multiplier: ({ fury }) => (fury ? 1.2 : 1),
+    };
+  },
+  zamek: (health) => {
+    if (health > 0.65)
+      return { title: "Gryf pilnuje zegara", hint: "Między 45% a 65% HP sprawdzi godzinę." };
+    if (health < 0.45) return undefined;
+    return {
+      title: "Która to godzina?",
+      hint: "Gryf zerka na zegar. Krytyk zadaje o 30% więcej.",
+      tone: "exposed",
+      multiplier: ({ critical }) => (critical ? 1.3 : 1),
+    };
+  },
   "park-kasprowicza": (health) =>
     health > 0.35
       ? { title: "Mandat za karmienie kaczek", hint: "Przy 35% HP Opiekun zgubi bloczek." }

@@ -27,20 +27,26 @@ describe("trening bossów", () => {
     const session = createBossTraining(0);
     const lowHp = { ...session, state: { ...session.state, mobHp: 10 } };
     const buffed = bossTrainingReducer(lowHp, { type: "cast", skill: "furia", now: 1000 });
-    const finished = bossTrainingReducer(buffed, { type: "attack", now: 2500, roll: .99 });
+    const finished = bossTrainingReducer(buffed, { type: "attack", now: 2500, roll: 0.99 });
     expect(finished.finishedAt).toBe(2500);
     expect(finished.startedAt).toBe(1000);
     expect(finished.state.mobHp).toBe(0);
-    expect(finished.state).toMatchObject({ gold: 0, xp: 0, inventory: [], cityStamps: [], totals: session.state.totals });
-    expect(bossTrainingReducer(finished, { type: "attack", now: 3000, roll: .99 })).toBe(finished);
+    expect(finished.state).toMatchObject({
+      gold: 0,
+      xp: 0,
+      inventory: [],
+      cityStamps: [],
+      totals: session.state.totals,
+    });
+    expect(bossTrainingReducer(finished, { type: "attack", now: 3000, roll: 0.99 })).toBe(finished);
   });
 
   it("używa tej samej osłony Dźwigozaura w treningu i kampanii", () => {
     const session = createBossTraining(6);
     const state = { ...session.state, mobMaxHp: 1000, mobHp: 650 };
-    const normalRoll = .99;
+    const normalRoll = 0.99;
     const protectedHit = rollAttack(state, 1, 1000, normalRoll);
-    expect(protectedHit.dmg).toBe(Math.round(clickDamage(state) * .8));
+    expect(protectedHit.dmg).toBe(Math.round(clickDamage(state) * 0.8));
 
     const training = bossTrainingReducer(
       { ...session, state },
@@ -53,5 +59,24 @@ describe("trening bossów", () => {
     const critical = rollAttack(state, 1, 1000, 0);
     expect(critical.crit).toBe(true);
     expect(critical.dmg).toBe(Math.round(outside.dmg * 1.2));
+  });
+
+  it("liczy Falę wzmocnioną przez czajnik w treningu oraz w kampanii", () => {
+    const session = createBossTraining(4);
+    const cast = { type: "cast", skill: "fala", now: 1000 } as const;
+    for (const [hp, multiplier] of [
+      [701, 8],
+      [700, 12],
+      [550, 12],
+      [549, 8],
+      [350, 16],
+    ]) {
+      const state = { ...session.state, mobMaxHp: 1000, mobHp: hp };
+      const training = bossTrainingReducer({ ...session, state }, cast);
+      const campaign = gameReducer(state, { type: "castSkill", id: "fala" });
+      expect(hp - training.state.mobHp).toBe(clickDamage(state) * multiplier);
+      expect(training.state.mobHp).toBe(campaign.mobHp);
+      expect(training.boostedWaves).toBe(multiplier > 8 ? 1 : 0);
+    }
   });
 });

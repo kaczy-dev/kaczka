@@ -75,7 +75,7 @@ export function bossTrainingReducer(session: BossTraining, action: TrainingActio
 
   const multiplier = goldenWaveMultiplier(state);
   return hit(
-    { ...next, boostedWaves: session.boostedWaves + Number(multiplier === 16) },
+    { ...next, boostedWaves: session.boostedWaves + Number(multiplier > 8) },
     clickDamage(state) * multiplier,
     false,
     action.now,

@@ -896,8 +896,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         log: pushLog(state.log, `${def.icon} ${def.name}!`),
       };
       if (action.id === "fala") {
-        const waveBonus = enemyPhase(state)?.waveBonus ?? 1;
-        const dmg = Math.round(clickDamage(state) * goldenWaveMultiplier(state) * waveBonus);
+        const dmg = clickDamage(state) * goldenWaveMultiplier(state);
         const res = dealDamageEx(next, dmg, { goldMul: 1.5 });
         next = {
           ...res.state,

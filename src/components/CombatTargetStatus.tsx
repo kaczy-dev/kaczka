@@ -45,7 +45,7 @@ export function CombatTargetStatus({ state, name, boss, stats }: Props) {
           <strong>{trait.title}</strong> · {trait.hint}
         </p>
       )}
-      {wave && (
+      {wave && (!trait?.waveBonus || wave.timing === "active") && (
         <p className="combat-wave-label" role="status">
           {wave.timing === "active" && (
             <>Boss odsłonięty · Fala ×2{wave.furyBonus > 0 && ` · Furia +${wave.furyBonus}%`}</>
