@@ -8,6 +8,7 @@ import {
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { szczecinScenes } from "@/components/SzczecinScene";
+import { CraneLights } from "@/components/CraneLights";
 import type { Zone } from "@/game/data";
 import { cityDiscoveryTotal, cityPostcards, collectCityDiscovery, useHiddenDucks, findHiddenDuck, useCityDiscoveries } from "@/game/cityDiscoveries";
 import { cityTrailFor, cityTrailProgress } from "@/game/cityTrails";
@@ -31,7 +32,7 @@ const discoveries = {
 const panoramaReactions = {
   "dworzec-niebuszewo": "scene-tram",
   "waly-chrobrego": "scene-ship",
-  lasztownia: "discovery-cranes",
+  lasztownia: null,
   "park-kasprowicza": "discovery-rusalka",
   lucznicza: "discovery-intercom",
   szmaragdowe: "discovery-reeds",
@@ -39,7 +40,7 @@ const panoramaReactions = {
   zamek: "discovery-clock",
   manhattan: "discovery-token",
   "pub-klatka-43": "discovery-neon",
-} satisfies Record<Landmark, string>;
+} satisfies Record<Landmark, string | null>;
 
 export function CityDiscovery({ landmark }: { landmark: Landmark }) {
   const ducks = useHiddenDucks();
@@ -75,10 +76,12 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
               style={{ "--discovery-x": `${postcard.x}%`, "--discovery-y": `${postcard.y}%` } as CSSProperties}
               aria-hidden="true"
             >
-              <span className={panoramaReaction}>
-                {(landmark === "lasztownia" || landmark === "park-kasprowicza") && <span />}
-                {landmark === "park-kasprowicza" && <i className="rusalka-letter" />}
-              </span>
+              {landmark === "lasztownia" ? <CraneLights discovery /> : (
+                <span className={panoramaReaction ?? undefined}>
+                  {landmark === "park-kasprowicza" && <span />}
+                  {landmark === "park-kasprowicza" && <i className="rusalka-letter" />}
+                </span>
+              )}
             </div>
           )}
           {collected && (

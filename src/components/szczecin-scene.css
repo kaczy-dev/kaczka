@@ -234,14 +234,10 @@
   18%, 72% { opacity: .9; }
   to { transform: translate(54px, 96px) rotate(195deg); }
 }
-.crane-glow, .courtyard-rays, .quistorp-rays {
+.courtyard-rays, .quistorp-rays {
   position: absolute;
   inset: 0;
   animation: dock-illumination 6s ease-in-out infinite alternate;
-}
-.crane-glow {
-  background: radial-gradient(ellipse 12% 21% at 33% 48%, #39d6c44a, transparent),
-    radial-gradient(ellipse 10% 18% at 55% 51%, #efbd5c55, transparent);
 }
 .courtyard-rays {
   background: linear-gradient(123deg, transparent 26%, #ffdb9c30 29%, transparent 36%);

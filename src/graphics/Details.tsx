@@ -1,4 +1,5 @@
 import type { Landmark } from "./scenes";
+import { CraneLights } from "@/components/CraneLights";
 
 // Positions on the 320 × 213 reference panoramas. CSS shares the image's cover crop.
 type Detail = [x: number, y: number, width: number, height: number, color: string];
@@ -22,13 +23,6 @@ const lights: Partial<Record<Landmark, Detail[]>> = {
     [35, 136, 18, 23, "#ffb224"],
     [99, 108, 16, 19, "#ffaa2d"],
     [156, 152, 52, 81, "#ff922f"],
-  ],
-  lasztownia: [
-    [64, 118, 74, 46, "#ff29aa"],
-    [180, 132, 44, 31, "#ff358f"],
-    [229, 137, 28, 21, "#ef43cf"],
-    [191, 201, 12, 43, "#ff2b90"],
-    [218, 184, 9, 38, "#27eeff"],
   ],
   lucznicza: [
     [81, 83, 10, 19, "#ffba62"],
@@ -58,6 +52,7 @@ const lights: Partial<Record<Landmark, Detail[]>> = {
   ],
 };
 export function Details({ id }: { id: Landmark }) {
+  if (id === "lasztownia") return <div className="city-scene-motion"><CraneLights /></div>;
   const points = lights[id];
   if (!points) return null;
   return (
