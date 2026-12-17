@@ -94,6 +94,15 @@ describe("trening bossów", () => {
     }
   });
 
+  it("odsłania Dźwigozaura po wygaśnięciu gwarancji przy 20% HP", () => {
+    const state = { ...createBossTraining(6).state, mobMaxHp: 1000, mobHp: 200 };
+    const before = { ...state, mobHp: 201 };
+    const normal = rollAttack(before, 1, 1000, 0.99);
+    expect(enemyPhase(state)?.quip).toContain("do wczoraj");
+    expect(rollAttack(state, 1, 1000, 0.99).dmg).toBe(Math.round(normal.dmg * 1.25));
+    expect(rollAttack(state, 1, 1000, 0).dmg).toBe(rollAttack(before, 1, 1000, 0).dmg);
+  });
+
   it("uznaje kontrę Falą po zgubieniu biletu", () => {
     const session = createBossTraining(5);
     const state = { ...session.state, mobMaxHp: 1000, mobHp: 200 };

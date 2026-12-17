@@ -4,6 +4,7 @@ type AttackContext = { combo: number; critical: boolean; fury: boolean; health: 
 type EnemyPhase = {
   title: string;
   hint: string;
+  quip?: string;
   tone?: "guarded" | "exposed";
   multiplier?: (attack: AttackContext) => number;
   waveBonus?: number;
@@ -103,6 +104,7 @@ const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase | unde
     return {
       title: "Latarnia wszystko zdradziła!",
       hint: "Szansa na krytyk +20 pkt proc.",
+      quip: "Kto zapalił?! Miałem być tajemniczy.",
       tone: "exposed",
       criticalChanceBonus: 0.2,
     };
@@ -112,6 +114,7 @@ const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase | unde
     return {
       title: "Kołczan na supeł",
       hint: "Od 80% HP w górę Furia lub combo 5+ daje +20% obrażeń.",
+      quip: "Kto mi zawiązał strzały na kokardkę?",
       tone: "exposed",
       multiplier: ({ combo, fury }) => (fury || combo >= 5 ? 1.2 : 1),
     };
@@ -125,6 +128,7 @@ const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase | unde
       : {
           title: "Bilet odleciał!",
           hint: "Złota Fala zadaje o 50% więcej.",
+          quip: "Chwileczkę, sam sobie muszę wypisać mandat.",
           tone: "exposed",
           waveBonus: 1.5,
         },
@@ -135,6 +139,7 @@ const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase | unde
     return {
       title: "Piana po sam dziób",
       hint: "Zwykły atak −20%. Furia i krytyki przebijają pianę.",
+      quip: "Kto zamawiał pianę po sam dziób?",
       tone: "guarded",
       multiplier: ({ critical, fury }) => (critical || fury ? 1 : 0.8),
     };
@@ -146,6 +151,7 @@ const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase | unde
     return {
       title: "Król przechylił czajnik!",
       hint: "Złota Fala zadaje o 50% więcej.",
+      quip: "Herbata miała być z cytryną, nie z falą!",
       tone: "exposed",
       waveBonus: 1.5,
     };
@@ -156,6 +162,7 @@ const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase | unde
     return {
       title: "Zbroja do polerki",
       hint: "Ataki pod Furią zadają o 20% więcej.",
+      quip: "Tyle pasty. I cała robota na nic.",
       tone: "exposed",
       multiplier: ({ fury }) => (fury ? 1.2 : 1),
     };
@@ -167,6 +174,7 @@ const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase | unde
     return {
       title: "Która to godzina?",
       hint: "Gryf zerka na zegar. Krytyk zadaje o 30% więcej.",
+      quip: "O nie. Zaraz zamykają zamek.",
       tone: "exposed",
       multiplier: ({ critical }) => (critical ? 1.3 : 1),
     };
@@ -177,16 +185,26 @@ const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase | unde
       : {
           title: "Bloczek w Rusałce!",
           hint: "Ataki pod Furią zadają o 25% więcej.",
+          quip: "Kaczki, oddajcie bloczek. Zrobimy ugodę!",
           tone: "exposed",
           multiplier: ({ fury }) => (fury ? 1.25 : 1),
         },
   lasztownia: (health) => {
     if (health > 0.65)
       return { title: "Przegląd techniczny", hint: "Pancerz zamknie się przy 65% HP." };
+    if (health <= 0.2)
+      return {
+        title: "Gwarancja wygasła!",
+        hint: "Zwykłe ciosy zadają o 25% więcej.",
+        quip: "A gwarancja była do wczoraj…",
+        tone: "exposed",
+        multiplier: ({ critical }) => (critical ? 1 : 1.25),
+      };
     if (health < 0.4) return { title: "Brak części zamiennych", hint: "Pancerz odpadł." };
     return {
       title: "Tryb konserwacji",
       hint: "Zwykły atak −20%. Krytyk przebija pancerz i zadaje +20%.",
+      quip: "Proszę poczekać. Wgrywam łatkę na dziób.",
       tone: "guarded",
       multiplier: ({ critical }) => (critical ? 1.2 : 0.8),
     };
@@ -197,6 +215,7 @@ const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase | unde
       : {
           title: "Wyprzedaż przed zamknięciem!",
           hint: "Zwykłe ataki zadają o 30% więcej.",
+          quip: "Dwa ciosy w cenie jednego! Chwila…",
           tone: "exposed",
           multiplier: ({ critical }) => (critical ? 1 : 1.3),
         },

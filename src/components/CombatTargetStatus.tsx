@@ -44,6 +44,7 @@ export function CombatTargetStatus({ state, name, boss, stats }: Props) {
       {trait && (
         <p className="combat-enemy-trait" data-tone={trait.tone} aria-live="polite">
           <strong>{trait.title}</strong> · {trait.hint}
+          {trait.quip && <span className="sr-only"> „{trait.quip}”</span>}
         </p>
       )}
       {wave && (!trait?.waveBonus || wave.timing === "active") && (

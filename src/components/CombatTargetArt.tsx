@@ -26,6 +26,16 @@ export function bossEffect(zoneId: number) {
   return landmark && effects[landmark];
 }
 
+function BossQuip({ line }: { line: string }) {
+  const [visible, setVisible] = useState(true);
+  useEffect(() => {
+    const timer = window.setTimeout(() => setVisible(false), 2600);
+    return () => window.clearTimeout(timer);
+  }, []);
+
+  return visible ? <span className="boss-phase-quip">„{line}”</span> : null;
+}
+
 type Feedback = { id: number; zoneId: number } &
   ({ kind: "hit" | "defeat" } | { kind: "mob-defeat"; mob: Mob });
 
@@ -115,6 +125,7 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
       {phase?.tone && (
         <span key={phase.title} className="boss-phase-effect" data-tone={phase.tone} />
       )}
+      {phase?.quip && <BossQuip key={`${zoneId}-${phase.title}`} line={phase.quip} />}
       <span key={`pose-${popKey}`} className="inline-block animate-pop">
         <span ref={pose} key={hit ? current.id : "idle"} className="combat-target-pose" data-boss-hit={hit ? effect : undefined}>
           <MobPortrait zone={ZONES[zoneId]} boss={boss} mob={mob} defeated={finishedBoss} />
