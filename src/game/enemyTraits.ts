@@ -1,13 +1,70 @@
-import type { Mob } from "./data";
+import { MOBS_PER_BOSS, ZONES, type Mob } from "./data";
 
 type AttackContext = { combo: number; critical: boolean; fury: boolean; health: number };
-type EnemyTrait = {
+type EnemyPhase = {
   title: string;
   hint: string;
-  multiplier: (attack: AttackContext) => number;
+  tone?: "guarded" | "exposed";
+  multiplier?: (attack: AttackContext) => number;
+  waveBonus?: number;
 };
 
+type EnemyTrait = EnemyPhase | ((health: number) => EnemyPhase);
+
 const traits: Partial<Record<NonNullable<Mob["variant"]>, EnemyTrait>> = {
+  mud: (health) =>
+    health > 0.45
+      ? {
+          title: "Błotna maseczka",
+          hint: "Atak −15%. Od 45% HP błoto odpada.",
+          tone: "guarded",
+          multiplier: () => 0.85,
+        }
+      : {
+          title: "Kąpiel skończona!",
+          hint: "Atak +25%. Same czyste piórka.",
+          tone: "exposed",
+          multiplier: () => 1.25,
+        },
+  knight: (health) =>
+    health > 0.55
+      ? {
+          title: "Garnek zamiast hełmu",
+          hint: "Atak −20%. Furia omija osłonę.",
+          tone: "guarded",
+          multiplier: ({ fury }) => (fury ? 1 : 0.8),
+        }
+      : {
+          title: "Garnek spadł",
+          hint: "Furia zadaje o 25% więcej.",
+          tone: "exposed",
+          multiplier: ({ fury }) => (fury ? 1.25 : 1),
+        },
+  mage: (health) => {
+    if (health > 0.7)
+      return { title: "Kula z przeceny", hint: "Przy 40–70% HP kula wzmacnia Falę." };
+    if (health < 0.4) return { title: "Kula się potoczyła", hint: "Premia do Fali wygasła." };
+    return {
+      title: "Kula iskrzy!",
+      hint: "Złota Fala zadaje o 50% więcej.",
+      tone: "exposed",
+      waveBonus: 1.5,
+    };
+  },
+  market: (health) =>
+    health > 0.6
+      ? {
+          title: "Proszę się nie pchać",
+          hint: "Gołąb chowa się za markizą. Atak −15%.",
+          tone: "guarded",
+          multiplier: () => 0.85,
+        }
+      : {
+          title: "Markiza odleciała!",
+          hint: "Krytyk lub combo 5+ zadaje o 30% więcej.",
+          tone: "exposed",
+          multiplier: ({ critical, combo }) => (critical || combo >= 5 ? 1.3 : 1),
+        },
   ticket: {
     title: "Kontrola biletów",
     hint: "Atak +25% przy combo 5+ lub od 30% HP w dół.",
@@ -35,6 +92,12 @@ const traits: Partial<Record<NonNullable<Mob["variant"]>, EnemyTrait>> = {
   },
 };
 
-export function enemyTrait(mob: Mob) {
-  return mob.variant ? traits[mob.variant] : undefined;
+type Target = { zoneId: number; mobIndex: number; mobHp: number; mobMaxHp: number };
+
+export function enemyPhase({ zoneId, mobIndex, mobHp, mobMaxHp }: Target): EnemyPhase | undefined {
+  if (mobIndex === MOBS_PER_BOSS - 1 || mobHp <= 0) return;
+  const mobs = ZONES[zoneId].mobs;
+  const variant = mobs[mobIndex % mobs.length].variant;
+  const trait = variant ? traits[variant] : undefined;
+  return typeof trait === "function" ? trait(mobHp / mobMaxHp) : trait;
 }

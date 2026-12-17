@@ -3,6 +3,7 @@ import { createCombatGesture, observeCombatInterruptions } from "@/hooks/useComb
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { useEffect, useRef, useState } from "react";
 import { goldenWaveWindow, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
+import { enemyPhase } from "@/game/enemyTraits";
 import type { GameState } from "@/game/useGameState";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
@@ -81,6 +82,7 @@ function SkillTooltipBody({
 
 export function SkillBar({ state, onCast, visibleSkills }: Props) {
   const waveExposed = goldenWaveWindow(state)?.timing === "active";
+  const enemyWaveBonus = enemyPhase(state)?.waveBonus;
   const [now, setNow] = useState(() => Date.now());
   const bar = useRef<HTMLDivElement>(null);
   const previousTime = useRef(now);
@@ -192,6 +194,7 @@ export function SkillBar({ state, onCast, visibleSkills }: Props) {
 
           const Icon = locked ? LockKeyhole : { furia: Zap, fala: Waves, wir: Tornado }[def.id];
           const waveReady = def.id === "fala" && waveExposed && !locked && !cd;
+          const amplified = def.id === "fala" && enemyWaveBonus && !locked && !cd;
           const cls =
             "skill-btn " +
             (locked ? "skill-locked " : "") +
@@ -229,9 +232,11 @@ export function SkillBar({ state, onCast, visibleSkills }: Props) {
                     onCast(def.id);
                   }}
                   aria-disabled={locked || cd || active}
-                  aria-label={waveReady ? `${aria} Boss odsłonięty. Podwójne obrażenia Fali.` : aria}
+                  aria-label={waveReady ? `${aria} Boss odsłonięty. Podwójne obrażenia Fali.`
+                    : amplified ? `${aria} Kula maga zwiększa obrażenia Fali o 50%.` : aria}
                   aria-keyshortcuts={def.hotkey.toLowerCase()}
                   className={cls} data-skill={def.id} data-boss-window={waveReady || undefined}
+                  data-enemy-window={amplified || undefined}
                   onPointerDown={event => {
                     if (!event.isPrimary || event.button !== 0) return;
                     gesture.onPointerDown(event);
@@ -261,7 +266,7 @@ export function SkillBar({ state, onCast, visibleSkills }: Props) {
                         ? <><span className="skill-active-label">AKTYWNY </span>{activeLeft.toFixed(1)}s</>
                         : cd
                         ? <>{cdSec}s<span className="hidden sm:inline"> · {readyPct}%</span></>
-                        : waveReady ? "Gotowe ×2" : "Gotowe"}
+                        : waveReady ? "Gotowe ×2" : amplified ? "Gotowe ×1,5" : "Gotowe"}
                     </span>
                   </span>
                   <span className="skill-hotkey" aria-hidden>{def.hotkey}</span>

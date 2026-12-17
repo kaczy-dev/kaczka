@@ -1,5 +1,4 @@
-import { enemyTrait } from "@/game/enemyTraits";
-import { ZONES } from "@/game/data";
+import { enemyPhase } from "@/game/enemyTraits";
 import { BarTooltip } from "@/components/BarTooltip";
 import { EnemyHealth } from "@/components/EnemyHealth";
 import { MobAffixChip } from "@/components/MobAffixChip";
@@ -15,8 +14,7 @@ type Props = {
 };
 
 export function CombatTargetStatus({ state, name, boss, stats }: Props) {
-  const mobs = ZONES[state.zoneId].mobs;
-  const trait = boss ? undefined : enemyTrait(mobs[state.mobIndex % mobs.length]);
+  const trait = boss ? undefined : enemyPhase(state);
   const wave = boss && state.mobHp > 0 && state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
   return (
     <div className="combat-target-status" data-boss={boss || undefined} data-wave-timing={wave?.timing}>
@@ -43,7 +41,9 @@ export function CombatTargetStatus({ state, name, boss, stats }: Props) {
         />
       </BarTooltip>
       {trait && (
-        <p className="combat-enemy-trait"><strong>{trait.title}</strong> · {trait.hint}</p>
+        <p className="combat-enemy-trait" data-tone={trait.tone} aria-live="polite">
+          <strong>{trait.title}</strong> · {trait.hint}
+        </p>
       )}
       {wave && (
         <p className="combat-wave-label" role="status">

@@ -1,4 +1,4 @@
-import { enemyTrait } from "./enemyTraits";
+import { enemyPhase } from "./enemyTraits";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
@@ -261,9 +261,9 @@ export function rollAttack(state: GameState, combo: number, now: number, roll: n
 }
 
 function applyEnemyTrait(state: GameState, damage: number, combo: number, critical: boolean, now: number) {
-  const trait = enemyTrait(mobAt(state.zoneId, state.mobIndex).mob);
-  if (!trait || damage <= 0) return damage;
-  const multiplier = trait.multiplier({
+  const modifier = enemyPhase(state)?.multiplier;
+  if (!modifier || damage <= 0) return damage;
+  const multiplier = modifier({
     combo,
     critical,
     fury: state.skills.furia.activeUntil > now,
@@ -896,7 +896,8 @@ function baseReducer(state: GameState, action: Action): GameState {
         log: pushLog(state.log, `${def.icon} ${def.name}!`),
       };
       if (action.id === "fala") {
-        const dmg = clickDamage(state) * goldenWaveMultiplier(state);
+        const waveBonus = enemyPhase(state)?.waveBonus ?? 1;
+        const dmg = Math.round(clickDamage(state) * goldenWaveMultiplier(state) * waveBonus);
         const res = dealDamageEx(next, dmg, { goldMul: 1.5 });
         next = {
           ...res.state,
