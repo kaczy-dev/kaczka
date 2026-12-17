@@ -372,3 +372,10 @@
     scale: 1;
   }
 }
+.szczecin-scene[data-boss-scene] .city-stage-vignette {
+  box-shadow: inset 0 0 3rem 0.25rem #06101988;
+}
+
+.szczecin-scene[data-boss-scene] .city-weather {
+  mask-image: radial-gradient(ellipse at 50% 54%, transparent 13%, #000 68%);
+}

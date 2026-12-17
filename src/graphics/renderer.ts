@@ -128,7 +128,8 @@ export async function createRenderer(
   let event: CombatVisualEvent = "hit",
     since = -10,
     offset = 0,
-    aim = 0;
+    aim = 0,
+    bossFocus = 0;
   function resize() {
     w = Math.max(host.clientWidth, 1);
     h = Math.max(host.clientHeight, 1);
@@ -159,6 +160,15 @@ export async function createRenderer(
     event = next;
     since = clock;
   }
+
+  // Keep moving highlights away from the center of the boss composition.
+  function ambientOpacity(sprite: Sprite) {
+    const horizontal = Math.abs(sprite.x / w - 0.5) / 0.42;
+    const vertical = Math.abs(sprite.y / h - 0.54) / 0.38;
+    const distance = Math.min(1, horizontal * horizontal + vertical * vertical);
+    return 1 - bossFocus * (1 - distance) * 0.72;
+  }
+
   function draw(now: number) {
     const dt = prev ? now - prev : 17;
     const cadence = lastFrame ? now - lastFrame : 17;
@@ -192,8 +202,14 @@ export async function createRenderer(
     waterRipples.draw(clock, tier, wind);
     const t = clock,
       age = t - since;
-    offset += (aim - offset) * 0.06;
-    if (Math.abs(aim - offset) > 0.001) host.style.setProperty("--drift", offset * 5 + "px");
+    const focusTarget = host.hasAttribute("data-boss-scene") ? 1 : 0;
+    bossFocus += (focusTarget - bossFocus) * Math.min(1, dt / 160);
+    const desiredOffset = aim * (1 - 0.75 * bossFocus);
+    if (Math.abs(desiredOffset - offset) > 0.001) {
+      offset += (desiredOffset - offset) * 0.06;
+      host.style.setProperty("--drift", offset * 5 + "px");
+    }
+
     const [x, y] = scene.source;
     const night = host.dataset.light === "night";
     sun.position.set(w * x - offset * 10, h * y);
@@ -203,7 +219,7 @@ export async function createRenderer(
     sun.alpha =
       0.24 +
       0.055 * Math.sin(t * 1.6) +
-      (storm ? 0.14 * Math.pow(Math.max(0, Math.sin(t * 0.43)), 32) : 0) +
+      (storm ? 0.14 * Math.pow(Math.max(0, Math.sin(t * 0.43)), 32) * (1 - bossFocus * 0.75) : 0) +
       (event === "discover" ? 0.35 * Math.max(0, 1 - age) : 0);
     const water = scene.water;
     glints.forEach((s, i) => {
@@ -219,6 +235,7 @@ export async function createRenderer(
         h * (water ? water + (1 - water) * ((i * 0.43) % 1) : 0.16 + 0.67 * ((i * 0.71) % 1)) +
           3 * Math.cos(a),
       );
+      s.alpha *= ambientOpacity(s);
     });
     const rain = scene.weather === "rain",
       birds = scene.foreground === "birds";
@@ -270,6 +287,7 @@ export async function createRenderer(
           h * (falling ? progress : 1 - progress),
         );
       }
+      s.alpha *= ambientOpacity(s);
     });
     const progress = age / (event === "hit" ? 0.24 : event === "victory" ? 1.1 : 0.7);
     burst.forEach((s, i) => {

@@ -118,3 +118,72 @@ html:is(.reduce-motion, .high-contrast) .city-scene-motion { display: none; }
   .city-scene-motion { display: none; }
   .market-canopy-light, .pub-window-glow { animation: none; opacity: .46; }
 }
+
+.discovery-scene-motion {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.discovery-scene-motion .scene-tram,
+.discovery-scene-motion .scene-ship {
+  animation-duration: 3.8s;
+  animation-iteration-count: 1;
+}
+
+.discovery-scene-motion .scene-tram::after { opacity: .72; }
+
+.discovery-cranes {
+  position: absolute;
+  inset: 0;
+  mix-blend-mode: screen;
+}
+
+.discovery-cranes::before,
+.discovery-cranes::after,
+.discovery-cranes > span {
+  content: "";
+  position: absolute;
+  width: 25%;
+  height: 45%;
+  opacity: 0;
+  animation: discovery-crane-lights 2.4s ease-in-out;
+}
+
+.discovery-cranes::before {
+  inset: 22% auto auto 6%;
+  background: radial-gradient(ellipse, #f055d799, transparent 66%);
+}
+
+.discovery-cranes > span {
+  inset: 24% auto auto 31%;
+  background: radial-gradient(ellipse, #78eff599, transparent 66%);
+  animation-delay: 180ms;
+}
+
+.discovery-cranes::after {
+  inset: 29% auto auto 50%;
+  background: radial-gradient(ellipse, #ffd785aa, transparent 66%);
+  animation-delay: 360ms;
+}
+
+@keyframes discovery-crane-lights {
+  25%, 70% { opacity: .86; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .discovery-postcard {
+    animation: discovery-card-appear 220ms ease-out both;
+  }
+}
+
+@keyframes discovery-card-appear {
+  from { opacity: .55; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+html:is(.reduce-motion, .high-contrast) .discovery-scene-motion { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .discovery-scene-motion { display: none; }
+}

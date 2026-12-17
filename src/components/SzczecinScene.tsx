@@ -154,7 +154,8 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss }:
   if (!zone.landmark) return null;
   const layers = shown && shown !== zone.landmark ? [shown, zone.landmark] : [zone.landmark];
   return (
-    <div ref={sceneRef} className="szczecin-scene" data-landmark={zone.landmark} data-light={light} aria-hidden="true">
+    <div ref={sceneRef} className="szczecin-scene" data-landmark={zone.landmark} data-light={light}
+      data-boss-scene={isBoss || undefined} aria-hidden="true">
       {layers.map(landmark => (
         <Panorama key={landmark} landmark={landmark} pending={landmark !== shown} onReady={setShown} />
       ))}

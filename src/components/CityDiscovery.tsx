@@ -1,6 +1,6 @@
 import { playTramBell } from "@/game/audio";
 import duck from "@/assets/mob-chick.webp";
-import {emitVisual} from "@/graphics/Graphics";
+import { emitVisual } from "@/graphics/Graphics";
 import { Bookmark, Check, Compass, MapPin } from "lucide-react";
 import { useState } from "react";
 import {
@@ -27,6 +27,12 @@ const discoveries = {
   "pub-klatka-43": ["Neon nad barem", "Klatka 43 po zmroku", "Neon mruga dwa razy. Pod nim leży podkładka, na której ktoś naszkicował stoisko z Manhattanu."],
 } satisfies Record<Landmark, readonly [string, string, string]>;
 
+const panoramaReactions: Partial<Record<Landmark, string>> = {
+  "dworzec-niebuszewo": "scene-tram",
+  "waly-chrobrego": "scene-ship",
+  lasztownia: "discovery-cranes",
+};
+
 export function CityDiscovery({ landmark }: { landmark: Landmark }) {
   const ducks = useHiddenDucks();
   const found = ducks.includes(landmark);
@@ -35,6 +41,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
   const [action, title, story] = discoveries[landmark];
   const [activation, setActivation] = useState(0);
   const postcard = cityPostcards[landmark];
+  const panoramaReaction = panoramaReactions[landmark];
   const scene = szczecinScenes[landmark];
   const trail = cityTrailFor(landmark);
   const progress = trail ? cityTrailProgress(trail, collectedLandmarks) : null;
@@ -53,6 +60,13 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
           <img src={scene.small} srcSet={`${scene.thumb} 320w, ${scene.small} 640w, ${scene.medium} 960w`}
             sizes="(max-width: 448px) calc(100vw - 72px), 400px" alt={scene.description}
             width={960} height={640} decoding="async" className="block aspect-[3/2] w-full object-cover" />
+          {activation > 0 && panoramaReaction && (
+            <div key={activation} className="discovery-scene-motion" aria-hidden="true">
+              <span className={panoramaReaction}>
+                {landmark === "lasztownia" && <span />}
+              </span>
+            </div>
+          )}
           {collected && (
             <button type="button" className="secret-duck" disabled={found}
               style={{ left: postcard.x > 50 ? "18%" : "77%", top: postcard.y > 60 ? "31%" : "72%" }}
@@ -79,7 +93,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
           {collected && <div className="space-y-2 text-sm leading-relaxed">
             <p className="text-amber-200">{found ? "Kaczka w albumie · "+ducks.length+"/"+cityDiscoveryTotal : "Na zdjęciu ukryła się kaczka. Znajdź ją!"}</p>
             <p>{story}</p>
-            <div className="rounded-lg border border-[#578e88] bg-[#143331] p-3 text-white">
+            <div className="discovery-postcard rounded-lg border border-[#578e88] bg-[#143331] p-3 text-white">
               <p className="flex items-center gap-2 font-semibold"><Bookmark size={16} aria-hidden />{postcard.name}</p>
               <p>{collectedLandmarks.length === cityDiscoveryTotal
                 ? "Szczeciński szlak ukończony"
