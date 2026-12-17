@@ -1,4 +1,5 @@
 import { goldenWaveWindow } from "@/game/skills";
+import { enemyPhase } from "@/game/enemyTraits";
 import { emitVisual } from "@/graphics/Graphics";
 import { useEffect, useRef, useState } from "react";
 import { MobPortrait } from "@/components/MobPortrait";
@@ -100,11 +101,15 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
   const effect = current && bossEffect(zoneId);
   const hit = effect && current?.kind === "hit" && boss;
   const defeated = effect && current?.kind === "defeat" && !boss;
+  const phase = boss ? enemyPhase(state) : undefined;
 
   return (
     <span data-boss-id={boss ? zoneId : undefined} data-exposed={boss && goldenWaveWindow(state)?.timing === "active"}
       data-tired={mobHp <= state.mobMaxHp * .25} ref={portrait} className="combat-target-art relative inline-block" aria-hidden="true">
       <span className="target-pulse" />
+      {phase?.tone && (
+        <span key={phase.title} className="boss-phase-effect" data-tone={phase.tone} />
+      )}
       <span key={`pose-${popKey}`} className="inline-block animate-pop">
         <span ref={pose} key={hit ? current.id : "idle"} className="combat-target-pose" data-boss-hit={hit ? effect : undefined}>
           <MobPortrait zone={ZONES[zoneId]} boss={boss} mob={mob} />

@@ -92,12 +92,48 @@ const traits: Partial<Record<NonNullable<Mob["variant"]>, EnemyTrait>> = {
   },
 };
 
+type Landmark = NonNullable<(typeof ZONES)[number]["landmark"]>;
+
+const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase>> = {
+  "park-kasprowicza": (health) =>
+    health > 0.35
+      ? { title: "Mandat za karmienie kaczek", hint: "Przy 35% HP Opiekun zgubi bloczek." }
+      : {
+          title: "Bloczek w Rusałce!",
+          hint: "Ataki pod Furią zadają o 25% więcej.",
+          tone: "exposed",
+          multiplier: ({ fury }) => (fury ? 1.25 : 1),
+        },
+  lasztownia: (health) => {
+    if (health > 0.65)
+      return { title: "Przegląd techniczny", hint: "Pancerz zamknie się przy 65% HP." };
+    if (health < 0.4) return { title: "Brak części zamiennych", hint: "Pancerz odpadł." };
+    return {
+      title: "Tryb konserwacji",
+      hint: "Zwykły atak −20%. Krytyk przebija pancerz i zadaje +20%.",
+      tone: "guarded",
+      multiplier: ({ critical }) => (critical ? 1.2 : 0.8),
+    };
+  },
+  manhattan: (health) =>
+    health > 0.3
+      ? { title: "Dotykać tylko wzrokiem", hint: "Przy 30% HP zacznie się wyprzedaż." }
+      : {
+          title: "Wyprzedaż przed zamknięciem!",
+          hint: "Zwykłe ataki zadają o 30% więcej.",
+          tone: "exposed",
+          multiplier: ({ critical }) => (critical ? 1 : 1.3),
+        },
+};
+
 type Target = { zoneId: number; mobIndex: number; mobHp: number; mobMaxHp: number };
 
 export function enemyPhase({ zoneId, mobIndex, mobHp, mobMaxHp }: Target): EnemyPhase | undefined {
-  if (mobIndex === MOBS_PER_BOSS - 1 || mobHp <= 0) return;
-  const mobs = ZONES[zoneId].mobs;
+  if (mobHp <= 0 || mobMaxHp <= 0) return;
+  const { landmark, mobs } = ZONES[zoneId];
+  const health = mobHp / mobMaxHp;
+  if (mobIndex === MOBS_PER_BOSS - 1) return landmark ? bossTraits[landmark]?.(health) : undefined;
   const variant = mobs[mobIndex % mobs.length].variant;
   const trait = variant ? traits[variant] : undefined;
-  return typeof trait === "function" ? trait(mobHp / mobMaxHp) : trait;
+  return typeof trait === "function" ? trait(health) : trait;
 }

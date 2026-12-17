@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bossTrainingReducer, createBossTraining } from "../bossTraining";
 import { ZONES } from "../data";
-import { clickDamage } from "../useGameState";
+import { clickDamage, gameReducer, rollAttack } from "../useGameState";
 
 describe("trening bossów", () => {
   it("udostępnia każdą arenę i zaczyna nową próbę z pełnym HP", () => {
@@ -33,5 +33,25 @@ describe("trening bossów", () => {
     expect(finished.state.mobHp).toBe(0);
     expect(finished.state).toMatchObject({ gold: 0, xp: 0, inventory: [], cityStamps: [], totals: session.state.totals });
     expect(bossTrainingReducer(finished, { type: "attack", now: 3000, roll: .99 })).toBe(finished);
+  });
+
+  it("używa tej samej osłony Dźwigozaura w treningu i kampanii", () => {
+    const session = createBossTraining(6);
+    const state = { ...session.state, mobMaxHp: 1000, mobHp: 650 };
+    const normalRoll = .99;
+    const protectedHit = rollAttack(state, 1, 1000, normalRoll);
+    expect(protectedHit.dmg).toBe(Math.round(clickDamage(state) * .8));
+
+    const training = bossTrainingReducer(
+      { ...session, state },
+      { type: "attack", now: 1000, roll: normalRoll },
+    );
+    const campaign = gameReducer(state, { type: "click", ...protectedHit });
+    expect(training.state.mobHp).toBe(campaign.mobHp);
+
+    const outside = rollAttack({ ...state, mobHp: 399 }, 1, 1000, 0);
+    const critical = rollAttack(state, 1, 1000, 0);
+    expect(critical.crit).toBe(true);
+    expect(critical.dmg).toBe(Math.round(outside.dmg * 1.2));
   });
 });

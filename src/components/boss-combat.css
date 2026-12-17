@@ -225,3 +225,26 @@
 @keyframes pigeon-look { 20%, 31% { transform: rotate(5deg); } 62%, 72% { transform: rotate(-4deg); } }
 @keyframes gull-wing { 32%, 42% { transform: rotate(-5deg); } 70% { transform: rotate(2deg); } }
 @keyframes equipment-light { from { opacity: .2; } to { opacity: .78; } }
+.boss-phase-effect {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(ellipse, transparent 39%, #8bd1ff99 56%, transparent 70%);
+}
+
+.boss-phase-effect[data-tone="exposed"] {
+  background: radial-gradient(ellipse, transparent 39%, #8affa897 56%, transparent 70%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .boss-phase-effect {
+    animation: boss-phase-reveal 600ms ease-out both;
+  }
+}
+
+@keyframes boss-phase-reveal {
+  from { transform: scale(.75); opacity: .8; }
+  to { transform: scale(1.25); opacity: 0; }
+}
