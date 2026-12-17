@@ -118,6 +118,16 @@
     radial-gradient(ellipse at 84% 25%, #f6b26342, transparent 20%);
 }
 
+.market-paving-reflections {
+  position: absolute;
+  inset: 49% 13% 0 1%;
+  clip-path: polygon(3% 82%, 51% 4%, 69% 0, 100% 100%, 0 100%);
+  background:
+    conic-gradient(from 183deg at 49% -10%, transparent 14deg, #ffc78135 20deg, transparent 26deg),
+    conic-gradient(from 142deg at 65% -10%, transparent 16deg, #ffd79843 22deg, transparent 28deg);
+  mask-image: repeating-linear-gradient(178deg, #000 0 3px, #0004 4px 5px, #000 6px 11px);
+}
+
 .pub-window-glow {
   background: radial-gradient(ellipse at 81% 30%, #f8ae3564, transparent 45%),
     radial-gradient(ellipse at 12% 33%, #6699d329, transparent 25%);

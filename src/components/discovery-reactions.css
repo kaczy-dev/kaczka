@@ -177,13 +177,23 @@
 }
 
 .discovery-token {
-  width: clamp(10px, 5%, 22px);
+  width: clamp(16px, 7%, 25px);
   aspect-ratio: 1;
   border: 2px solid #ffd586;
   border-radius: 50%;
   background: radial-gradient(circle at 35% 27%, #fff0a3, #a96123 72%);
   box-shadow: 0 0 9px #ffcd7d88;
   animation: discovery-token-flip 1.15s ease-out both;
+}
+
+.discovery-token::after {
+  content: "43";
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  color: #48280f;
+  font: 700 9px / 1 system-ui, sans-serif;
 }
 
 @keyframes rusalka-swim {

@@ -4,6 +4,7 @@
 
 - **Artysta techniczny.** Obejrzyj panoramę i zmiany w grafice mapy. Oceń położenie efektów względem obiektów na zdjęciu, czytelność postaci w mobilnym kadrze oraz tempo animacji. Wskaż maksymalnie trzy konkretne poprawki.
 - **Tester grafiki.** Sprawdź widok mobilny i desktopowy, jakość oszczędną oraz ograniczony ruch. Zweryfikuj interakcję odkrywania miejsca i działanie efektów przy zmianie mapy. Podaj sprawdzone scenariusze i wskaż regresje.
+- **Tester wydajności grafiki.** Przejrzyj koszt nowych warstw, obciążenie renderera i rozmiar zasobów. Wskaż prostsze rozwiązanie, gdy daje porównywalny efekt na małym ekranie.
 
 Uruchamiaj role równolegle. Przekaż każdej nazwę mapy, plik panoramy i zakres zmian. Wyniki przeglądu wykorzystaj przed kompilacją i próbą w przeglądarce.
 

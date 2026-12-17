@@ -59,6 +59,7 @@ export function Details({ id }: { id: Landmark }) {
     <div className="city-scene-motion scene-details">
       {id === "manhattan" && (
         <>
+          <span className="market-paving-reflections" />
           <span className="market-vendor" />
           <span className="market-shoppers" />
         </>
