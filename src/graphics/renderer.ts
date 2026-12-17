@@ -70,6 +70,8 @@ export async function createRenderer(
   signal: AbortSignal,
 ): Promise<GraphicsRenderer | undefined> {
   const canvas = document.createElement("canvas");
+  const pauseSignal = document.createElement("span");
+  pauseSignal.className = "city-graphics-pause-signal";
   const options = { canvas, backgroundAlpha: 0, antialias: false, width: 1, height: 1 };
   async function webGL() {
     const gl = new WebGLRenderer();
@@ -140,6 +142,9 @@ export async function createRenderer(
   let centerX = 0.5,
     centerY = 0.5;
   let currentLandmark: Landmark | undefined;
+  let visible = false;
+  let running = false;
+  let destroyed = false;
   let event: CombatVisualEvent = "hit",
     since = -10,
     offset = 0,
@@ -153,6 +158,12 @@ export async function createRenderer(
   }
   const observer = new ResizeObserver(resize);
   observer.observe(host);
+  const visibility = new IntersectionObserver(([entry]) => {
+    visible = entry.isIntersecting && entry.intersectionRatio > 0;
+    syncRendering();
+  });
+  // Follow the same pause signal as CSS without watching every combat DOM update.
+  const modal = new ResizeObserver(syncRendering);
   const point = (e: PointerEvent) => {
     aim = (e.clientX - host.getBoundingClientRect().left) / w - 0.5;
   };
@@ -160,7 +171,7 @@ export async function createRenderer(
   parent.addEventListener("pointermove", point);
   parent.addEventListener("pointerdown", point);
   function emit(next: CombatVisualEvent) {
-    if (destroyed) return;
+    if (!running || destroyed) return;
     if (next === "hit" && event !== "hit" && clock - since < 0.55) return;
     const target = parent.querySelector(".combat-target-art")?.getBoundingClientRect();
     if (target) {
@@ -357,33 +368,47 @@ export async function createRenderer(
     }
     raf = requestAnimationFrame(draw);
   }
-  function pause() {
+  function syncRendering() {
+    const shouldRender = !destroyed && visible && !document.hidden && pauseSignal.offsetWidth === 0;
+    if (shouldRender === running) return;
+    running = shouldRender;
+    host.dataset.rendering = running ? "active" : "paused";
     cancelAnimationFrame(raf);
     prev = lastFrame = count = total = 0;
-    if (!document.hidden) raf = requestAnimationFrame(draw);
+    if (running) {
+      raf = requestAnimationFrame(draw);
+    } else {
+      since = -10;
+      delete canvas.dataset.effect;
+    }
   }
-  let destroyed = false;
   function destroy() {
     if (destroyed) return;
     destroyed = true;
     cancelAnimationFrame(raf);
     observer.disconnect();
-    document.removeEventListener("visibilitychange", pause);
+    visibility.disconnect();
+    modal.disconnect();
+    document.removeEventListener("visibilitychange", syncRendering);
     parent.removeEventListener("pointermove", point);
     parent.removeEventListener("pointerdown", point);
     canvas.removeEventListener("webglcontextlost", destroy);
     host.style.removeProperty("--drift");
+    delete host.dataset.rendering;
     canvas.remove();
+    pauseSignal.remove();
     stage.destroy({ children: true });
     lightFilter?.destroy();
     [halo, bird, leaf, ring, coin].forEach((tex) => tex.destroy(true));
     gpu.destroy();
   }
   canvas.className = "city-gpu";
-  host.append(canvas);
+  host.dataset.rendering = "paused";
+  host.append(canvas, pauseSignal);
   resize();
-  pause();
+  visibility.observe(host);
+  modal.observe(pauseSignal);
   canvas.addEventListener("webglcontextlost", destroy);
-  document.addEventListener("visibilitychange", pause);
+  document.addEventListener("visibilitychange", syncRendering);
   return { emit, destroy };
 }

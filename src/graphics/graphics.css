@@ -5,6 +5,22 @@
   height: 100%;
   pointer-events: none;
 }
+.city-graphics-pause-signal {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--ambient-pause-signal, 0px);
+  height: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.szczecin-scene[data-rendering="paused"] {
+  --ambient-animation-state: paused;
+}
+
+.szczecin-scene :is(.city-scene-motion span, .scene-details i) {
+  animation-play-state: var(--ambient-animation-state, running);
+}
 .szczecin-scene:has(.city-gpu) :is(picture, .city-scene-motion) {
   transform: translateX(var(--drift, 0px)) scale(1.02);
 }

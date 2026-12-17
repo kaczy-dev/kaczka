@@ -1223,6 +1223,7 @@ html.high-contrast .ambient-layer { display: none; }
 html[data-page-hidden],
 body:has([role="dialog"][aria-modal="true"], [role="dialog"][data-state="open"]) {
   --ambient-animation-state: paused;
+  --ambient-pause-signal: 1px;
 }
 
 html :is(.swamp-fog, .firefly, .arena-diorama-bg, .arena-water, .arena-light,
