@@ -260,7 +260,7 @@
 
 .boss-phase-quip {
   position: absolute;
-  inset: 84% auto auto 50%;
+  inset: auto auto 6% 50%;
   z-index: 4;
   translate: -50% 0;
   width: max-content;
