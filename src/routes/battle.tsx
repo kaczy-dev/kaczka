@@ -1,6 +1,7 @@
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { useMobileCombat } from "@/hooks/use-mobile";
 import { combatNumber } from "@/game/combatNumber";
+import { portowcyDopingActive } from "@/game/cityCombatEvents";
 import { Coins, Swords } from "lucide-react";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -292,7 +293,13 @@ function BattlePage() {
         </div>
         <div className="battle-combat">
           <div className="battle-target-stage relative min-h-40 sm:min-h-64 flex flex-col items-center justify-center">
-            {loaded && <SzczecinBackdrop zone={zone} isBoss={isBoss} />}
+            {loaded && (
+              <SzczecinBackdrop
+                zone={zone}
+                isBoss={isBoss}
+                supporterWave={portowcyDopingActive(zone.landmark, state.totals.roundsWon, state.round)}
+              />
+            )}
             {zone.landmark && (
               <div className="city-discovery-trigger">
                 <CityDiscovery key={zone.landmark} landmark={zone.landmark} />

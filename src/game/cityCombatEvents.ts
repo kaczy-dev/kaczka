@@ -27,3 +27,13 @@ export function cityCombatEvent(landmark: Zone["landmark"], round: number, point
     : "passed";
   return { name: cityFightNames[landmark], timing };
 }
+
+export function portowcyDopingActive(
+  landmark: Zone["landmark"],
+  roundsWon: number,
+  round: { points: number; target: number },
+) {
+  const supporterZone = landmark === "dworzec-niebuszewo" || landmark === "lucznicza" ||
+    landmark === "pub-klatka-43";
+  return supporterZone && cityCombatEvent(landmark, roundsWon + 1, round.points, round.target)?.timing === "active";
+}

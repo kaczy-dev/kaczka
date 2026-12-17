@@ -31,6 +31,7 @@ import { FirstRoundHint } from "@/components/FirstRoundHint";
 import { CombatTargetStatus } from "@/components/CombatTargetStatus";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
 import { combatNumber } from "@/game/combatNumber";
+import { portowcyDopingActive } from "@/game/cityCombatEvents";
 import { CombatDamage } from "@/components/CombatDamage";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 
@@ -426,7 +427,13 @@ function KaczygangPage() {
         </div>
 
         <div className="arena-stage relative flex flex-col items-center py-6 select-none">
-          {loaded && <SzczecinBackdrop zone={zone} isBoss={isBoss} />}
+          {loaded && (
+            <SzczecinBackdrop
+              zone={zone}
+              isBoss={isBoss}
+              supporterWave={portowcyDopingActive(zone.landmark, state.totals.roundsWon, state.round)}
+            />
+          )}
           {zone.landmark && (
             <div className="city-discovery-trigger">
               <CityDiscovery key={zone.landmark} landmark={zone.landmark} />

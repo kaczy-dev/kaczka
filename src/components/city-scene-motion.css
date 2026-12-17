@@ -187,3 +187,23 @@ html:is(.reduce-motion, .high-contrast) .discovery-scene-motion { display: none;
 @media (prefers-reduced-motion: reduce) {
   .discovery-scene-motion { display: none; }
 }
+
+.city-supporter-lights {
+  position: absolute;
+  inset: 20% 0 2%;
+  opacity: .68;
+  background:
+    radial-gradient(ellipse at 2% 72%, #386ad398, transparent 37%),
+    radial-gradient(ellipse at 100% 58%, #b02c69bb, transparent 42%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .city-supporter-lights {
+    animation: city-supporter-lights 2.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes city-supporter-lights {
+  from { opacity: .54; }
+  to { opacity: .86; }
+}

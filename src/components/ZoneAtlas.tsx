@@ -12,7 +12,7 @@ import { cityDiscoveryTotal, cityPostcards, useCityDiscoveries } from "@/game/ci
 import type { GameState } from "@/game/useGameState";
 
 const cityPoints = [
-  { title: "Stadion im. Floriana Krygiera", text: "Dom Pogoni Szczecin. Granatowo-bordowy doping jest inspiracją dla wydarzenia „Ryk trybun” na Arenie.", stadium: true },
+  { title: "Stadion im. Floriana Krygiera", text: "Dom Pogoni Szczecin. Włącz doping, żeby rozświetlić stadion i zobaczyć szaliki na trybunach.", stadium: true },
   { title: "Jasne Błonia", text: "Spacer między platanami prowadzi w stronę Parku Kasprowicza i Rusałki." },
   { title: "Filharmonia Szczecińska", text: "Jasną bryłę przy Małopolskiej rozpoznasz po stromych dachach. Punkt na trasie z Zamku w stronę Wałów Chrobrego." },
 ] as const;

@@ -121,10 +121,15 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
               : `Kolejny trop: ${progress.next?.name}.`}</p>
           </section>
         )}
-        {landmark === "dworzec-niebuszewo" && collected && (
-          <details className="rounded-lg border border-border p-3 text-sm">
-            <summary className="cursor-pointer">Kierunek stadion Pogoni</summary>
-            <p className="mt-2">Na stadionie im. Floriana Krygiera nad trybunami królują granat i bordo. Kibic z Niebuszewa spakował już szalik.</p>
+        {(landmark === "dworzec-niebuszewo" || landmark === "lucznicza") && collected && (
+          <details className="rounded-lg border border-[#754968] bg-[#1a1b37] p-3 text-sm text-[#fff1f7]">
+            <summary className="cursor-pointer font-semibold">Kierunek stadion Pogoni</summary>
+            <div className="mt-2 flex items-center gap-3">
+              <span className="supporter-scarf" aria-hidden="true" />
+              <p>{landmark === "dworzec-niebuszewo"
+                ? "Kibic z Niebuszewa ma bilet i granatowo-bordowy szalik. Tramwaj dopiero rusza, a on już ćwiczy doping."
+                : "Sąsiad spod 43 wywiesił szalik. Mówi, że nawet domofon na Łuczniczej zna drogę na stadion."}</p>
+            </div>
           </details>
         )}
         <DialogClose asChild><Button type="button" variant="outline">Wróć do walki</Button></DialogClose>

@@ -68,6 +68,7 @@ export const szczecinScenes = {
 interface SceneProps {
   zone: Zone;
   isBoss: boolean;
+  supporterWave?: boolean;
 }
 
 const sceneWeather: Partial<Record<Landmark, "mist" | "rain">> = {
@@ -138,7 +139,7 @@ function Panorama({ landmark, pending, onReady }: {
   );
 }
 
-export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss }: SceneProps) {
+export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss, supporterWave }: SceneProps) {
   const sceneRef = useGraphics();
   const [shown, setShown] = useState(zone.landmark);
   const [light, setLight] = useState(readSceneLight);
@@ -166,6 +167,9 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss }:
         </div>
       )}
       {shown === zone.landmark && <Details id={shown} />}
+      {shown === zone.landmark && supporterWave && !isBoss && (
+        <span className="city-supporter-lights" />
+      )}
       {sceneWeather[zone.landmark] && (
         <span className="city-weather" data-weather={sceneWeather[zone.landmark]} />
       )}
