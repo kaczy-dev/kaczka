@@ -124,6 +124,35 @@
   animation: discovery-dust 1.3s ease-out both;
 }
 
+.discovery-quistorp-sketch {
+  position: absolute;
+  left: var(--discovery-x);
+  top: var(--discovery-y);
+  width: 15%;
+  min-width: 33px;
+  aspect-ratio: .77;
+  border: 1px solid #ba9064;
+  border-radius: 2px;
+  background: repeating-linear-gradient(0deg, #f8e6bf 0 3px, #edd6aa 3px 4px);
+  box-shadow: 0 3px 10px #21170d80;
+  animation: quistorp-sketch-rise 2.6s ease-out both;
+}
+
+.discovery-quistorp-sketch::after {
+  content: "";
+  position: absolute;
+  inset: 15% 29% 17%;
+  border: 1px solid #825c3b;
+  border-radius: 45% 45% 0 0;
+  background: repeating-linear-gradient(0deg, transparent 0 4px, #976d4266 4px 5px);
+}
+
+@keyframes quistorp-sketch-rise {
+  from { opacity: 0; transform: translate(-85%, -35%) rotate(-18deg) scale(.8); }
+  25%, 72% { opacity: 1; }
+  to { opacity: 0; transform: translate(-139%, -118%) rotate(-8deg); }
+}
+
 .discovery-clock {
   inset: 38.97% auto auto 66.25%;
   width: 7%;

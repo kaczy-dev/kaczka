@@ -65,6 +65,7 @@ export function Details({ id }: { id: Landmark }) {
       )}
       {id === "pub-klatka-43" && <span className="pub-bartender" />}
       {id === "lucznicza" && <span className="street-car" />}
+      {id === "quistorp" && <span className="quistorp-shafts" />}
       {id === "park-kasprowicza" && (
         <div className="rusalka-fog">
           <span />

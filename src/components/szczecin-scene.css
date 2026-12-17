@@ -234,12 +234,6 @@
   18%, 72% { opacity: .9; }
   to { transform: translate(54px, 96px) rotate(195deg); }
 }
-.quistorp-rays {
-  position: absolute;
-  inset: 0;
-  animation: dock-illumination 6s ease-in-out infinite alternate;
-  background: linear-gradient(125deg, transparent 30%, #ffd68f30 35%, transparent 45%);
-}
 .emerald-reflections {
   position: absolute;
   inset: 64% 4% 2%;
@@ -247,7 +241,6 @@
   mask-image: radial-gradient(ellipse 52% 55% at 54% 26%, black, transparent);
   animation: odra-current 6s ease-in-out infinite alternate;
 }
-@keyframes dock-illumination { to { opacity: .15; } }
 
 .city-discovery-trigger {
   position: absolute;

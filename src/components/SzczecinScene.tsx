@@ -60,7 +60,7 @@ export const szczecinScenes = {
   lasztownia: { thumb: docksThumb, small: docksSmall, medium: docksMedium, large: docksLarge, effect: null, description: "Trzy oświetlone żurawie portowe na nabrzeżu Łasztowni." },
   zamek: { thumb: castleThumb, small: castleSmall, medium: castleMedium, large: castleLarge, effect: null, description: "Jasne skrzydła zamku i Wieża Zegarowa nad brukowanym dziedzińcem." },
   szmaragdowe: { thumb: emeraldThumb, small: emeraldSmall, medium: emeraldMedium, large: emeraldLarge, effect: "emerald-reflections", description: "Szmaragdowa tafla jeziora między zalesionymi zboczami Puszczy Bukowej." },
-  quistorp: { thumb: towerThumb, small: towerSmall, medium: towerMedium, large: towerLarge, effect: "quistorp-rays", description: "Kamienne arkady i ceglane ruiny wieży w jesiennym Lesie Arkońskim." },
+  quistorp: { thumb: towerThumb, small: towerSmall, medium: towerMedium, large: towerLarge, effect: null, description: "Kamienne arkady i ceglane ruiny wieży w jesiennym Lesie Arkońskim." },
   manhattan: { thumb: marketThumb, small: marketSmall, medium: marketMedium, large: marketLarge, effect: "market-canopy-light", description: "Aleja targowiska Manhattan między pawilonami i skrzynkami warzyw." },
   "pub-klatka-43": { thumb: pubThumb, small: pubSmall, medium: pubMedium, large: pubLarge, effect: "pub-window-glow", description: "Autorskie wnętrze Pubu Klatka 43 z drewnianym barem i ciepłym neonem." },
 } satisfies Record<Landmark, { thumb: string; small: string; medium: string; large: string; effect: string | null; description: string }>;

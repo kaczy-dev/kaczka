@@ -45,7 +45,7 @@ export const scenes: Record<Landmark, SceneDefinition> = {
     source: [0.29, 0.22],
     water: 0.65,
   },
-  quistorp: { weather: "mist", foreground: "leaves", light: 0xffad5c, source: [0.67, 0.1] },
+  quistorp: { weather: "mist", foreground: "leaves", light: 0xffca82, source: [0.18, 0.18] },
   lasztownia: {
     weather: "rain",
     foreground: "birds",

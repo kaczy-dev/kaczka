@@ -138,6 +138,24 @@ html:is(.reduce-motion, .high-contrast) .city-scene-motion { display: none; }
   clip-path: polygon(8% 0, 100% 11%, 100% 100%, 22% 100%, 0 63%);
 }
 
+.quistorp-shafts {
+  position: absolute;
+  inset: 0;
+  background:
+    conic-gradient(from 111deg at 13% 17%, transparent, #ffdb9454 11deg, transparent 16deg,
+      transparent 22deg, #ffe2a237 26deg, transparent 30deg);
+  mask-image: radial-gradient(ellipse at 29% 42%, #000 16%, transparent 69%);
+  mix-blend-mode: screen;
+  animation: quistorp-canopy 8s ease-in-out infinite alternate;
+}
+
+.szczecin-scene[data-light="night"] .quistorp-shafts { display: none; }
+
+@keyframes quistorp-canopy {
+  from { opacity: .43; }
+  to { opacity: .89; }
+}
+
 .castle-arcade-light {
   position: absolute;
   inset: 73% 41% 0 6%;
