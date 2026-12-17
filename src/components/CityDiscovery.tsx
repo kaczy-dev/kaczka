@@ -82,6 +82,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
                   {landmark === "park-kasprowicza" && <i className="rusalka-letter" />}
                 </span>
               )}
+              {landmark === "szmaragdowe" && <span className="discovery-emerald-feather" />}
             </div>
           )}
           {collected && (

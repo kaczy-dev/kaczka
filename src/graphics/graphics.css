@@ -149,33 +149,36 @@
 }
 .lake-dragonfly {
   position: absolute;
-  left: 25%;
-  top: 62%;
-  width: 1%;
-  height: 1px;
-  background: #143f37;
-  box-shadow: 0 -1px 2px #adffee;
-  animation: dragonfly 8s ease-in-out infinite;
+  left: 42%;
+  top: 66%;
+  width: clamp(5px, 1.7%, 13px);
+  aspect-ratio: 5;
+  border-radius: 100%;
+  background: linear-gradient(90deg, #163d31, #78d6b8);
+  box-shadow: 0 1px 2px #193a31;
+  animation: dragonfly 12s ease-in-out infinite;
 }
 .lake-dragonfly::after {
   content: "";
   position: absolute;
-  left: 55%;
-  top: -3px;
-  width: 2px;
-  height: 7px;
-  rotate: 18deg;
-  background: #dcfff8cc;
+  inset: -220% 16% -220% 25%;
+  background:
+    radial-gradient(ellipse 66% 40% at 63% 22%, #d7fffbe0, transparent 83%),
+    radial-gradient(ellipse 66% 40% at 37% 78%, #c1ffe4cb, transparent 83%);
+  rotate: -20deg;
 }
 @keyframes dragonfly {
+  0%, 8%, 100% { opacity: 0; }
+  14%, 72% { opacity: .94; }
   28% {
-    translate: 5vw -9px;
+    transform: translate(11cqw, -2cqh) rotate(-8deg);
   }
   40% {
-    translate: 6vw -7px;
+    transform: translate(15cqw, 1cqh) rotate(13deg);
   }
-  75% {
-    translate: -2vw 3px;
+  83% {
+    transform: translate(24cqw, -1cqh) rotate(-12deg);
+    opacity: 0;
   }
 }
 @keyframes castle-clock {

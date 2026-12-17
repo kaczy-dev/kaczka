@@ -1,5 +1,12 @@
 # Kontrola grafiki
 
+## Agenci do pracy nad mapami
+
+- **Artysta techniczny.** Obejrzyj panoramę i zmiany w grafice mapy. Oceń położenie efektów względem obiektów na zdjęciu, czytelność postaci w mobilnym kadrze oraz tempo animacji. Wskaż maksymalnie trzy konkretne poprawki.
+- **Tester grafiki.** Sprawdź widok mobilny i desktopowy, jakość oszczędną oraz ograniczony ruch. Zweryfikuj interakcję odkrywania miejsca i działanie efektów przy zmianie mapy. Podaj sprawdzone scenariusze i wskaż regresje.
+
+Uruchamiaj role równolegle. Przekaż każdej nazwę mapy, plik panoramy i zakres zmian. Wyniki przeglądu wykorzystaj przed kompilacją i próbą w przeglądarce.
+
 Uruchom w katalogu głównym projektu `npm run build` i `npm run preview -- --host 127.0.0.1 --port 4173`. W drugim terminalu uruchom poniższe polecenia. Instalacja testowa pozostanie w lokalnym katalogu narzędzi.
 
 ```sh

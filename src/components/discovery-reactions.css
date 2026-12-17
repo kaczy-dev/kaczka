@@ -91,6 +91,26 @@
   animation: discovery-reed-sway 1.1s ease-in-out both;
 }
 
+.discovery-emerald-feather {
+  position: absolute;
+  left: calc(var(--discovery-x) - 8%);
+  top: calc(var(--discovery-y) + 2%);
+  width: clamp(7px, 3%, 14px);
+  aspect-ratio: .48;
+  border-radius: 100% 0 100% 0;
+  background:
+    linear-gradient(112deg, transparent 42%, #c9ffde 45% 51%, transparent 54%),
+    linear-gradient(135deg, #abfce4, #1d8d77 74%);
+  box-shadow: 0 0 7px #5effc686;
+  animation: emerald-feather-drift 2.45s ease-out both;
+}
+
+@keyframes emerald-feather-drift {
+  from { opacity: 0; transform: translate(20%, -58%) rotate(9deg); }
+  23%, 71% { opacity: 1; }
+  to { opacity: 0; transform: translate(-190%, 34%) rotate(-31deg); }
+}
+
 .discovery-stone {
   width: 16%;
   aspect-ratio: 1;
