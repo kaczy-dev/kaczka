@@ -3,6 +3,12 @@ import type { Landmark } from "./scenes";
 // Positions on the 320 × 213 reference panoramas. CSS shares the image's cover crop.
 type Detail = [x: number, y: number, width: number, height: number, color: string];
 const lights: Partial<Record<Landmark, Detail[]>> = {
+  "dworzec-niebuszewo": [
+    [153, 89, 15, 17, "#ffbd73"],
+    [191, 81, 13, 16, "#ffce89"],
+    [226, 82, 12, 14, "#ffbb6e"],
+    [165, 111, 21, 21, "#ffd991"],
+  ],
   manhattan: [
     [31, 31, 32, 28, "#ffab37"],
     [85, 78, 22, 18, "#ffc868"],

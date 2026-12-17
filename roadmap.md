@@ -11,6 +11,15 @@
 - [x] **Dopracować reakcje na nagrody.** Wygrana rundy, nowa pieczątka, legendarny łup oraz odebranie misji dają krótkie powiadomienia z istniejącą regulacją dźwięku i ruchu. Podsumowanie wyprawy pokazuje następny próg i nagrodę.
 - [x] **Zastąpić funkcje AI lokalnymi regułami.** Trener i strateg korzystają z aktualnego zapisu. Galeria proponuje podpis ze strefy, poziomu i daty dodania zdjęcia.
 
+### Odłożone na później
+
+Po pracach graficznych wrócimy do czterech obszarów. Szczegółowe zadania są w [planie kolejnych wydań](#plan-kolejnych-wydań-kaczygangu--7-grudnia-2026).
+
+- **Pierwsza sesja.** Obserwacja nowych graczy i poprawki w miejscu, w którym najczęściej przerywają grę.
+- **Telefony.** Próby i pomiary na fizycznym iPhonie i Androidzie.
+- **Konta i zapis.** Logowanie Google oraz sprawdzenie synchronizacji postępu na dwóch urządzeniach.
+- **Ranking.** Migracje Supabase i sprawdzenie zapisu wyniku w Arenie rankingowej.
+
 ### Audyt bezpieczeństwa
 
 - **Wysoki priorytet.** Pierwszy audyt wykazał zgłoszenia dla Vite, Zod i zależności pośrednich. Zaktualizowano Vite do 7.3.8, Zod do 4.6.7 oraz zgodne poprawki w lockfile. Usunięto zbędną wtyczkę Cloudflare Vite. Nitro nadal przygotowuje paczki dla Cloudflare i Vercel. [Audyt Bun](https://bun.com/docs/pm/cli/audit)

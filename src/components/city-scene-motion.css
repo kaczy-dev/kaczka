@@ -21,23 +21,39 @@
 }
 
 .scene-tram {
-  inset: 56% auto auto 10%;
-  width: 16%;
+  --tram-light: .26;
+  inset: 48% auto auto 17%;
+  width: 22%;
   aspect-ratio: 320 / 194;
   background-image: url("../assets/niebuszewo-tram-320.webp");
-  animation: scene-tram-crossing 18s linear infinite;
+  animation: scene-tram-crossing 19s ease-in infinite;
 }
 
+.scene-tram::before,
 .scene-tram::after {
   content: "";
   position: absolute;
-  inset: 70% -14% -24% 25%;
-  background: radial-gradient(ellipse at 68% 32%, #ffe1a879, transparent 62%);
-  transform: skewX(-23deg);
-  opacity: .35;
+  pointer-events: none;
+  opacity: var(--tram-light);
 }
 
-.szczecin-scene[data-light="night"] .scene-tram::after { opacity: 1; }
+.scene-tram::before {
+  inset: 0;
+  background:
+    radial-gradient(ellipse 10% 12% at 88% 73%, #fff8cc, #ffd98075 36%, transparent 85%),
+    radial-gradient(ellipse 7% 9% at 98% 73%, #fff8cc, #ffdb8682 36%, transparent 85%);
+}
+
+.scene-tram::after {
+  inset: 82% -58% -26% 69%;
+  background:
+    radial-gradient(ellipse 50% 23% at 45% 45%, #ffe6aa91, transparent),
+    radial-gradient(ellipse 43% 16% at 58% 64%, #ffb66d61, transparent);
+  transform: rotate(17deg);
+}
+
+.szczecin-scene[data-light="twilight"] .scene-tram { --tram-light: .64; }
+.szczecin-scene[data-light="night"] .scene-tram { --tram-light: 1; }
 
 .scene-ship {
   inset: 68% auto auto 52%;
@@ -63,11 +79,11 @@
 }
 
 @keyframes scene-tram-crossing {
-  0%, 15% { opacity: 0; transform: translate(-15%, 0) scale(.7); }
-  23% { opacity: .94; }
-  42% { transform: translate(128%, 41%) rotate(2deg) scale(.96); }
-  55% { opacity: .94; }
-  63%, 100% { opacity: 0; transform: translate(178%, 88%) rotate(6deg) scale(1.13); }
+  0%, 10% { opacity: 0; transform: translate(-27%, 0) scale(.58); }
+  20% { opacity: .94; }
+  39% { transform: translate(23%, 45%) rotate(1deg) scale(.85); }
+  56% { opacity: .94; transform: translate(68%, 91%) rotate(5deg) scale(1.08); }
+  71%, 100% { opacity: 0; transform: translate(111%, 151%) rotate(8deg) scale(1.33); }
 }
 
 @keyframes scene-ship-sailing {
@@ -132,7 +148,7 @@ html:is(.reduce-motion, .high-contrast) .city-scene-motion { display: none; }
   animation-iteration-count: 1;
 }
 
-.discovery-scene-motion .scene-tram::after { opacity: .72; }
+.discovery-scene-motion .scene-tram { --tram-light: .72; }
 
 .discovery-cranes {
   position: absolute;
