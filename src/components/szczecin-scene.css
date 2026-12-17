@@ -59,13 +59,103 @@
 
 .szczecin-scene:not([data-landmark="waly-chrobrego"]) .boss-scene-entry {
   position: absolute;
-  inset: 45% 6% 0;
-  background: radial-gradient(ellipse at 50% 70%, #ffbb6850, transparent 62%);
+  inset: 22% 0 0;
+  background: var(--boss-entry-light);
   animation: boss-scene-arrival 1.25s ease-out both;
 }
 
 .szczecin-scene[data-landmark="park-kasprowicza"] .boss-scene-entry {
-  background: radial-gradient(ellipse at 50% 70%, #b4e1b580, transparent 62%);
+  inset: 70% 5% 0;
+  --boss-entry-light:
+    radial-gradient(ellipse at 50% 45%, transparent 32%, #c7f5de80 34%, transparent 38%),
+    radial-gradient(ellipse at 50% 45%, transparent 50%, #8fc7af55 53%, transparent 57%);
+  animation-name: boss-entry-ripple;
+}
+
+.szczecin-scene[data-landmark="lucznicza"] .boss-scene-entry {
+  --boss-entry-light:
+    linear-gradient(147deg, transparent 44%, #ffb26866 47%, #ffe1acce 48%, transparent 49%),
+    radial-gradient(ellipse at 16% 42%, #f6a96d80, transparent 38%);
+  animation-name: boss-entry-streak;
+}
+
+.szczecin-scene[data-landmark="szmaragdowe"] .boss-scene-entry {
+  inset: 50% -6% 0;
+  --boss-entry-light:
+    radial-gradient(ellipse 32% 26% at 72% 54%, #3bffd37a, transparent),
+    radial-gradient(ellipse 42% 42% at 27% 62%, #c7ffdb69, transparent);
+  animation-name: boss-entry-mist;
+}
+
+.szczecin-scene[data-landmark="quistorp"] .boss-scene-entry {
+  inset: 10% 12% 0;
+  --boss-entry-light:
+    conic-gradient(from 147deg at 50% 0%, transparent 4deg, #ffe7a24f 16deg, #f8db7870 33deg, transparent 49deg);
+  mask-image: linear-gradient(#000 45%, transparent 85%);
+}
+
+.szczecin-scene[data-landmark="dworzec-niebuszewo"] .boss-scene-entry {
+  --boss-entry-light:
+    radial-gradient(ellipse 21% 15% at 14% 30%, #ffdda4c7, transparent 68%),
+    radial-gradient(ellipse 21% 15% at 86% 30%, #ffdda4c7, transparent 68%),
+    radial-gradient(ellipse 27% 15% at 71% 76%, #ffd67888, transparent 69%);
+  animation-name: boss-entry-signal;
+}
+
+.szczecin-scene[data-landmark="lasztownia"] .boss-scene-entry {
+  inset: 32% -8% 0;
+  --boss-entry-light:
+    radial-gradient(ellipse 20% 27% at 16% 37%, #ff54ccab, transparent),
+    radial-gradient(ellipse 20% 26% at 82% 55%, #66dcffab, transparent),
+    radial-gradient(ellipse 44% 17% at 55% 81%, #ca86fc84, transparent);
+  animation-name: boss-entry-signal;
+}
+
+.szczecin-scene[data-landmark="zamek"] .boss-scene-entry {
+  --boss-entry-light:
+    linear-gradient(132deg, transparent 34%, #ffe9ab6b 40%, transparent 44%),
+    linear-gradient(39deg, transparent 54%, #fff2bd65 62%, transparent 71%);
+  animation-name: boss-entry-streak;
+}
+
+.szczecin-scene[data-landmark="manhattan"] .boss-scene-entry {
+  inset: 64% -6% 0;
+  --boss-entry-light:
+    radial-gradient(ellipse 39% 23% at 20% 56%, #f5cb91aa, transparent),
+    radial-gradient(ellipse 36% 22% at 69% 50%, #d9b48c88, transparent);
+  animation-name: boss-entry-mist;
+}
+
+.szczecin-scene[data-landmark="pub-klatka-43"] .boss-scene-entry {
+  inset: 14% 0 0;
+  --boss-entry-light:
+    radial-gradient(ellipse 37% 27% at 81% 17%, #ff9359ac, transparent),
+    radial-gradient(ellipse 31% 20% at 14% 33%, #f05083a1, transparent);
+  animation-name: boss-entry-signal;
+}
+
+@keyframes boss-entry-ripple {
+  from { opacity: 0; transform: scale(.35, .58); }
+  32% { opacity: .8; }
+  to { opacity: 0; transform: scale(1.48, 1.12); }
+}
+
+@keyframes boss-entry-streak {
+  from { opacity: 0; transform: translateX(-8%); }
+  31% { opacity: .7; }
+  to { opacity: 0; transform: translateX(13%); }
+}
+
+@keyframes boss-entry-mist {
+  from { opacity: 0; transform: translateX(-9%) scaleX(.9); }
+  36% { opacity: .74; }
+  to { opacity: 0; transform: translateX(7%) scaleX(1.12); }
+}
+
+@keyframes boss-entry-signal {
+  from { opacity: 0; }
+  30% { opacity: .8; }
+  to { opacity: 0; }
 }
 
 @keyframes boss-scene-arrival {

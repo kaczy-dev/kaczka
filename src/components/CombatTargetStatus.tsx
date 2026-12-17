@@ -24,6 +24,7 @@ export function CombatTargetStatus({ state, name, boss, stats }: Props) {
           {name}
         </h2>
         {state.mobAffix && <MobAffixChip affix={state.mobAffix} />}
+        <span className="sr-only" role="status">{boss ? `Do walki wkracza ${name}` : ""}</span>
       </div>
       <BarTooltip
         title={`HP: ${name}`}

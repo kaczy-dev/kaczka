@@ -170,7 +170,7 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss }:
         <span className="city-weather" data-weather={sceneWeather[zone.landmark]} />
       )}
       <span className="city-stage-vignette" />
-      {isBoss && <span key={zone.landmark} className="boss-scene-entry" />}
+      {isBoss && shown === zone.landmark && <span key={zone.landmark} className="boss-scene-entry" />}
     </div>
   );
 });
