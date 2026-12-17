@@ -255,13 +255,14 @@ export function rollAttack(state: GameState, combo: number, now: number, roll: n
     }
   }
   const base = Math.round(clickDamage(state) * mults.clickDmgMul * (1 + localBonus / 100));
-  const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus);
+  const phase = enemyPhase(state);
+  const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus + (phase?.criticalChanceBonus ?? 0));
   const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus(combo) * base;
-  return { dmg: applyEnemyTrait(state, dmg, combo, crit, now), crit };
+  return { dmg: applyEnemyTrait(state, dmg, combo, crit, now, phase), crit };
 }
 
-function applyEnemyTrait(state: GameState, damage: number, combo: number, critical: boolean, now: number) {
-  const modifier = enemyPhase(state)?.multiplier;
+function applyEnemyTrait(state: GameState, damage: number, combo: number, critical: boolean, now: number, phase = enemyPhase(state)) {
+  const modifier = phase?.multiplier;
   if (!modifier || damage <= 0) return damage;
   const multiplier = modifier({
     combo,

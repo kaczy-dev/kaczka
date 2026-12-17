@@ -7,6 +7,7 @@ type EnemyPhase = {
   tone?: "guarded" | "exposed";
   multiplier?: (attack: AttackContext) => number;
   waveBonus?: number;
+  criticalChanceBonus?: number;
 };
 
 type EnemyTrait = EnemyPhase | ((health: number) => EnemyPhase);
@@ -95,6 +96,49 @@ const traits: Partial<Record<NonNullable<Mob["variant"]>, EnemyTrait>> = {
 type Landmark = NonNullable<(typeof ZONES)[number]["landmark"]>;
 
 const bossTraits: Partial<Record<Landmark, (health: number) => EnemyPhase | undefined>> = {
+  "waly-chrobrego": (health) => {
+    if (health > 0.65)
+      return { title: "Latarnia na służbie", hint: "Przy 45–65% HP światło zdradzi słaby punkt." };
+    if (health < 0.45) return undefined;
+    return {
+      title: "Latarnia wszystko zdradziła!",
+      hint: "Szansa na krytyk +20 pkt proc.",
+      tone: "exposed",
+      criticalChanceBonus: 0.2,
+    };
+  },
+  lucznicza: (health) => {
+    if (health < 0.8) return undefined;
+    return {
+      title: "Kołczan na supeł",
+      hint: "Od 80% HP w górę Furia lub combo 5+ daje +20% obrażeń.",
+      tone: "exposed",
+      multiplier: ({ combo, fury }) => (fury || combo >= 5 ? 1.2 : 1),
+    };
+  },
+  "dworzec-niebuszewo": (health) =>
+    health > 0.2
+      ? {
+          title: "Bilet do kontroli",
+          hint: "Przy 20% HP Zawiadowca zgubi bilet i odsłoni się na Falę.",
+        }
+      : {
+          title: "Bilet odleciał!",
+          hint: "Złota Fala zadaje o 50% więcej.",
+          tone: "exposed",
+          waveBonus: 1.5,
+        },
+  "pub-klatka-43": (health) => {
+    if (health > 0.6)
+      return { title: "Nalewak gotowy", hint: "Między 40% a 60% HP piana osłoni bramkarza." };
+    if (health < 0.4) return undefined;
+    return {
+      title: "Piana po sam dziób",
+      hint: "Zwykły atak −20%. Furia i krytyki przebijają pianę.",
+      tone: "guarded",
+      multiplier: ({ critical, fury }) => (critical || fury ? 1 : 0.8),
+    };
+  },
   quistorp: (health) => {
     if (health > 0.7)
       return { title: "Królewska herbata", hint: "Między 55% a 70% HP para wzmocni Falę." };

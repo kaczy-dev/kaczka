@@ -1,6 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { bossTrainingReducer, createBossTraining } from "../bossTraining";
 import { ZONES } from "../data";
+import { enemyPhase } from "../enemyTraits";
 import { clickDamage, gameReducer, rollAttack } from "../useGameState";
 
 describe("trening bossów", () => {
@@ -10,6 +11,7 @@ describe("trening bossów", () => {
       expect(session.state.zoneId).toBe(zone.id);
       expect(session.state.mobHp).toBe(session.state.mobMaxHp);
       expect(session.state.skills.fala.cdUntil).toBe(0);
+      expect(enemyPhase(session.state)?.title).toBeTruthy();
     }
   });
 
@@ -78,5 +80,28 @@ describe("trening bossów", () => {
       expect(training.state.mobHp).toBe(campaign.mobHp);
       expect(training.boostedWaves).toBe(multiplier > 8 ? 1 : 0);
     }
+  });
+
+  it("zwiększa szansę na krytyk tylko w świetle latarni", () => {
+    const state = { ...createBossTraining(0).state, mobMaxHp: 1000 };
+    for (const [hp, critical] of [
+      [651, false],
+      [650, true],
+      [450, true],
+      [449, false],
+    ]) {
+      expect(rollAttack({ ...state, mobHp: Number(hp) }, 1, 1000, 0.2).crit).toBe(critical);
+    }
+  });
+
+  it("uznaje kontrę Falą po zgubieniu biletu", () => {
+    const session = createBossTraining(5);
+    const state = { ...session.state, mobMaxHp: 1000, mobHp: 200 };
+    const result = bossTrainingReducer(
+      { ...session, state },
+      { type: "cast", skill: "fala", now: 1000 },
+    );
+    expect(result.state.mobHp).toBe(200 - clickDamage(state) * 12);
+    expect(result.boostedWaves).toBe(1);
   });
 });
