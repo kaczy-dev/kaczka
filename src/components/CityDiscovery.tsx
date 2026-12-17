@@ -2,7 +2,7 @@ import { playTramBell } from "@/game/audio";
 import duck from "@/assets/mob-chick.webp";
 import { emitVisual } from "@/graphics/Graphics";
 import { Bookmark, Check, Compass, MapPin } from "lucide-react";
-import { useState } from "react";
+import { useState, type CSSProperties } from "react";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
@@ -11,6 +11,7 @@ import { szczecinScenes } from "@/components/SzczecinScene";
 import type { Zone } from "@/game/data";
 import { cityDiscoveryTotal, cityPostcards, collectCityDiscovery, useHiddenDucks, findHiddenDuck, useCityDiscoveries } from "@/game/cityDiscoveries";
 import { cityTrailFor, cityTrailProgress } from "@/game/cityTrails";
+import "./discovery-reactions.css";
 
 type Landmark = NonNullable<Zone["landmark"]>;
 
@@ -27,11 +28,18 @@ const discoveries = {
   "pub-klatka-43": ["Neon nad barem", "Klatka 43 po zmroku", "Neon mruga dwa razy. Pod nim leży podkładka, na której ktoś naszkicował stoisko z Manhattanu."],
 } satisfies Record<Landmark, readonly [string, string, string]>;
 
-const panoramaReactions: Partial<Record<Landmark, string>> = {
+const panoramaReactions = {
   "dworzec-niebuszewo": "scene-tram",
   "waly-chrobrego": "scene-ship",
   lasztownia: "discovery-cranes",
-};
+  "park-kasprowicza": "discovery-rusalka",
+  lucznicza: "discovery-intercom",
+  szmaragdowe: "discovery-reeds",
+  quistorp: "discovery-stone",
+  zamek: "discovery-clock",
+  manhattan: "discovery-token",
+  "pub-klatka-43": "discovery-neon",
+} satisfies Record<Landmark, string>;
 
 export function CityDiscovery({ landmark }: { landmark: Landmark }) {
   const ducks = useHiddenDucks();
@@ -47,7 +55,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
   const progress = trail ? cityTrailProgress(trail, collectedLandmarks) : null;
 
   return (
-    <Dialog>
+    <Dialog onOpenChange={open => { if (!open) setActivation(0); }}>
       <DialogTrigger asChild>
         <button type="button" className="city-discovery-button" aria-label="Rozejrzyj się" title="Rozejrzyj się">
           <Compass size={21} aria-hidden />
@@ -60,10 +68,15 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
           <img src={scene.small} srcSet={`${scene.thumb} 320w, ${scene.small} 640w, ${scene.medium} 960w`}
             sizes="(max-width: 448px) calc(100vw - 72px), 400px" alt={scene.description}
             width={960} height={640} decoding="async" className="block aspect-[3/2] w-full object-cover" />
-          {activation > 0 && panoramaReaction && (
-            <div key={activation} className="discovery-scene-motion" aria-hidden="true">
+          {activation > 0 && (
+            <div
+              key={activation}
+              className="discovery-scene-motion"
+              style={{ "--discovery-x": `${postcard.x}%`, "--discovery-y": `${postcard.y}%` } as CSSProperties}
+              aria-hidden="true"
+            >
               <span className={panoramaReaction}>
-                {landmark === "lasztownia" && <span />}
+                {(landmark === "lasztownia" || landmark === "park-kasprowicza") && <span />}
               </span>
             </div>
           )}

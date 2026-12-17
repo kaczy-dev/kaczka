@@ -90,26 +90,11 @@
   border: 1px solid #ffc250;
 }
 @media (prefers-reduced-motion: no-preference) {
-  html:not(.reduce-motion)
-    .city-discovery-photo[data-place="pub-klatka-43"]:has(.city-discovery-effect)
-    > img {
-    animation: pub-glint 0.7s ease-out;
-  }
   html:not(.reduce-motion) .gold-chip .coin {
     animation: gold-arrival 0.45s ease-out;
   }
   html:not(.reduce-motion) .hp-track :is(.hp-bar-normal, .hp-bar-boss) {
     transition: width 0.12s ease-out;
-  }
-}
-@keyframes pub-glint {
-  20%,
-  60% {
-    filter: brightness(1.15) saturate(1.35);
-  }
-  40%,
-  100% {
-    filter: none;
   }
 }
 @keyframes gold-arrival {
