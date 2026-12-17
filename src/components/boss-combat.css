@@ -129,6 +129,15 @@
   font-size: clamp(4.5rem, 11vw, 7rem);
   transform-origin: 50% 95%;
 }
+
+.combat-target-art[data-finished] .combat-target-pose { opacity: .44; }
+.combat-target-art[data-finished][data-defeat-animation] .combat-target-pose { opacity: 0; }
+.reduce-motion .combat-target-art[data-finished][data-defeat-animation] .combat-target-pose { opacity: .44; }
+@media (prefers-reduced-motion: reduce) {
+  .combat-target-art[data-finished][data-defeat-animation] .combat-target-pose { opacity: .44; }
+}
+.combat-target-art[data-finished] .target-pulse { display: none; }
+
 [data-boss-effect="lantern"][data-boss-event="defeat"] { animation: boss-lantern-defeat .61s ease-in both; }
 [data-boss-effect="ripple"][data-boss-event="defeat"] { animation: boss-ripple-defeat .61s ease-in both; }
 [data-boss-effect="arrow"][data-boss-event="defeat"] { animation: boss-arrow-defeat .61s ease-in both; }

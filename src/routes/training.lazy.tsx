@@ -150,13 +150,13 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
         {mounted && <SzczecinBackdrop zone={zone} isBoss />}
         <CombatTargetStatus state={state} name={zone.boss.name} boss
           stats={[{ label: "Bazowy atak", value: String(clickDamage(state)), accent: "primary" }]} />
-        {lastHit && expiredHit !== lastHit.sequence && !won && (
+        {lastHit && expiredHit !== lastHit.sequence && (
           <CombatDamage key={lastHit.sequence} value={lastHit.damage} kind={lastHit.crit ? "crit" : "hit"} count={1} />
         )}
         <button {...attackInput} type="button" className="relative my-auto min-h-20 touch-manipulation text-7xl disabled:opacity-40 sm:text-8xl"
           aria-label={`Atakuj ${zone.boss.name}`} disabled={won}>
           <CombatTargetArt state={state} mob={zone.boss} popKey={lastHit?.sequence ?? 0}
-            criticalHit={lastHit?.crit ? lastHit.sequence : 0} />
+            criticalHit={lastHit?.crit ? lastHit.sequence : 0} manualHit={lastHit?.sequence} />
         </button>
       </div>
       {won ? (

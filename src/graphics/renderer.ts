@@ -19,7 +19,7 @@ import {
 } from "./scenes";
 import { createWaterRipples } from "./water";
 
-function makeTexture(shape: "halo" | "ring" | "bird" | "leaf") {
+function makeTexture(shape: "halo" | "ring" | "bird" | "leaf" | "coin") {
   const c = document.createElement("canvas");
   c.width = c.height = 64;
   const p = c.getContext("2d")!;
@@ -38,6 +38,20 @@ function makeTexture(shape: "halo" | "ring" | "bird" | "leaf") {
     p.stroke();
   } else if (shape === "bird") {
     p.fill(new Path2D("M0 10 Q22 9 32 35 Q42 9 64 10 Q43 17 32 54 Q21 17 0 10"));
+  } else if (shape === "coin") {
+    p.fillStyle = "#b17828";
+    p.beginPath();
+    p.arc(32, 32, 27, 0, Math.PI * 2);
+    p.fill();
+    p.fillStyle = "#fff2ac";
+    p.beginPath();
+    p.arc(30, 29, 22, 0, Math.PI * 2);
+    p.fill();
+    p.strokeStyle = "#bb8b41";
+    p.lineWidth = 3;
+    p.beginPath();
+    p.arc(30, 29, 15, 0, Math.PI * 2);
+    p.stroke();
   } else p.fill(new Path2D("M2 62 Q0 4 62 2 Q60 60 2 62"));
   return Texture.from(c);
 }
@@ -76,7 +90,8 @@ export async function createRenderer(
   const halo = makeTexture("halo"),
     bird = makeTexture("bird"),
     leaf = makeTexture("leaf"),
-    ring = makeTexture("ring");
+    ring = makeTexture("ring"),
+    coin = makeTexture("coin");
   const sprite = (tex: Texture) => {
     const s = new Sprite(tex);
     s.anchor.set(0.5);
@@ -293,6 +308,22 @@ export async function createRenderer(
     burst.forEach((s, i) => {
       s.visible = progress < 1 && i < (event === "hit" ? 7 : 12 + 6 * tier);
       if (!s.visible) return;
+      if (event === "victory") {
+        const distance = Math.min(w, h);
+        const spread = ((i * 19) % 31) / 30 - 0.5;
+        const lift = 0.64 + ((i * 13) % 17) / 32;
+        s.texture = coin;
+        s.tint = 0xffffff;
+        s.alpha = Math.min(1, (1 - progress) / 0.27);
+        s.width = (8 + i % 4) * Math.max(0.25, Math.abs(Math.cos(i + progress * 15)));
+        s.height = 9 + i % 4;
+        s.rotation = spread + progress;
+        s.position.set(
+          centerX * w + spread * progress * distance,
+          centerY * h + (-lift * progress + 1.07 * progress * progress) * distance,
+        );
+        return;
+      }
       const wave = event === "fala" || event === "discover",
         spin = event === "wir",
         fire = event === "furia";
@@ -345,7 +376,7 @@ export async function createRenderer(
     canvas.remove();
     stage.destroy({ children: true });
     lightFilter?.destroy();
-    [halo, bird, leaf, ring].forEach((tex) => tex.destroy(true));
+    [halo, bird, leaf, ring, coin].forEach((tex) => tex.destroy(true));
     gpu.destroy();
   }
   canvas.className = "city-gpu";
