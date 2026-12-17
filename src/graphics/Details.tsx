@@ -70,6 +70,12 @@ export function Details({ id }: { id: Landmark }) {
       )}
       {id === "pub-klatka-43" && <span className="pub-bartender" />}
       {id === "lucznicza" && <span className="street-car" />}
+      {id === "park-kasprowicza" && (
+        <div className="rusalka-fog">
+          <span />
+          <span />
+        </div>
+      )}
       {points.map(([x, y, w, h, color], i) => (
         <i
           key={i}

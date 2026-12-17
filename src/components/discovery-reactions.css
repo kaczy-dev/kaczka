@@ -10,10 +10,10 @@
 }
 
 .discovery-rusalka {
-  inset: auto auto 30% 16%;
-  width: 15%;
+  inset: auto auto 34% 31%;
+  width: 12%;
   aspect-ratio: 2;
-  animation: rusalka-swim 2.8s linear both;
+  animation: rusalka-swim 3.6s linear both;
 }
 
 .discovery-rusalka > span {
@@ -26,11 +26,31 @@
 .discovery-rusalka::after {
   content: "";
   position: absolute;
-  inset: 73% 10% -14% 0;
+  inset: 69% 12% -3% -25%;
   border: 1px solid #d5faff9e;
   border-radius: 50%;
   transform: skewX(-20deg);
   mask-image: linear-gradient(90deg, transparent, #000 45%, transparent);
+}
+
+.rusalka-letter {
+  position: absolute;
+  left: -9%;
+  top: 74%;
+  width: 24%;
+  aspect-ratio: 1.5;
+  border: 1px solid #ad8561;
+  border-radius: 1px;
+  background:
+    linear-gradient(35deg, transparent 43%, #c39b6c 48% 53%, transparent 58%) left top / 52% 80% no-repeat,
+    linear-gradient(-35deg, transparent 43%, #c39b6c 48% 53%, transparent 58%) right top / 52% 80% no-repeat,
+    #f9e3b5;
+  animation: rusalka-letter-bob .9s ease-in-out 4 alternate;
+}
+
+@keyframes rusalka-letter-bob {
+  from { transform: translateY(-14%) rotate(-9deg); }
+  to { transform: translateY(17%) rotate(9deg); }
 }
 
 .discovery-intercom,
@@ -108,7 +128,7 @@
 @keyframes rusalka-swim {
   0% { opacity: 0; transform: translateX(0); }
   18%, 76% { opacity: .9; }
-  100% { opacity: 0; transform: translateX(350%); }
+  100% { opacity: 0; transform: translate(375%, 41%); }
 }
 
 @keyframes discovery-light-reply {

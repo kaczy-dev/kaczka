@@ -77,6 +77,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
             >
               <span className={panoramaReaction}>
                 {(landmark === "lasztownia" || landmark === "park-kasprowicza") && <span />}
+                {landmark === "park-kasprowicza" && <i className="rusalka-letter" />}
               </span>
             </div>
           )}

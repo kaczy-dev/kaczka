@@ -130,6 +130,39 @@
 
 html:is(.reduce-motion, .high-contrast) .city-scene-motion { display: none; }
 
+.rusalka-fog {
+  position: absolute;
+  inset: 58% 0 15% 30%;
+  opacity: .62;
+  /* The left bank cuts into the surface as the water nears the foreground. */
+  clip-path: polygon(8% 0, 100% 11%, 100% 100%, 22% 100%, 0 63%);
+}
+
+.rusalka-fog > span {
+  position: absolute;
+  inset: 12% 2% 38% -9%;
+  background:
+    radial-gradient(ellipse at 38% 58%, #d9eada96, transparent 53%),
+    radial-gradient(ellipse at 74% 40%, #d5efdc72, transparent 49%);
+  animation: rusalka-mist 13s ease-in-out infinite alternate;
+}
+
+.rusalka-fog > span + span {
+  inset: 44% -12% 4% 12%;
+  animation-duration: 17s;
+  animation-delay: -7s;
+  animation-direction: alternate-reverse;
+}
+
+[data-light="day"] .rusalka-fog { opacity: .45; }
+[data-light="dawn"] .rusalka-fog { opacity: .83; }
+[data-boss-scene] .rusalka-fog { opacity: .25; }
+
+@keyframes rusalka-mist {
+  from { transform: translateX(-8%); opacity: .54; }
+  to { transform: translateX(9%); opacity: .93; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   .city-scene-motion { display: none; }
   .market-canopy-light, .pub-window-glow { animation: none; opacity: .46; }

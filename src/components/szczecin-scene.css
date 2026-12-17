@@ -170,18 +170,6 @@
   to { transform: translateX(-50%) rotate(35deg); opacity: 0; }
 }
 
-.park-mist {
-  position: absolute;
-  inset: 52% -10% 12%;
-  background: radial-gradient(ellipse 32% 22% at 30% 42%, #d2e7d99c, transparent),
-    radial-gradient(ellipse 24% 14% at 74% 32%, #ddf1dfa3, transparent);
-  animation: rusalka-mist 9s ease-in-out infinite alternate;
-}
-
-@keyframes rusalka-mist {
-  to { transform: translateX(7%); opacity: .46; }
-}
-
 .street-ripples {
   position: absolute;
   left: 67%;

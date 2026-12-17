@@ -54,7 +54,7 @@ type Landmark = NonNullable<Zone["landmark"]>;
 
 export const szczecinScenes = {
   "waly-chrobrego": { thumb: waterfrontThumb, small: waterfrontSmall, medium: waterfrontMedium, large: waterfrontLarge, effect: "odra-reflections", description: "Tarasy i pawilony Wałów Chrobrego widziane znad Odry." },
-  "park-kasprowicza": { thumb: parkThumb, small: parkSmall, medium: parkMedium, large: parkLarge, effect: "park-mist", description: "Zielony mostek nad Rusałką wśród drzew Parku Kasprowicza." },
+  "park-kasprowicza": { thumb: parkThumb, small: parkSmall, medium: parkMedium, large: parkLarge, effect: null, description: "Zielony mostek nad Rusałką wśród drzew Parku Kasprowicza." },
   lucznicza: { thumb: streetThumb, small: streetSmall, medium: streetMedium, large: streetLarge, effect: "street-ripples", description: "Bloki z balkonami, żywopłoty i chodnik przy ulicy Łuczniczej." },
   "dworzec-niebuszewo": { thumb: stationThumb, small: stationSmall, medium: stationMedium, large: stationLarge, effect: "station-leaf", description: "Ceglany dworzec za łukiem torów tramwajowych przy Orzeszkowej." },
   lasztownia: { thumb: docksThumb, small: docksSmall, medium: docksMedium, large: docksLarge, effect: "crane-glow", description: "Trzy oświetlone żurawie portowe na nabrzeżu Łasztowni." },
@@ -63,7 +63,7 @@ export const szczecinScenes = {
   quistorp: { thumb: towerThumb, small: towerSmall, medium: towerMedium, large: towerLarge, effect: "quistorp-rays", description: "Kamienne arkady i ceglane ruiny wieży w jesiennym Lesie Arkońskim." },
   manhattan: { thumb: marketThumb, small: marketSmall, medium: marketMedium, large: marketLarge, effect: "market-canopy-light", description: "Aleja targowiska Manhattan między pawilonami i skrzynkami warzyw." },
   "pub-klatka-43": { thumb: pubThumb, small: pubSmall, medium: pubMedium, large: pubLarge, effect: "pub-window-glow", description: "Autorskie wnętrze Pubu Klatka 43 z drewnianym barem i ciepłym neonem." },
-} satisfies Record<Landmark, { thumb: string; small: string; medium: string; large: string; effect: string; description: string }>;
+} satisfies Record<Landmark, { thumb: string; small: string; medium: string; large: string; effect: string | null; description: string }>;
 
 interface SceneProps {
   zone: Zone;
@@ -72,7 +72,6 @@ interface SceneProps {
 }
 
 const sceneWeather: Partial<Record<Landmark, "mist" | "rain">> = {
-  "park-kasprowicza": "mist",
   szmaragdowe: "mist",
   quistorp: "mist",
   lucznicza: "rain",
@@ -154,13 +153,14 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss, s
   }, []);
   if (!zone.landmark) return null;
   const layers = shown && shown !== zone.landmark ? [shown, zone.landmark] : [zone.landmark];
+  const sceneEffect = shown && szczecinScenes[shown].effect;
   return (
     <div ref={sceneRef} className="szczecin-scene" data-landmark={zone.landmark} data-panorama={shown} data-light={light}
       data-boss-scene={isBoss || undefined} aria-hidden="true">
       {layers.map(landmark => (
         <Panorama key={landmark} landmark={landmark} pending={landmark !== shown} onReady={setShown} />
       ))}
-      <span className={szczecinScenes[zone.landmark].effect} />
+      {sceneEffect && <span className={sceneEffect} />}
       {shown === zone.landmark && (shown === "dworzec-niebuszewo" || shown === "waly-chrobrego") && (
         <div className="city-scene-motion">
           {shown === "dworzec-niebuszewo" ? <span className="scene-tram" /> : <span className="scene-ship" />}
