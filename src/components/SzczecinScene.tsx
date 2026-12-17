@@ -62,7 +62,7 @@ export const szczecinScenes = {
   szmaragdowe: { thumb: emeraldThumb, small: emeraldSmall, medium: emeraldMedium, large: emeraldLarge, effect: "emerald-reflections", description: "Szmaragdowa tafla jeziora między zalesionymi zboczami Puszczy Bukowej." },
   quistorp: { thumb: towerThumb, small: towerSmall, medium: towerMedium, large: towerLarge, effect: null, description: "Kamienne arkady i ceglane ruiny wieży w jesiennym Lesie Arkońskim." },
   manhattan: { thumb: marketThumb, small: marketSmall, medium: marketMedium, large: marketLarge, effect: "market-canopy-light", description: "Aleja targowiska Manhattan między pawilonami i skrzynkami warzyw." },
-  "pub-klatka-43": { thumb: pubThumb, small: pubSmall, medium: pubMedium, large: pubLarge, effect: "pub-window-glow", description: "Autorskie wnętrze Pubu Klatka 43 z drewnianym barem i ciepłym neonem." },
+  "pub-klatka-43": { thumb: pubThumb, small: pubSmall, medium: pubMedium, large: pubLarge, effect: null, description: "Autorskie wnętrze Pubu Klatka 43 z drewnianym barem i ciepłym neonem." },
 } satisfies Record<Landmark, { thumb: string; small: string; medium: string; large: string; effect: string | null; description: string }>;
 
 interface SceneProps {

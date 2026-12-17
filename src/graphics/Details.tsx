@@ -1,5 +1,6 @@
 import type { Landmark } from "./scenes";
 import { CraneLights } from "@/components/CraneLights";
+import { PubGuests } from "@/components/PubGuests";
 
 // Positions on the 320 × 213 reference panoramas. CSS shares the image's cover crop.
 type Detail = [x: number, y: number, width: number, height: number, color: string];
@@ -64,7 +65,13 @@ export function Details({ id }: { id: Landmark }) {
           <span className="market-shoppers" />
         </>
       )}
-      {id === "pub-klatka-43" && <span className="pub-bartender" />}
+      {id === "pub-klatka-43" && (
+        <>
+          <span className="pub-neon-glow" />
+          <PubGuests />
+          <span className="pub-bartender" />
+        </>
+      )}
       {id === "lucznicza" && <span className="street-car" />}
       {id === "quistorp" && <span className="quistorp-shafts" />}
       {id === "park-kasprowicza" && (

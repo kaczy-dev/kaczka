@@ -106,8 +106,7 @@
   pointer-events: none;
 }
 
-.market-canopy-light,
-.pub-window-glow {
+.market-canopy-light {
   position: absolute;
   inset: 3% 0 20%;
   animation: city-light-breathe 7s ease-in-out infinite alternate;
@@ -128,9 +127,35 @@
   mask-image: repeating-linear-gradient(178deg, #000 0 3px, #0004 4px 5px, #000 6px 11px);
 }
 
-.pub-window-glow {
-  background: radial-gradient(ellipse at 81% 30%, #f8ae3564, transparent 45%),
-    radial-gradient(ellipse at 12% 33%, #6699d329, transparent 25%);
+.pub-neon-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 20% 14% at 87% 9%, #ff783f67, transparent),
+    radial-gradient(ellipse 16% 9% at 86% 44%, #ffb15549, transparent),
+    radial-gradient(ellipse 23% 19% at 52% 81%, #ffbc6740, transparent);
+}
+
+.pub-guests {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pub-guests img {
+  position: absolute;
+  height: auto;
+  filter: brightness(.79) sepia(.22);
+}
+
+.pub-regular {
+  width: 15%;
+  inset: auto auto 15% 11%;
+}
+
+.pub-visitors {
+  width: 12%;
+  inset: auto auto 48% 39%;
 }
 
 @keyframes city-light-breathe {
@@ -207,7 +232,7 @@ html:is(.reduce-motion, .high-contrast) .city-scene-motion { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .city-scene-motion { display: none; }
-  .market-canopy-light, .pub-window-glow { animation: none; opacity: .46; }
+  .market-canopy-light { animation: none; opacity: .46; }
 }
 
 .discovery-scene-motion {

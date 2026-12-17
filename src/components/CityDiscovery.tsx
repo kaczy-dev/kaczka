@@ -9,6 +9,7 @@ import {
 import { Button } from "@/components/ui/button";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import { CraneLights } from "@/components/CraneLights";
+import { PubGuests } from "@/components/PubGuests";
 import type { Zone } from "@/game/data";
 import { cityDiscoveryTotal, cityPostcards, collectCityDiscovery, useHiddenDucks, findHiddenDuck, useCityDiscoveries } from "@/game/cityDiscoveries";
 import { cityTrailFor, cityTrailProgress } from "@/game/cityTrails";
@@ -69,6 +70,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
           <img src={scene.small} srcSet={`${scene.thumb} 320w, ${scene.small} 640w, ${scene.medium} 960w`}
             sizes="(max-width: 448px) calc(100vw - 72px), 400px" alt={scene.description}
             width={960} height={640} decoding="async" className="block aspect-[3/2] w-full object-cover" />
+          {landmark === "pub-klatka-43" && <PubGuests />}
           {activation > 0 && (
             <div
               key={activation}
@@ -84,6 +86,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
               )}
               {landmark === "szmaragdowe" && <span className="discovery-emerald-feather" />}
               {landmark === "quistorp" && <span className="discovery-quistorp-sketch" />}
+              {landmark === "pub-klatka-43" && <span className="discovery-pub-coaster" />}
             </div>
           )}
           {collected && (
@@ -136,6 +139,13 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
                 ? "Kibic z Niebuszewa ma bilet i granatowo-bordowy szalik. Tramwaj dopiero rusza, a on już ćwiczy doping."
                 : "Sąsiad spod 43 wywiesił szalik. Mówi, że nawet domofon na Łuczniczej zna drogę na stadion."}</p>
             </div>
+          </details>
+        )}
+        {landmark === "pub-klatka-43" && collected && (
+          <details className="rounded-lg border border-border p-3 text-sm">
+            <summary className="cursor-pointer font-semibold">Podsłuchaj stałych bywalców</summary>
+            <p className="mt-2"><strong>Pan Zbyszek:</strong> „Rezerwowałem stolik na cztery osoby. Trzy nie przyszły, ale paszteciki się stawiły.”</p>
+            <p className="mt-2"><strong>Para z Manhattanu:</strong> „Mieliśmy wpaść na chwilę. Teraz barman trzyma nam miesięczny.”</p>
           </details>
         )}
         <DialogClose asChild><Button type="button" variant="outline">Wróć do walki</Button></DialogClose>
