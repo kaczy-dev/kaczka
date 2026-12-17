@@ -63,6 +63,8 @@ const colors: Record<CombatVisualEvent, number> = {
   victory: 0xffcc48,
   hit: 0xffefda,
   discover: 0xaaffed,
+  guarded: 0x92d6ff,
+  exposed: 0x9cffcf,
 };
 export async function createRenderer(
   host: HTMLElement,
@@ -127,7 +129,7 @@ export async function createRenderer(
       : undefined;
   if (lightFilter) sun.filters = [lightFilter];
   const glints = Array.from({ length: 24 }, () => sprite(halo));
-  const waterRipples = createWaterRipples(stage, ring);
+  const waterRipples = createWaterRipples(stage, ring, halo);
   const motes = Array.from({ length: 64 }, () => sprite(halo));
   const burst = Array.from({ length: 32 }, () => sprite(leaf));
   let tier = { auto: 2, low: 0, standard: 1, high: 2, ultra: 3 }[quality];
@@ -225,7 +227,6 @@ export async function createRenderer(
       waterRipples.resize(host, id, w, h);
     }
     const { intensity, storm, wind } = weatherAt(id, Date.now());
-    waterRipples.draw(clock, tier, wind);
     const t = clock,
       age = t - since;
     const focusTarget = host.hasAttribute("data-boss-scene") ? 1 : 0;
@@ -238,6 +239,7 @@ export async function createRenderer(
 
     const [x, y] = scene.source;
     const night = host.dataset.light === "night";
+    const waterfront = waterRipples.draw(clock, tier, wind, offset * 5, night);
     sun.position.set(w * x - offset * 10, h * y);
     sun.width = w * (night ? 0.36 : 0.75);
     sun.height = h * (night ? 0.48 : 1.2);
@@ -249,7 +251,7 @@ export async function createRenderer(
       (event === "discover" ? 0.35 * Math.max(0, 1 - age) : 0);
     const water = scene.water;
     glints.forEach((s, i) => {
-      s.visible = i < 6 + tier * 6;
+      s.visible = !waterfront && i < 6 + tier * 6;
       if (!s.visible) return;
       const a = t * (0.65 + (i % 4) * 0.14) + i * 21;
       s.tint = i % 3 ? scene.light : 0xfff9e3;
@@ -319,6 +321,24 @@ export async function createRenderer(
     burst.forEach((s, i) => {
       s.visible = progress < 1 && i < (event === "hit" ? 7 : 12 + 6 * tier);
       if (!s.visible) return;
+      if (event === "guarded" || event === "exposed") {
+        const guarding = event === "guarded";
+        const count = tier > 1 ? 12 : 8;
+        const radius = Math.min(w, h) * (guarding ? .29 - .11 * progress : .16 + .26 * progress);
+        const angle = i / count * Math.PI * 2;
+        s.visible = i <= count;
+        s.texture = i === count ? ring : leaf;
+        s.tint = colors[event];
+        s.alpha = Math.sin(progress * Math.PI) * (i === count ? .42 : .82);
+        s.width = i === count ? radius * 2 : 5;
+        s.height = i === count ? radius * 1.65 : 12;
+        s.rotation = i === count ? 0 : angle + Math.PI / 2;
+        s.position.set(
+          centerX * w + (i === count ? 0 : Math.cos(angle) * radius),
+          centerY * h + (i === count ? 0 : Math.sin(angle) * radius * .82),
+        );
+        return;
+      }
       if (event === "victory") {
         const distance = Math.min(w, h);
         const spread = ((i * 19) % 31) / 30 - 0.5;

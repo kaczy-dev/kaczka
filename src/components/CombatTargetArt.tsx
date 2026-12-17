@@ -60,6 +60,9 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
   const { bossKills, kills } = state.totals;
   const boss = mobIndex === MOBS_PER_BOSS - 1;
   const finishedBoss = boss && mobHp <= 0;
+  const phase = boss ? enemyPhase(state) : undefined;
+  const phaseTitle = phase?.title;
+  const phaseTone = phase?.tone;
   useEffect(() => {
     if (manualHit == null || boss || shouldReduceMotion()) return;
     const winged = mob.art === "pigeon" || mob.art === "gull";
@@ -75,13 +78,13 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
     ], { duration: 210, easing: "ease-out" });
     return () => recoil?.cancel();
   }, [manualHit, boss, mob.art]);
-  const previous = useRef({ zoneId, boss, mobHp, bossKills, kills, lastSavedTs, mob, skills: state.skills, criticalHit, manualHit });
+  const previous = useRef({ zoneId, boss, mobHp, bossKills, kills, lastSavedTs, mob, skills: state.skills, criticalHit, manualHit, phaseTitle });
   const sequence = useRef(0);
   const [feedback, setFeedback] = useState<Feedback | null>(null);
 
   useEffect(() => {
     const before = previous.current;
-    previous.current = { zoneId, boss, mobHp, bossKills, kills, lastSavedTs, mob, skills: state.skills, criticalHit, manualHit };
+    previous.current = { zoneId, boss, mobHp, bossKills, kills, lastSavedTs, mob, skills: state.skills, criticalHit, manualHit, phaseTitle };
     if (before.zoneId !== zoneId || before.lastSavedTs !== lastSavedTs || shouldReduceMotion()) return;
 
     const cast = (["furia", "fala", "wir"] as const).find(id =>
@@ -92,6 +95,7 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
     if (bossDefeated) emitVisual("victory");
     else if (cast) emitVisual(cast);
     else if (criticalHit && criticalHit !== before.criticalHit) emitVisual("critical");
+    else if (before.boss && phaseTone && phaseTitle !== before.phaseTitle && mobHp < before.mobHp) emitVisual(phaseTone);
     else if (manualHit != null && manualHit !== before.manualHit) emitVisual("hit");
 
     if (!before.boss && !boss && kills > before.kills && before.mob.art) {
@@ -103,7 +107,7 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
 
     const kind = bossDefeated ? "defeat" : boss && mobHp < before.mobHp ? "hit" : null;
     if (kind) setFeedback({ id: ++sequence.current, zoneId, kind });
-  }, [zoneId, boss, finishedBoss, mobHp, bossKills, kills, lastSavedTs, mob, state.skills, criticalHit, manualHit]);
+  }, [zoneId, boss, finishedBoss, mobHp, bossKills, kills, lastSavedTs, mob, state.skills, criticalHit, manualHit, phaseTitle, phaseTone]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -115,7 +119,6 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
   const effect = current && bossEffect(zoneId);
   const hit = effect && current?.kind === "hit" && boss;
   const defeated = effect && current?.kind === "defeat" && (!boss || finishedBoss);
-  const phase = boss ? enemyPhase(state) : undefined;
 
   return (
     <span data-boss-id={boss ? zoneId : undefined} data-exposed={boss && !finishedBoss && goldenWaveWindow(state)?.timing === "active"}

@@ -16,12 +16,12 @@ import stationmaster from "@/assets/boss-zawiadowca.webp";
 import crane from "@/assets/boss-dzwigozaur.webp";
 import griffin from "@/assets/boss-gryf.webp";
 import waterfrontGuard from "@/assets/boss-straznik.webp";
-import parkKeeper from "@/assets/boss-opiekun.webp";
+import parkKeeper from "@/assets/boss-rusalka-realistyczny.webp";
 import archer from "@/assets/boss-lucznik.webp";
 import emeraldKnight from "@/assets/boss-czarnodzioby.webp";
 import duckKing from "@/assets/boss-krol-kaczor.webp";
 import marketKing from "@/assets/boss-krol-straganow.webp";
-import pubBouncer from "@/assets/boss-bramkarz.webp";
+import pubBouncer from "@/assets/boss-klatka-realistyczny.webp";
 import chick from "@/assets/mob-chick.webp";
 import mallard from "@/assets/mob-mallard.webp";
 import pigeon from "@/assets/mob-pigeon.webp";
@@ -81,7 +81,8 @@ export function MobPortrait({ zone, boss, mob, defeated = false }: { zone: Zone;
   if (!src || src === unavailable) return <>{mob.emoji}</>;
 
   const movement = defeated ? undefined : boss ? zone.landmark : !mob.variant ? mob.art : undefined;
-  const animatePart = movement === "pigeon" || movement === "gull";
+  const animatePart = movement === "pigeon" || movement === "gull" ||
+    movement === "park-kasprowicza" || movement === "pub-klatka-43";
   return (
     <span className="portrait-layers" data-motion-part={movement}>
     <img
