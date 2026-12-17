@@ -138,6 +138,20 @@ html:is(.reduce-motion, .high-contrast) .city-scene-motion { display: none; }
   clip-path: polygon(8% 0, 100% 11%, 100% 100%, 22% 100%, 0 63%);
 }
 
+.castle-arcade-light {
+  position: absolute;
+  inset: 73% 41% 0 6%;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 20% 62% at 15% 50%, #f6c07680, transparent),
+    radial-gradient(ellipse 18% 63% at 49% 49%, #ffd99c8a, transparent),
+    radial-gradient(ellipse 16% 58% at 78% 53%, #ffc48175, transparent);
+  mix-blend-mode: screen;
+}
+
+.szczecin-scene[data-light="twilight"] .castle-arcade-light { opacity: .46; }
+.szczecin-scene[data-light="night"] .castle-arcade-light { opacity: .87; }
+
 .rusalka-fog > span {
   position: absolute;
   inset: 12% 2% 38% -9%;

@@ -84,7 +84,12 @@ export function Details({ id }: { id: Landmark }) {
           }}
         />
       ))}
-      {id === "zamek" && <span className="castle-hand" />}
+      {id === "zamek" && (
+        <>
+          <span className="castle-hand" />
+          <span className="castle-arcade-light" />
+        </>
+      )}
       {id === "szmaragdowe" && <span className="lake-dragonfly" />}
     </div>
   );

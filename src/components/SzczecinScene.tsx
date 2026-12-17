@@ -58,7 +58,7 @@ export const szczecinScenes = {
   lucznicza: { thumb: streetThumb, small: streetSmall, medium: streetMedium, large: streetLarge, effect: "street-ripples", description: "Bloki z balkonami, żywopłoty i chodnik przy ulicy Łuczniczej." },
   "dworzec-niebuszewo": { thumb: stationThumb, small: stationSmall, medium: stationMedium, large: stationLarge, effect: "station-leaf", description: "Ceglany dworzec za łukiem torów tramwajowych przy Orzeszkowej." },
   lasztownia: { thumb: docksThumb, small: docksSmall, medium: docksMedium, large: docksLarge, effect: null, description: "Trzy oświetlone żurawie portowe na nabrzeżu Łasztowni." },
-  zamek: { thumb: castleThumb, small: castleSmall, medium: castleMedium, large: castleLarge, effect: "courtyard-rays", description: "Jasne skrzydła zamku i Wieża Zegarowa nad brukowanym dziedzińcem." },
+  zamek: { thumb: castleThumb, small: castleSmall, medium: castleMedium, large: castleLarge, effect: null, description: "Jasne skrzydła zamku i Wieża Zegarowa nad brukowanym dziedzińcem." },
   szmaragdowe: { thumb: emeraldThumb, small: emeraldSmall, medium: emeraldMedium, large: emeraldLarge, effect: "emerald-reflections", description: "Szmaragdowa tafla jeziora między zalesionymi zboczami Puszczy Bukowej." },
   quistorp: { thumb: towerThumb, small: towerSmall, medium: towerMedium, large: towerLarge, effect: "quistorp-rays", description: "Kamienne arkady i ceglane ruiny wieży w jesiennym Lesie Arkońskim." },
   manhattan: { thumb: marketThumb, small: marketSmall, medium: marketMedium, large: marketLarge, effect: "market-canopy-light", description: "Aleja targowiska Manhattan między pawilonami i skrzynkami warzyw." },

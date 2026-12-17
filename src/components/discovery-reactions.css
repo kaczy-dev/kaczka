@@ -105,14 +105,26 @@
 }
 
 .discovery-clock {
-  inset: 39% auto auto 66.25%;
-  height: 4.3%;
+  inset: 38.97% auto auto 66.25%;
+  width: 7%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  border-radius: 50%;
+  background: radial-gradient(circle, #ffdb793b 26%, #ffe1a548 40%, transparent 70%);
+  animation: discovery-clock-glow 2s ease-out both;
+}
+
+.discovery-clock::after {
+  content: "";
+  position: absolute;
+  inset: 50% auto auto calc(50% - 1px);
+  height: 33%;
   width: 2px;
   border-radius: 3px;
   background: #ffe28e;
   box-shadow: 0 0 5px #ffbd51;
   transform-origin: 50% 0;
-  animation: discovery-clock-turn 1.3s steps(12) both;
+  animation: discovery-clock-turn 1.55s steps(12) both;
 }
 
 .discovery-token {
@@ -148,8 +160,12 @@
 }
 
 @keyframes discovery-clock-turn {
-  12%, 76% { opacity: 1; }
-  to { opacity: 0; transform: rotate(360deg); }
+  to { transform: rotate(360deg); }
+}
+
+@keyframes discovery-clock-glow {
+  16%, 74% { opacity: 1; }
+  to { opacity: 0; }
 }
 
 @keyframes discovery-token-flip {

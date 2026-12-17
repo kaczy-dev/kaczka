@@ -234,15 +234,10 @@
   18%, 72% { opacity: .9; }
   to { transform: translate(54px, 96px) rotate(195deg); }
 }
-.courtyard-rays, .quistorp-rays {
+.quistorp-rays {
   position: absolute;
   inset: 0;
   animation: dock-illumination 6s ease-in-out infinite alternate;
-}
-.courtyard-rays {
-  background: linear-gradient(123deg, transparent 26%, #ffdb9c30 29%, transparent 36%);
-}
-.quistorp-rays {
   background: linear-gradient(125deg, transparent 30%, #ffd68f30 35%, transparent 45%);
 }
 .emerald-reflections {
