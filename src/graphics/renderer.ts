@@ -355,7 +355,25 @@ export async function createRenderer(
         );
         return;
       }
-      const wave = event === "fala" || event === "discover",
+      if (event === "fala") {
+        const distance = Math.min(w, h);
+        const crest = i < 2;
+        const age = Math.max(0, (progress - (i === 1 ? 0.19 : 0)) / (i === 1 ? 0.81 : 1));
+        const radius = distance * (0.13 + 0.43 * age);
+        const angle = i * 2.4;
+        s.texture = crest ? ring : leaf;
+        s.tint = i % 4 === 0 ? 0xfff0b3 : colors.fala;
+        s.alpha = Math.sin(Math.PI * age) * (crest ? 0.73 : 0.88);
+        s.width = crest ? radius * 2 : 5 + i % 3;
+        s.height = crest ? radius * 0.8 : 9;
+        s.rotation = crest ? 0 : angle + Math.PI / 2;
+        s.position.set(
+          centerX * w + (crest ? 0 : Math.cos(angle) * radius),
+          centerY * h + distance * 0.1 + (crest ? 0 : Math.sin(angle) * radius * 0.4 - age * 10),
+        );
+        return;
+      }
+      const wave = event === "discover",
         spin = event === "wir",
         fire = event === "furia";
       const a = i * 2.4 + (spin ? progress * 9 : 0),
