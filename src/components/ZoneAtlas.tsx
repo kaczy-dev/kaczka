@@ -3,6 +3,7 @@ import { Link } from "@tanstack/react-router";
 import { memo, useEffect, useRef, useState } from "react";
 import { CityAlbum } from "@/components/CityAlbum";
 import { szczecinScenes } from "@/components/SzczecinScene";
+import { CranePilot } from "@/components/CranePilot";
 import { StadiumPanorama } from "@/components/StadiumPanorama";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -188,6 +189,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
                     {locked && <LockKeyhole className="atlas-lock" size={15} aria-label="Zablokowana" />}
                   </button>
                 </DialogClose>
+                {zone.landmark === "lasztownia" && <CranePilot />}
               </li>
             );
           })}

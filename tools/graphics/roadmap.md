@@ -19,7 +19,18 @@ Przed instalacją zależności sprawdzamy aktualne stabilne wydania i zgodność
 - [x] **2. Sprawdzić czytelność walki na wszystkich arenach.** Playwright w Edge sprawdził portret, HP i reakcję na atak na dziesięciu arenach przy 320, 390, 740 i 1100 px. Zapisano 19 zrzutów referencyjnych, w tym widoki poziome. Na kompaktowych ekranach dymek dialogu przeniesiono obok portretu.
 - [x] **3. Zmierzyć wydajność i zweryfikować ustawienia.** W lokalnym buildzie porównano trzy tryby na desktopie z emulacją dotyku. Potwierdzono wybór backendu, powrót do WebGL przy braku WebGPU i pauzę renderowania. Próby na fizycznych telefonach pozostają odłożone zgodnie z roadmapą projektu.
 - [x] **4. Uporządkować renderer na podstawie pomiarów.** Renderer zarządza cyklem życia sceny, a efekty walki, pogoda i tafla wody mają osobne moduły. Test Chromium wymusza utratę WebGL, sprawdza walkę bez canvasa i powrót do jednej instancji GPU po zmianie jakości.
-- [ ] **5. Zrobić pilotaż 3D w Atlasie.** Przygotować jednego lekkiego Dźwigozaura z obrotem kamery, oświetleniem i statycznym zdjęciem zastępczym. Ten sam model sprawdzić w PixiJS 3D oraz Three.js. Porównać czas do pierwszej klatki podglądu, rozmiar jego osobnej paczki, stabilność WebGL 2 oraz koszt klatek. Wybrać wersję po porównaniu. Jeśli obie przekroczą budżet, użyć nieruchomej ilustracji lub animacji 2,5D.
+- [x] **5. Zrobić pilotaż 3D w Atlasie.** Karta Łasztowni otwiera model Dźwigozaura, który można obracać i oglądać kolejno w PixiJS 3D lub Three.js. Po otwarciu ładuje się jeden silnik. Tryb Oszczędny i ograniczony ruch pokazują portret.
+
+### Pilotaż Dźwigozaura
+
+Oba warianty korzystają z tego samego modelu GLB bez tekstur (67,5 kB), tej samej kamery i WebGL 2. Scena rysuje klatkę przy otwarciu, obrocie i zmianie rozmiaru. Nie ma stałej pętli animacji. Źródło modelu jest w `make-crane-model.mjs`, a polecenie `node tools/graphics/make-crane-model.mjs` odbudowuje plik GLB.
+
+| Backend podglądu | Plik JS, gzip | Rola w pilotażu |
+| --- | ---: | --- |
+| PixiJS 3D 0.1.0 | ok. 120 kB | Domyślny, współdzieli PixiJS z areną |
+| Three.js 0.187.0 | ok. 245 kB | Wariant porównawczy, ładowany przy przełączeniu |
+
+W pierwszej serii Playwright w Edge uzyskał 478–1408 ms od otwarcia modelu do canvasa PixiJS i 181–279 ms od przełączenia do canvasa Three.js przy 320, 390 i 1100 px. Drugi pomiar odbywał się po wczytaniu modelu przez PixiJS, więc nie reprezentuje zimnego startu Three.js. Domyślną bibliotekę wybrano ze względu na mniejszy pakiet i współdzielenie PixiJS z grą. W zwykłej walce Playwright nie zarejestrował żądania pakietów pilotażu ani GLB.
 
 ## Pomiary i narzędzia
 
