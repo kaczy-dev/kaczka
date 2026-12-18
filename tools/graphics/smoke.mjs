@@ -6,7 +6,11 @@ const type = process.argv[2] ?? "chromium";
 const browserType = { chromium, firefox, webkit }[type];
 assert.ok(browserType, "Expected chromium, firefox or webkit");
 const port = Number(process.env.PORT ?? 4173);
-const browser = await browserType.launch({ headless: true });
+const browser = await browserType.launch({
+  headless: true,
+  executablePath: process.env.GRAPHICS_BROWSER_PATH,
+  args: type === "chromium" ? ["--enable-unsafe-swiftshader"] : [],
+});
 try {
   const page = await browser.newPage({ viewport: { width: 360, height: 800 }, hasTouch: true });
   const errors = [];
@@ -66,7 +70,7 @@ try {
                 document.querySelector(".combat-target-pose img")?.getAttribute("src") !== old,
               old,
             );
-          const img = page.locator(".combat-target-pose img");
+          const img = page.locator(".combat-target-pose img").first();
           portraits.add(
             await img.evaluate(async (i) => {
               await i.decode();
@@ -83,13 +87,38 @@ try {
       if (await page.locator(".secret-duck").isEnabled()) await page.locator(".secret-duck").tap();
       await page.locator(".secret-duck:disabled").waitFor();
       await page.keyboard.press("Escape");
+      await page.getByRole("dialog").waitFor({ state: "detached" });
     }
-    await page.locator("button[data-skill=furia]").first().tap();
+    await stage.scrollIntoViewIfNeeded();
+    await stage.and(page.locator('[data-rendering="active"]')).waitFor();
+    await page.keyboard.press("q");
     await page.locator(".city-gpu[data-effect=furia]").waitFor();
     await page.emulateMedia({ reducedMotion: "reduce" });
     await canvas.waitFor({ state: "detached" });
     await page.emulateMedia({ reducedMotion: "no-preference" });
     await canvas.waitFor();
+    console.log(route, "OK");
+  }
+  if (type === "chromium") {
+    await page.goto(root + "/battle", { waitUntil: "domcontentloaded" });
+    await canvas.and(page.locator('[data-backend="webgl"]')).waitFor();
+    await canvas.evaluate((element) => {
+      const extension = element.getContext("webgl2")?.getExtension("WEBGL_lose_context");
+      if (!extension) throw new Error("WEBGL_lose_context is unavailable");
+      extension.loseContext();
+    });
+    await canvas.waitFor({ state: "detached" });
+    await stage.and(page.locator('[data-quality="low"]')).waitFor();
+    await page.locator("#arena-attack").tap();
+    await page.locator(".combat-damage").first().waitFor();
+
+    await page.evaluate(() => {
+      for (const detail of ["low", "ultra"]) {
+        window.dispatchEvent(new CustomEvent("kaczygang.graphics.v1", { detail }));
+      }
+    });
+    await canvas.waitFor();
+    assert.equal(await canvas.count(), 1);
   }
   assert.deepEqual(errors, []);
   console.log(type, "OK");

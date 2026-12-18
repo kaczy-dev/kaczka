@@ -20,7 +20,7 @@ node tools/graphics/smoke.mjs firefox
 node tools/graphics/smoke.mjs webkit
 ```
 
-Skrypt używa nowego profilu i lokalnego adresu. Wymaga WebGL. Sprawdza 30 portretów, zmianę stref, ukryte kaczki, Furię oraz ograniczenie ruchu. Przy braku WebGL wykonaj osobną próbę gry z nieruchomą panoramą.
+Skrypt używa nowego profilu i lokalnego adresu. Wymaga WebGL. Sprawdza 30 portretów, zmianę stref, ukryte kaczki, Furię oraz ograniczenie ruchu. W Chromium wymusza też utratę kontekstu WebGL i sprawdza ponowną inicjalizację. Zmienna `GRAPHICS_BROWSER_PATH` pozwala wskazać lokalną przeglądarkę, np. Edge. Przy braku WebGL wykonaj osobną próbę gry z nieruchomą panoramą.
 
 W ustawieniach dostępności wybierz jakość grafiki. Tryb eksperymentalny wymaga Ultra i parametru `?gpu=webgpu`. Domyślnie działa WebGL. Tryb oszczędny wyłącza warstwę GPU. Sprawdź również ponowne otwarcie karty, obrót ekranu i wyłączenie efektów podczas walki.
 

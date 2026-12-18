@@ -18,6 +18,8 @@ import {
   type CombatVisualEvent,
 } from "./scenes";
 import { createWaterRipples } from "./water";
+import { drawCombatEffects } from "./combatEffects";
+import { drawWeather } from "./weather";
 
 function makeTexture(shape: "halo" | "ring" | "bird" | "leaf" | "coin") {
   const c = document.createElement("canvas");
@@ -55,17 +57,6 @@ function makeTexture(shape: "halo" | "ring" | "bird" | "leaf" | "coin") {
   } else p.fill(new Path2D("M2 62 Q0 4 62 2 Q60 60 2 62"));
   return Texture.from(c);
 }
-const colors: Record<CombatVisualEvent, number> = {
-  furia: 0xff6a24,
-  fala: 0xffd24b,
-  wir: 0x9feaff,
-  critical: 0xffed87,
-  victory: 0xffcc48,
-  hit: 0xffefda,
-  discover: 0xaaffed,
-  guarded: 0x92d6ff,
-  exposed: 0x9cffcf,
-};
 export async function createRenderer(
   host: HTMLElement,
   quality: GraphicsQuality,
@@ -132,6 +123,8 @@ export async function createRenderer(
   const waterRipples = createWaterRipples(stage, ring, halo);
   const motes = Array.from({ length: 64 }, () => sprite(halo));
   const burst = Array.from({ length: 32 }, () => sprite(leaf));
+  const combatTextures = { halo, ring, leaf, coin };
+  const weatherTextures = { halo, ring, leaf, bird };
   let tier = { auto: 2, low: 0, standard: 1, high: 2, ultra: 3 }[quality];
   let w = 1,
     h = 1,
@@ -265,145 +258,22 @@ export async function createRenderer(
       );
       s.alpha *= ambientOpacity(s);
     });
-    const rain = scene.weather === "rain",
-      birds = scene.foreground === "birds";
-    motes.forEach((s, i) => {
-      const flight = birds && i < 4;
-      s.visible =
-        flight ||
-        i < (rain ? (12 + 16 * tier) * (0.55 + 0.45 * intensity) : birds ? 4 : 5 + tier * 4);
-      if (!s.visible) return;
-      const speed = 0.7 + (i % 6) * 0.1,
-        phase = i * 2.39 + t * speed;
-      s.rotation = 0;
-      if (flight) {
-        s.texture = bird;
-        s.tint = night ? 0xcbd8db : 0x223044;
-        s.alpha = 0.72;
-        s.width = 10 + i * 2;
-        s.height = 7 + 5 * Math.sin(phase * 4);
-        s.position.set(
-          w * ((t * 0.045 + i * 0.055) % 1),
-          h * (0.18 + i * 0.033) +
-            Math.sin(phase) * 5 -
-            (event === "discover" ? Math.max(0, 1 - age) * 30 : 0),
-        );
-      } else if (rain) {
-        const f = (t * speed * 1.42 + i * 0.377) % 1;
-        const splash = f > 0.89;
-        s.texture = splash ? ring : halo;
-        s.tint = 0xd4edff;
-        s.alpha = splash ? (1 - f) * 3 : 0.34;
-        s.width = splash ? (f - 0.89) * 150 : 1.7;
-        s.height = splash ? s.width * 0.25 : 15 + speed * 7;
-        s.rotation = splash ? 0 : 0.13 + wind * 0.12;
-        s.position.set(
-          w * ((i * 0.613 + 1 - f * 0.09) % 1),
-          h * ((splash ? 0.89 : f) + 0.09 * ((i * 0.31) % 1)),
-        );
-      } else {
-        const falling = scene.foreground === "leaves";
-        s.texture = falling ? leaf : halo;
-        s.tint = falling ? 0xffbe55 : scene.light;
-        s.alpha = 0.48 + 0.26 * Math.sin(phase);
-        s.width = falling ? 6 + 3 * Math.sin(phase) : 5 + (i % 6);
-        s.height = falling ? 10 : s.width;
-        s.rotation = phase;
-        const progress = (t * 0.065 * speed + i * 0.739) % 1;
-        s.position.set(
-          w * ((i * 0.618) % 1) + 18 * Math.sin(phase) + wind * progress * 26 - offset * 22,
-          h * (falling ? progress : 1 - progress),
-        );
-      }
-      s.alpha *= ambientOpacity(s);
-    });
-    const duration = event === "hit" ? 0.24 : event === "furia" ? 0.36 : event === "victory" ? 1.1 : 0.7;
-    const progress = age / duration;
-    burst.forEach((s, i) => {
-      s.visible = progress < 1 && i < (event === "hit" ? 7 : 12 + 6 * tier);
-      if (!s.visible) return;
-      if (event === "guarded" || event === "exposed") {
-        const guarding = event === "guarded";
-        const count = tier > 1 ? 12 : 8;
-        const radius = Math.min(w, h) * (guarding ? .29 - .11 * progress : .16 + .26 * progress);
-        const angle = i / count * Math.PI * 2;
-        s.visible = i <= count;
-        s.texture = i === count ? ring : leaf;
-        s.tint = colors[event];
-        s.alpha = Math.sin(progress * Math.PI) * (i === count ? .42 : .82);
-        s.width = i === count ? radius * 2 : 5;
-        s.height = i === count ? radius * 1.65 : 12;
-        s.rotation = i === count ? 0 : angle + Math.PI / 2;
-        s.position.set(
-          centerX * w + (i === count ? 0 : Math.cos(angle) * radius),
-          centerY * h + (i === count ? 0 : Math.sin(angle) * radius * .82),
-        );
-        return;
-      }
-      if (event === "victory") {
-        const distance = Math.min(w, h);
-        const spread = ((i * 19) % 31) / 30 - 0.5;
-        const lift = 0.64 + ((i * 13) % 17) / 32;
-        s.texture = coin;
-        s.tint = 0xffffff;
-        s.alpha = Math.min(1, (1 - progress) / 0.27);
-        s.width = (8 + i % 4) * Math.max(0.25, Math.abs(Math.cos(i + progress * 15)));
-        s.height = 9 + i % 4;
-        s.rotation = spread + progress;
-        s.position.set(
-          centerX * w + spread * progress * distance,
-          centerY * h + (-lift * progress + 1.07 * progress * progress) * distance,
-        );
-        return;
-      }
-      if (event === "fala") {
-        const distance = Math.min(w, h);
-        const crest = i < 2;
-        const age = Math.max(0, (progress - (i === 1 ? 0.19 : 0)) / (i === 1 ? 0.81 : 1));
-        const radius = distance * (0.13 + 0.43 * age);
-        const angle = i * 2.4;
-        s.texture = crest ? ring : leaf;
-        s.tint = i % 4 === 0 ? 0xfff0b3 : colors.fala;
-        s.alpha = Math.sin(Math.PI * age) * (crest ? 0.73 : 0.88);
-        s.width = crest ? radius * 2 : 5 + i % 3;
-        s.height = crest ? radius * 0.8 : 9;
-        s.rotation = crest ? 0 : angle + Math.PI / 2;
-        s.position.set(
-          centerX * w + (crest ? 0 : Math.cos(angle) * radius),
-          centerY * h + distance * 0.1 + (crest ? 0 : Math.sin(angle) * radius * 0.4 - age * 10),
-        );
-        return;
-      }
-      const wave = event === "discover",
-        spin = event === "wir",
-        fire = event === "furia";
-      const distance = Math.min(w, h);
-      const a = i * 2.4 + (spin ? progress * 8 : 0);
-      const r = (0.15 + progress * (fire ? 0.17 : spin ? 0.24 : 0.5)) * distance;
-      s.texture = wave && i === 0 ? ring : fire ? halo : leaf;
-      s.tint = colors[event];
-      s.alpha = (1 - progress) * (fire ? 0.72 : 0.92);
-      s.width = wave && i === 0 ? r * 2 : fire ? 9 + i % 4 : 6;
-      s.height = wave && i === 0 ? r * 1.5 : fire ? 17 + i % 5 : 11;
-      s.rotation = wave && i === 0 ? 0 : a + progress * 3;
-      const dx = Math.cos(a) * r,
-        dy = Math.sin(a) * r;
-      s.position.set(
-        w * centerX + (wave && !i ? 0 : dx),
-        h * centerY +
-          (wave && !i
-            ? 0
-            : spin
-              ? dy * 0.24 + distance * (0.22 - progress * 0.16)
-              : fire
-                ? dy * 0.53 - progress * distance * 0.16
-                : dy),
-      );
-    });
+    drawWeather(motes, weatherTextures, scene, {
+      width: w,
+      height: h,
+      tier,
+      time: t,
+      intensity,
+      wind,
+      offset,
+      night,
+      discoveryLift: event === "discover" ? Math.max(0, 1 - age) * 30 : 0,
+    }, ambientOpacity);
+    drawCombatEffects(burst, combatTextures, { event, age, tier, width: w, height: h, centerX, centerY });
     try {
       gpu.render(stage);
     } catch {
-      destroy();
+      fallback();
       return;
     }
     raf = requestAnimationFrame(draw);
@@ -422,6 +292,11 @@ export async function createRenderer(
       delete canvas.dataset.effect;
     }
   }
+  function fallback() {
+    host.dataset.quality = "low";
+    destroy();
+  }
+
   function destroy() {
     if (destroyed) return;
     destroyed = true;
@@ -432,7 +307,7 @@ export async function createRenderer(
     document.removeEventListener("visibilitychange", syncRendering);
     parent.removeEventListener("pointermove", point);
     parent.removeEventListener("pointerdown", point);
-    canvas.removeEventListener("webglcontextlost", destroy);
+    canvas.removeEventListener("webglcontextlost", fallback);
     host.style.removeProperty("--drift");
     delete host.dataset.rendering;
     canvas.remove();
@@ -448,7 +323,7 @@ export async function createRenderer(
   resize();
   visibility.observe(host);
   modal.observe(pauseSignal);
-  canvas.addEventListener("webglcontextlost", destroy);
+  canvas.addEventListener("webglcontextlost", fallback);
   document.addEventListener("visibilitychange", syncRendering);
   return { emit, destroy };
 }
