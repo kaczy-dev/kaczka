@@ -317,7 +317,8 @@ export async function createRenderer(
       }
       s.alpha *= ambientOpacity(s);
     });
-    const progress = age / (event === "hit" ? 0.24 : event === "victory" ? 1.1 : 0.7);
+    const duration = event === "hit" ? 0.24 : event === "furia" ? 0.36 : event === "victory" ? 1.1 : 0.7;
+    const progress = age / duration;
     burst.forEach((s, i) => {
       s.visible = progress < 1 && i < (event === "hit" ? 7 : 12 + 6 * tier);
       if (!s.visible) return;
@@ -376,13 +377,14 @@ export async function createRenderer(
       const wave = event === "discover",
         spin = event === "wir",
         fire = event === "furia";
-      const a = i * 2.4 + (spin ? progress * 9 : 0),
-        r = (0.15 + progress * 0.5) * Math.min(w, h);
+      const distance = Math.min(w, h);
+      const a = i * 2.4 + (spin ? progress * 8 : 0);
+      const r = (0.15 + progress * (fire ? 0.17 : spin ? 0.24 : 0.5)) * distance;
       s.texture = wave && i === 0 ? ring : fire ? halo : leaf;
       s.tint = colors[event];
-      s.alpha = (1 - progress) * 0.92;
-      s.width = wave && i === 0 ? r * 2 : fire ? 16 : 6;
-      s.height = wave && i === 0 ? r * 1.5 : fire ? 30 : 11;
+      s.alpha = (1 - progress) * (fire ? 0.72 : 0.92);
+      s.width = wave && i === 0 ? r * 2 : fire ? 9 + i % 4 : 6;
+      s.height = wave && i === 0 ? r * 1.5 : fire ? 17 + i % 5 : 11;
       s.rotation = wave && i === 0 ? 0 : a + progress * 3;
       const dx = Math.cos(a) * r,
         dy = Math.sin(a) * r;
@@ -392,9 +394,9 @@ export async function createRenderer(
           (wave && !i
             ? 0
             : spin
-              ? dy * 0.3 + h * (0.38 - progress * 0.8)
+              ? dy * 0.24 + distance * (0.22 - progress * 0.16)
               : fire
-                ? dy * 0.55 - progress * h * 0.37
+                ? dy * 0.53 - progress * distance * 0.16
                 : dy),
       );
     });

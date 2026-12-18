@@ -1,5 +1,7 @@
 # Kontrola grafiki
 
+Kolejność wdrożeń i kryteria odbioru opisuje [plan rozwoju grafiki](roadmap.md).
+
 ## Agenci do pracy nad mapami
 
 - **Artysta techniczny.** Obejrzyj panoramę i zmiany w grafice mapy. Oceń położenie efektów względem obiektów na zdjęciu, czytelność postaci w mobilnym kadrze oraz tempo animacji. Wskaż maksymalnie trzy konkretne poprawki.
