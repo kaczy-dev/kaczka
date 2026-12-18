@@ -56,11 +56,26 @@
 .szczecin-scene[data-light="night"] .scene-tram { --tram-light: 1; }
 
 .scene-ship {
-  inset: 68% auto auto 52%;
+  inset: 71% auto auto 38%;
   width: 14%;
   aspect-ratio: 280 / 82;
   background-image: url("../assets/odra-ship-280.webp");
   animation: scene-ship-sailing 25s linear infinite;
+}
+
+.scene-ship::before {
+  content: "";
+  position: absolute;
+  inset: 88% 20% -64% 12%;
+  background:
+    radial-gradient(ellipse 20% 65% at 25% 35%, #f6c27889, transparent),
+    radial-gradient(ellipse 24% 67% at 68% 30%, #ffdfaf82, transparent);
+  mask-image: repeating-linear-gradient(178deg, #000 0 2px, #0003 3px 4px);
+  opacity: .48;
+}
+
+.szczecin-scene:is([data-light="night"], [data-light="twilight"]) .scene-ship::before {
+  opacity: .9;
 }
 
 .scene-ship::after {
@@ -69,7 +84,9 @@
   inset: auto 52% -10% -62%;
   height: 24%;
   border-radius: 100%;
-  background: repeating-linear-gradient(175deg, transparent 0 2px, #dce8e982 3px 4px);
+  background:
+    linear-gradient(173deg, transparent 39%, #dce8e982 48%, transparent 57%),
+    linear-gradient(184deg, transparent 43%, #dce8e951 53%, transparent 62%);
   mask-image: radial-gradient(ellipse at 72% 45%, #000, transparent 72%);
 }
 
@@ -90,7 +107,7 @@
   0%, 6% { opacity: 0; transform: translate(-48%, 0) rotate(-1deg); }
   15% { opacity: .92; }
   70% { opacity: .88; }
-  86%, 100% { opacity: 0; transform: translate(180%, 12%) rotate(1deg); }
+  86%, 100% { opacity: 0; transform: translate(220%, 12%) rotate(1deg); }
 }
 
 [data-city-arena]:is([data-city-arena="manhattan"], [data-city-arena="pub-klatka-43"]) .combat-target-art {
