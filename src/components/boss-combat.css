@@ -331,3 +331,18 @@ html.high-contrast .boss-phase-quip {
   background: var(--background);
   color: var(--foreground);
 }
+
+@media (max-width: 359px), (max-width: 767px) and (max-height: 480px) {
+  .boss-phase-quip {
+    inset: auto calc(100% - .35rem) 2% auto;
+    max-width: min(31vw, 8rem);
+    padding: .23rem .35rem;
+    translate: none;
+    font-size: .68rem;
+  }
+
+  .boss-phase-quip::before {
+    inset: auto -4px .55rem auto;
+    border-width: 1px 1px 0 0;
+  }
+}
