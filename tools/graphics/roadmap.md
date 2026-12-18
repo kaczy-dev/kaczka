@@ -17,13 +17,27 @@ Przed instalacją zależności sprawdzamy aktualne stabilne wydania i zgodność
 
 - [x] **1. Dopracować Furię i Piórowy Wir.** Furia ma krótki błysk przy trafieniu, a Wir prowadzi pióra bliżej podłoża. Oba efekty korzystają z istniejących tekstur i puli sprite’ów.
 - [x] **2. Sprawdzić czytelność walki na wszystkich arenach.** Playwright w Edge sprawdził portret, HP i reakcję na atak na dziesięciu arenach przy 320, 390, 740 i 1100 px. Zapisano 19 zrzutów referencyjnych, w tym widoki poziome. Na kompaktowych ekranach dymek dialogu przeniesiono obok portretu.
-- [ ] **3. Zmierzyć wydajność i dostroić ustawienia.** W pięciu zimnych uruchomieniach na profil porównać pierwszą użyteczną klatkę areny, opóźnienie tapnięcia, p95 czasu klatki w walce i rozmiar pobranych zasobów. Sprawdzić Oszczędną, Ultra i eksperymentalny WebGPU, a także pauzę po zmianie karty i po otwarciu okna. Próby na fizycznych telefonach pozostają odłożone zgodnie z roadmapą projektu.
+- [x] **3. Zmierzyć wydajność i zweryfikować ustawienia.** W lokalnym buildzie porównano trzy tryby na desktopie z emulacją dotyku. Potwierdzono wybór backendu, powrót do WebGL przy braku WebGPU i pauzę renderowania. Próby na fizycznych telefonach pozostają odłożone zgodnie z roadmapą projektu.
 - [ ] **4. Uporządkować renderer na podstawie pomiarów.** Powierzyć cykl życia sceny jednemu modułowi. Wydzielić efekty walki, warstwy pogody i taflę wody zgodnie z ich danymi wejściowymi. Współdzielić przeliczanie kadru panoramy w miejscach, które korzystają z tych samych współrzędnych. Dopisać test regresji utraty kontekstu i zwalniania zasobów. Logika rund, obrażeń i zapisu pozostaje po stronie obecnego silnika gry.
 - [ ] **5. Zrobić pilotaż 3D w Atlasie.** Przygotować jednego lekkiego Dźwigozaura z obrotem kamery, oświetleniem i statycznym zdjęciem zastępczym. Ten sam model sprawdzić w PixiJS 3D oraz Three.js. Porównać czas do pierwszej klatki podglądu, rozmiar jego osobnej paczki, stabilność WebGL 2 oraz koszt klatek. Wybrać wersję po porównaniu. Jeśli obie przekroczą budżet, użyć nieruchomej ilustracji lub animacji 2,5D.
 
 ## Pomiary i narzędzia
 
-Próba zamykająca oprawę walki w Edge objęła portrety bossów i paski HP na dziesięciu arenach, uruchomienie Furii i Wiru oraz przełączanie Oszczędnej, Ultra i ograniczonego ruchu. Widoki miały 320, 390 i 1100 px szerokości. Na Łuczniczej p95 odstępu między 45 kolejnymi wywołaniami `requestAnimationFrame` wyniosło 16,7–16,8 ms w obu trybach. To próba lokalna w przeglądarce desktopowej. Pełne porównanie backendów, pomiary startu i referencje zrzutów pozostają w planie.
+Próba zamykająca oprawę walki w Edge objęła dziesięć aren, Furię, Wir oraz ograniczony ruch.
+
+### Porównanie backendów na Łuczniczej
+
+Pięć nowych kontekstów Edge 159 na tryb, w kolejności Oszczędna → WebGL → WebGPU. Lokalny build produkcyjny, RTX 2070, emulacja dotyku 390 × 800 px i DPR 2, wyłączony cache HTTP, osiem dotknięć w każdym przebiegu, bez ograniczania CPU i sieci. Pierwsze uruchomienie Oszczędnej trwało 1703 ms, dlatego mediany obejmują sesje z serwerem i procesem przeglądarki rozgrzanymi w różnym stopniu.
+
+| Tryb i aktywny backend | Gotowa plansza i przycisk | Dotknięcie do dwóch klatek po zmianie DOM | p95 odstępu klatek | Zasoby |
+| --- | ---: | ---: | ---: | ---: |
+| Oszczędna · bez canvasa | 259 ms | 31 ms | 16,8 ms | 415 kB |
+| Ultra · WebGL | 245 ms | 31 ms | 16,8 ms | 862 kB |
+| Ultra z eksperymentem · WebGPU | 252 ms | 31 ms | 16,8 ms | 880 kB |
+
+W tabeli podano mediany z pięciu przebiegów. Rozmiary to zakodowane bajty odpowiedzi do gotowości sceny i oczekiwanego backendu. Odstępy klatek pochodzą z `requestAnimationFrame` i opisują rytm przeglądarki podczas serii ataków. Canvas obu backendów pauzował pod oknem odkrycia i wracał po jego zamknięciu. Osobna próba potwierdziła powrót do WebGL po wyłączeniu dostępu do WebGPU, pauzę i wznowienie po symulowanej zmianie widoczności oraz dostępność przycisku ataku z ograniczonym ruchem.
+
+Profil utrzymał tempo zbliżone do 60 klatek na sekundę w każdym trybie. Brak przewagi WebGPU w tej próbie uzasadnia zachowanie WebGL jako domyślnego backendu i WebGPU jako eksperymentu. Tryb Oszczędny pobrał około 52% mniej danych niż Ultra z WebGL. Wyniki dotyczą komputera testowego i nie rozstrzygają wydajności na fizycznych telefonach.
 
 - Playwright uruchamia powtarzalne scenariusze na zbudowanej aplikacji. Zapis testowy, pora dnia i viewport są jawne. Sprawdzamy Chromium, WebKit oraz Firefox, wymuszone ograniczenie ruchu i odmowę dostępu do GPU.
 - Chrome DevTools Performance zapisuje przebieg renderowania. Dla każdej próby zachowujemy wersję przeglądarki, profil urządzenia, jakość, backend i warunki uruchomienia. WebGPU oceniamy na rzeczywistym backendzie GPU, bo wynik emulacji programowej nie reprezentuje telefonu.
