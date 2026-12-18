@@ -38,6 +38,7 @@ const variants: Record<NonNullable<Mob["variant"]>, string> = {
   royal: royalArt,
   mage: mageArt,
   ticket: ticketArt,
+  "loop-pigeon": pigeon,
   docker: dockerArt,
   squire: squireArt,
   jester: jesterArt,
@@ -80,7 +81,8 @@ export function MobPortrait({ zone, boss, mob, defeated = false }: { zone: Zone;
         : mob.art && mobPortraits[mob.art];
   if (!src || src === unavailable) return <>{mob.emoji}</>;
 
-  const movement = defeated ? undefined : boss ? zone.landmark : !mob.variant ? mob.art : undefined;
+  const movement = defeated ? undefined : boss ? zone.landmark : mob.variant === "ticket"
+    ? "ticket" : (!mob.variant || mob.variant === "loop-pigeon") ? mob.art : undefined;
   const animatePart = movement === "pigeon" || movement === "gull" ||
     movement === "park-kasprowicza" || movement === "pub-klatka-43";
   return (

@@ -4,6 +4,8 @@ import { CalendarDays, RotateCcw, Swords, Trophy } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { CombatDamage } from "@/components/CombatDamage";
 import { CombatTargetArt } from "@/components/CombatTargetArt";
+import { BossDodge, BossReactionCue } from "@/components/BossReaction";
+import { useBossReaction } from "@/hooks/useBossReaction";
 import { CombatTargetStatus } from "@/components/CombatTargetStatus";
 import { SkillBar } from "@/components/SkillBar";
 import { SzczecinBackdrop } from "@/components/SzczecinScene";
@@ -135,14 +137,15 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
     return () => window.cancelAnimationFrame(frame);
   }, [focusAttack, won]);
 
-  function attack() {
-    dispatch({ type: "attack", now: Date.now(), roll: Math.random() });
+  const reaction = useBossReaction(state, strike);
+  function strike(counter: boolean) {
+    dispatch({ type: "attack", now: Date.now(), roll: Math.random(), counter });
   }
   function cast(skill: TrainingSkill) {
     dispatch({ type: "cast", skill, now: Date.now() });
   }
-  const attackInput = useAttackButton(attack);
-  useHotkeys({ " ": attack, enter: attack, q: () => cast("furia"), w: () => cast("fala") });
+  const attackInput = useAttackButton(reaction.attack);
+  useHotkeys({ " ": reaction.attack, enter: reaction.attack, d: reaction.dodge, q: () => cast("furia"), w: () => cast("fala") });
 
   return (
     <section aria-label="Pojedynek treningowy" className="battle-card space-y-3 rounded-xl border border-border bg-card p-2 sm:p-3">
@@ -158,6 +161,7 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
           <CombatTargetArt state={state} mob={zone.boss} popKey={lastHit?.sequence ?? 0}
             criticalHit={lastHit?.crit ? lastHit.sequence : 0} manualHit={lastHit?.sequence} />
         </button>
+        <BossReactionCue reaction={reaction} />
       </div>
       {won ? (
         <div className="space-y-2 px-1 pb-1">
@@ -173,14 +177,14 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
         </div>
       ) : (
         <div className="space-y-2 px-1">
-          <Button ref={attackRef} type="button" {...attackInput} className="min-h-12 w-full font-display text-lg">
+          <div className="boss-attack-row"><Button ref={attackRef} type="button" {...attackInput} className="min-h-12 w-full font-display text-lg">
             <Swords size={19} aria-hidden /> Atakuj
-          </Button>
+          </Button><BossDodge reaction={reaction} /></div>
           <SkillBar state={state} visibleSkills={trainingSkills}
             onCast={skill => { if (skill === "furia" || skill === "fala") cast(skill); }} />
           {startedAt !== null && (
             <Button type="button" variant="ghost" className="min-h-11 w-full" onClick={onRestart}>
-              Zacznij od nowa
+              {reaction.config ? "Powtórz próbę" : "Zacznij od nowa"}
             </Button>
           )}
         </div>

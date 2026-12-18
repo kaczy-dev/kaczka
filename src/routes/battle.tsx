@@ -25,6 +25,8 @@ import { SkillBar } from "@/components/SkillBar";
 import { FirstRoundHint } from "@/components/FirstRoundHint";
 import { CombatTargetStatus } from "@/components/CombatTargetStatus";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
+import { BossDodge, BossReactionCue } from "@/components/BossReaction";
+import { useBossReaction } from "@/hooks/useBossReaction";
 import { ZoneAtlas } from "@/components/ZoneAtlas";
 import { CombatDamage } from "@/components/CombatDamage";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
@@ -196,15 +198,17 @@ function BattlePage() {
     };
   }, [zone, state.totals.kills, isBoss]);
 
+  const reaction = useBossReaction(state, strike);
+  const attack = reaction.attack;
   const attackInput = useAttackButton(attack);
   const { burst, showDamage } = useDamageBurst(state.zoneId, state.totals.kills);
 
-  function attack() {
+  function strike(counter: boolean) {
     const now = performance.now();
     const newCombo = now - streak.current.last < COMBO_WINDOW_MS ? streak.current.hits + 1 : 1;
     streak.current = { hits: newCombo, last: now };
     setCombo(newCombo);
-    const { dmg, crit } = performClick(newCombo);
+    const { dmg, crit } = performClick(newCombo, counter);
     const animate = !shouldReduceMotion();
     if (animate) {
       if (crit) setCriticalHit(sequence => sequence + 1);
@@ -223,6 +227,7 @@ function BattlePage() {
     h: () => navigate({ to: "/" }),
     q: () => dispatch({ type: "castSkill", id: "furia" }),
     w: () => dispatch({ type: "castSkill", id: "fala" }),
+    d: reaction.dodge,
     t: () => dispatch({ type: "castSkill", id: "wir" }),
     "/": () => attackBtnRef.current?.focus(),
   });
@@ -297,6 +302,7 @@ function BattlePage() {
               <SzczecinBackdrop
                 zone={zone}
                 isBoss={isBoss}
+                roundsWon={state.totals.roundsWon}
                 supporterWave={portowcyDopingActive(zone.landmark, state.totals.roundsWon, state.round)}
               />
             )}
@@ -348,6 +354,7 @@ function BattlePage() {
               <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit}
                 manualHit={burst?.targetKills === state.totals.kills ? burst.time : undefined} />
             </button>
+            <BossReactionCue reaction={reaction} />
           </div>
 
 
@@ -360,6 +367,7 @@ function BattlePage() {
                   <span key={combo} className="combo-window" aria-hidden style={{ animationDuration: COMBO_WINDOW_MS + "ms" }} />
                 )}
               </div>
+              <div className="boss-attack-row">
               <Button
                 id="arena-attack"
                 ref={attackBtnRef}
@@ -369,6 +377,8 @@ function BattlePage() {
               >
                 <Swords aria-hidden size={21} /> ATAKUJ
               </Button>
+              <BossDodge reaction={reaction} />
+              </div>
             </div>
             <div className="battle-skills px-3">
               <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />

@@ -259,3 +259,17 @@
   66% { opacity: .95; transform: translateY(-200%) rotateY(360deg); }
   to { opacity: 0; transform: translateY(-225%) rotateY(540deg); }
 }
+.city-hunt-spot {
+  position: absolute;
+  z-index: 3;
+  display: grid;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  translate: -50% -50%;
+  color: #fff0ab;
+  touch-action: manipulation;
+}
+.city-hunt-spot > span {
+  text-shadow: 0 1px 3px #201506, 0 0 6px #ffdb7c;
+}

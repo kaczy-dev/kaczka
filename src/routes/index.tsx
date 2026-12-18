@@ -30,6 +30,8 @@ import { SkillBar } from "@/components/SkillBar";
 import { FirstRoundHint } from "@/components/FirstRoundHint";
 import { CombatTargetStatus } from "@/components/CombatTargetStatus";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
+import { BossDodge, BossReactionCue } from "@/components/BossReaction";
+import { useBossReaction } from "@/hooks/useBossReaction";
 import { combatNumber } from "@/game/combatNumber";
 import { portowcyDopingActive } from "@/game/cityCombatEvents";
 import { CombatDamage } from "@/components/CombatDamage";
@@ -264,6 +266,8 @@ function KaczygangPage() {
     }
   }, [state.prestige.resets, state.prestige.history]);
 
+  const reaction = useBossReaction(state, strike);
+  const handleClick = reaction.attack;
   const attackInput = useAttackButton(handleClick);
   const { burst, showDamage } = useDamageBurst(state.zoneId, state.totals.kills);
 
@@ -273,9 +277,9 @@ function KaczygangPage() {
     return () => window.clearTimeout(timer);
   }, [deathFx]);
 
-  function handleClick() {
+  function strike(counter: boolean) {
     const defeatedMob = currentMob;
-    const { dmg, crit } = performClick();
+    const { dmg, crit } = performClick(0, counter);
     const animate = !shouldReduceMotion();
     const defeated = dmg >= state.mobHp;
     playHit(crit);
@@ -317,6 +321,7 @@ function KaczygangPage() {
     u: () => dispatch({ type: "equipBestPerSlot" }),
     q: () => dispatch({ type: "castSkill", id: "furia" }),
     w: () => dispatch({ type: "castSkill", id: "fala" }),
+    d: reaction.dodge,
     t: () => dispatch({ type: "castSkill", id: "wir" }),
     "/": () => attackBtnRef.current?.focus(),
   });
@@ -431,6 +436,7 @@ function KaczygangPage() {
             <SzczecinBackdrop
               zone={zone}
               isBoss={isBoss}
+              roundsWon={state.totals.roundsWon}
               supporterWave={portowcyDopingActive(zone.landmark, state.totals.roundsWon, state.round)}
             />
           )}
@@ -467,15 +473,18 @@ function KaczygangPage() {
                 manualHit={burst?.targetKills === state.totals.kills ? burst.time : undefined} />
             </button>
             <div className="mob-floor" aria-hidden />
+            <BossReactionCue reaction={reaction} />
           </div>
         </div>
 
-        <div className="combat-actions mb-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2 lefty-swap">
+        <div data-boss-reaction={reaction.config ? "true" : undefined}
+          className="combat-actions mb-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2 lefty-swap">
           <Button ref={attackBtnRef} {...attackInput} size="lg" className="btn-attack min-h-12 touch-manipulation w-full font-display text-lg tracking-wider">
             <span aria-hidden className="attack-icon"><Swords size={21} /></span> ATAKUJ <span className="attack-power tabular-nums">· {combatNumber(clickDmg)}</span>
           </Button>
+          <BossDodge reaction={reaction} />
           <Button asChild size="lg" variant="outline" className="min-h-12 px-3 sm:px-8 font-display tracking-wider">
-            <Link to="/battle"><Castle aria-hidden size={18} /> Arena</Link>
+            <Link to="/battle" aria-label="Arena"><Castle aria-hidden size={18} />{!reaction.config && " Arena"}</Link>
           </Button>
         </div>
         <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />

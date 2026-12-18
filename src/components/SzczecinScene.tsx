@@ -69,6 +69,7 @@ interface SceneProps {
   zone: Zone;
   isBoss: boolean;
   supporterWave?: boolean;
+  roundsWon?: number;
 }
 
 const sceneWeather: Partial<Record<Landmark, "mist" | "rain">> = {
@@ -138,10 +139,22 @@ function Panorama({ landmark, pending, onReady }: {
   );
 }
 
-export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss, supporterWave }: SceneProps) {
+export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss, supporterWave, roundsWon }: SceneProps) {
   const sceneRef = useGraphics();
   const [shown, setShown] = useState(zone.landmark);
   const [light, setLight] = useState(readSceneLight);
+  const [departure, setDeparture] = useState(false);
+  const priorRound = useRef({ landmark: zone.landmark, roundsWon });
+  useEffect(() => {
+    const previous = priorRound.current;
+    priorRound.current = { landmark: zone.landmark, roundsWon };
+    const departing = zone.landmark === "dworzec-niebuszewo" && previous.landmark === zone.landmark &&
+      roundsWon !== undefined && previous.roundsWon !== undefined && roundsWon > previous.roundsWon;
+    setDeparture(departing);
+    if (!departing) return;
+    const timer = window.setTimeout(() => setDeparture(false), 4800);
+    return () => window.clearTimeout(timer);
+  }, [roundsWon, zone.landmark]);
   useEffect(() => {
     const refresh = () => setLight(readSceneLight());
     const timerId = window.setInterval(refresh, 60_000);
@@ -163,7 +176,12 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss, s
       {sceneEffect && <span className={sceneEffect} />}
       {shown === zone.landmark && (shown === "dworzec-niebuszewo" || shown === "waly-chrobrego") && (
         <div className="city-scene-motion">
-          {shown === "dworzec-niebuszewo" ? <span className="scene-tram" /> : <span className="scene-ship" />}
+          {shown === "dworzec-niebuszewo" ? (
+            <>
+              <span className="scene-tram" data-departure={departure || undefined} />
+              {departure && <span className="station-departure-board" />}
+            </>
+          ) : <span className="scene-ship" />}
         </div>
       )}
       {shown === zone.landmark && <Details id={shown} />}

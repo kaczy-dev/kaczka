@@ -67,11 +67,20 @@ const traits: Partial<Record<NonNullable<Mob["variant"]>, EnemyTrait>> = {
           tone: "exposed",
           multiplier: ({ critical, combo }) => (critical || combo >= 5 ? 1.3 : 1),
         },
-  ticket: {
-    title: "Kontrola biletów",
+  "loop-pigeon": (health) => health > 0.5
+    ? { title: "Lądowanie na pętli", hint: "Przy połowie HP gołąb odsłoni pióra." }
+    : {
+      title: "Pióra na peronie",
+      hint: "Ręczne ataki zadają o 15% więcej.",
+      tone: "exposed",
+      multiplier: () => 1.15,
+    },
+  ticket: (health) => ({
+    title: health <= 0.3 ? "Gdzie ja mam ten bilet?" : "Kontrola biletów",
     hint: "Atak +25% przy combo 5+ lub od 30% HP w dół.",
+    tone: health <= 0.3 ? "exposed" : undefined,
     multiplier: ({ combo, health }) => (combo >= 5 || health <= 0.3 ? 1.25 : 1),
-  },
+  }),
   docker: {
     title: "Hej, to mój paprykarz!",
     hint: "Krytyki zadają o 25% więcej.",

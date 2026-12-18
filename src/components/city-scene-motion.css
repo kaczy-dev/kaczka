@@ -55,6 +55,30 @@
 .szczecin-scene[data-light="twilight"] .scene-tram { --tram-light: .64; }
 .szczecin-scene[data-light="night"] .scene-tram { --tram-light: 1; }
 
+.scene-tram[data-departure] {
+  animation-name: scene-tram-departure;
+  animation-duration: 4.5s;
+  animation-iteration-count: 1;
+}
+.station-departure-board {
+  position: absolute;
+  inset: 45% auto auto 24%;
+  width: 7%;
+  height: 4%;
+  background: radial-gradient(ellipse, #ffe2969c, transparent 70%);
+  animation: station-board-signal 1.15s ease-out both;
+}
+@keyframes station-board-signal {
+  0%, 100% { opacity: 0; }
+  28%, 65% { opacity: .8; }
+}
+@keyframes scene-tram-departure {
+  0% { opacity: 0; transform: translate(-27%, 0) scale(.58); }
+  12% { opacity: .94; }
+  66% { opacity: .94; transform: translate(68%, 91%) rotate(5deg) scale(1.08); }
+  100% { opacity: 0; transform: translate(111%, 151%) rotate(8deg) scale(1.33); }
+}
+
 .scene-ship {
   inset: 71% auto auto 38%;
   width: 14%;

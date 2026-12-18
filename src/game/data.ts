@@ -6,7 +6,7 @@ export interface Mob {
   name: string;
   emoji: string;
   art?: MobArt;
-  variant?: "mud" | "knight" | "dark" | "royal" | "mage" | "ticket" | "docker" | "squire" | "jester" | "market" | "crate" | "suit" | "regular";
+  variant?: "mud" | "knight" | "dark" | "royal" | "mage" | "ticket" | "loop-pigeon" | "docker" | "squire" | "jester" | "market" | "crate" | "suit" | "regular";
   hpMul: number;
   goldMul: number;
   xpMul: number;
@@ -88,7 +88,7 @@ export const ZONES: Zone[] = [
     place: "Pętla przy Orzeszkowej", waveWeakness: "crossing",
     baseHp: 20, baseGold: 3, baseXp: 6,
     mobs: [
-      { name: "Gołąb z pętli", emoji: "🐦", art: "pigeon", hpMul: 0.9, goldMul: 1, xpMul: 1 },
+      { name: "Gołąb z pętli", variant: "loop-pigeon", emoji: "🐦", art: "pigeon", hpMul: 0.9, goldMul: 1, xpMul: 1 },
       { name: "Kaczor bez biletu", variant: "ticket", emoji: "🎫", art: "mallard", hpMul: 1.3, goldMul: 1.1, xpMul: 1.1 },
     ],
     boss: { name: "Zawiadowca Piórko", emoji: "🪿", hpMul: 8, goldMul: 6, xpMul: 5 },

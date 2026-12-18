@@ -2,13 +2,15 @@ import { playTramBell } from "@/game/audio";
 import duck from "@/assets/mob-chick.webp";
 import { emitVisual } from "@/graphics/Graphics";
 import { Bookmark, Check, Compass, MapPin } from "lucide-react";
-import { useState, type CSSProperties } from "react";
+import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
 } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import { CraneLights } from "@/components/CraneLights";
+import { CityGags } from "@/components/CityGags";
+import { cityFinds, collectCityFind, dailyCityFind, readCityHunt } from "@/game/cityHunt";
 import { PubGuests } from "@/components/PubGuests";
 import type { Zone } from "@/game/data";
 import { cityDiscoveryTotal, cityPostcards, collectCityDiscovery, useHiddenDucks, findHiddenDuck, useCityDiscoveries } from "@/game/cityDiscoveries";
@@ -50,6 +52,13 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
   const collected = collectedLandmarks.includes(landmark);
   const [action, title, story] = discoveries[landmark];
   const [activation, setActivation] = useState(0);
+  const [hunt, setHunt] = useState<{ target: ReturnType<typeof dailyCityFind>; progress: ReturnType<typeof readCityHunt> }>();
+  const [searching, setSearching] = useState(false);
+  const huntSpot = useRef<HTMLButtonElement>(null);
+  const huntStatus = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (searching) huntSpot.current?.focus();
+  }, [searching]);
   const postcard = cityPostcards[landmark];
   const panoramaReaction = panoramaReactions[landmark];
   const scene = szczecinScenes[landmark];
@@ -57,7 +66,15 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
   const progress = trail ? cityTrailProgress(trail, collectedLandmarks) : null;
 
   return (
-    <Dialog onOpenChange={open => { if (!open) setActivation(0); }}>
+    <Dialog onOpenChange={open => {
+      if (open && (landmark === "dworzec-niebuszewo" || landmark === "lasztownia")) {
+        setHunt({ target: dailyCityFind(), progress: readCityHunt() });
+      }
+      if (!open) {
+        setActivation(0);
+        setSearching(false);
+      }
+    }}>
       <DialogTrigger asChild>
         <button type="button" className="city-discovery-button" aria-label="Rozejrzyj się" title="Rozejrzyj się">
           <Compass size={21} aria-hidden />
@@ -70,6 +87,17 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
           <img src={scene.small} srcSet={`${scene.thumb} 320w, ${scene.small} 640w, ${scene.medium} 960w`}
             sizes="(max-width: 448px) calc(100vw - 72px), 400px" alt={scene.description}
             width={960} height={640} decoding="async" className="block aspect-[3/2] w-full object-cover" />
+          {searching && hunt && hunt.target.item.place === landmark && hunt.progress.lastDay !== hunt.target.day && (
+            <button ref={huntSpot} type="button" className="city-hunt-spot"
+              aria-label="Sprawdź drobny błysk"
+              style={{ left: `${hunt.target.item.x}%`, top: `${hunt.target.item.y}%` }}
+              onClick={() => {
+                const progress = collectCityFind(hunt.target);
+                setHunt({ ...hunt, progress });
+                setSearching(false);
+                huntStatus.current?.focus();
+              }}><span aria-hidden="true">✦</span></button>
+          )}
           {landmark === "pub-klatka-43" && <PubGuests />}
           {activation > 0 && (
             <div
@@ -141,12 +169,46 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
             </div>
           </details>
         )}
+        {landmark === "dworzec-niebuszewo" && collected && (
+          <details className="rounded-lg border border-border p-3 text-sm">
+            <summary className="cursor-pointer font-semibold">Ostatni kurs z Orzeszkowej</summary>
+            <p className="mt-2">Motorniczy zgłasza gotowość. Gołąb z pętli siada na tablicy i dopytuje, czy okruszki przechodzą jako bagaż podręczny.</p>
+          </details>
+        )}
         {landmark === "pub-klatka-43" && collected && (
           <details className="rounded-lg border border-border p-3 text-sm">
             <summary className="cursor-pointer font-semibold">Podsłuchaj stałych bywalców</summary>
             <p className="mt-2"><strong>Pan Zbyszek:</strong> „Rezerwowałem stolik na cztery osoby. Trzy nie przyszły, ale paszteciki się stawiły.”</p>
             <p className="mt-2"><strong>Para z Manhattanu:</strong> „Mieliśmy wpaść na chwilę. Teraz barman trzyma nam miesięczny.”</p>
           </details>
+        )}
+        {collected && (landmark === "dworzec-niebuszewo" || landmark === "lasztownia") && (
+          <CityGags key={landmark} place={landmark} />
+        )}
+        {hunt && (landmark === "dworzec-niebuszewo" || landmark === "lasztownia") && (
+          <section aria-label="Szczecińskie fanty" className="space-y-2 rounded-lg border border-border p-3 text-sm">
+            <p className="font-semibold">Szczecińskie fanty · {hunt.progress.found.length}/{cityFinds.length}</p>
+            <div ref={huntStatus} role="status" tabIndex={-1}>
+              {hunt.progress.lastDay === hunt.target.day
+                ? <p>Zdobyto {hunt.target.item.name}. Następny fant pojawi się jutro.</p>
+                : hunt.target.item.place !== landmark
+                  ? <p>Dzisiejszy trop prowadzi na {hunt.target.item.place === "lasztownia" ? "Łasztownię" : "Dworzec Niebuszewo"}.</p>
+                  : <p>{hunt.target.item.clue}</p>}
+            </div>
+            {hunt.target.item.place === landmark && hunt.progress.lastDay !== hunt.target.day && (
+              <button type="button" className="min-h-11 rounded-md border border-border px-3 font-semibold" aria-expanded={searching} onClick={() => {
+                if (!searching) {
+                  const target = dailyCityFind();
+                  setHunt({ target, progress: readCityHunt() });
+                }
+                setSearching(value => !value);
+              }}>{searching ? "Zakończ poszukiwanie" : "Szukaj na zdjęciu"}</button>
+            )}
+            {hunt.progress.found.length > 0 && <details>
+              <summary className="min-h-11 cursor-pointer py-3">Moja kolekcja</summary>
+              <ul className="list-inside list-disc">{hunt.progress.found.map(id => <li key={id}>{cityFinds[id].name}</li>)}</ul>
+            </details>}
+          </section>
         )}
         <DialogClose asChild><Button type="button" variant="outline">Wróć do walki</Button></DialogClose>
       </DialogContent>

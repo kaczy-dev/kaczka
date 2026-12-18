@@ -60,7 +60,7 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
   const { bossKills, kills } = state.totals;
   const boss = mobIndex === MOBS_PER_BOSS - 1;
   const finishedBoss = boss && mobHp <= 0;
-  const phase = boss ? enemyPhase(state) : undefined;
+  const phase = enemyPhase(state);
   const phaseTitle = phase?.title;
   const phaseTone = phase?.tone;
   useEffect(() => {

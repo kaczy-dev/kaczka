@@ -3,6 +3,10 @@ export interface CraneView {
   destroy(): void;
 }
 
+export interface AnimatedCraneView extends CraneView {
+  lowerHook(progress: number): void;
+}
+
 export function craneCamera(angle: number, aspect: number) {
   const radius = Math.max(7.25, 9.65 / aspect);
   return { x: Math.sin(angle) * radius, y: 3.8, z: Math.cos(angle) * radius };

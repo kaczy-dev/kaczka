@@ -20,7 +20,7 @@ const lime = 0xcbb16a;
 const dark = 0x263244;
 const cabin = 0x467c78;
 const glass = 0xa2e9df;
-const groups = new Map();
+let groups = new Map();
 const cube = new BoxGeometry();
 
 function box(color, center, size, rotation = new Quaternion()) {
@@ -60,6 +60,16 @@ for (const z of [-0.423, 0.423]) {
   box(cabin, [-0.53, 2.05, z * 1.05], [0.035, 0.24, 0.035]);
 }
 
+const model = new Group();
+model.name = "Dźwigozaur";
+function addParts(parent) {
+  for (const [color, parts] of groups) {
+    parent.add(new Mesh(mergeGeometries(parts), new MeshStandardMaterial({ color, roughness: 0.73 })));
+  }
+  groups = new Map();
+}
+addParts(model);
+
 // Two trussed sides taper into the boom tip.
 for (const side of [-1, 1]) {
   for (let i = 0; i < 5; i++) {
@@ -74,17 +84,24 @@ for (const side of [-1, 1]) {
     beam(lime, point(i, false), point(i, true), 0.047);
   }
 }
+const boom = new Group();
+boom.name = "CraneBoom";
+addParts(boom);
+
 beam(dark, [1.65, 3.48, 0], [1.65, 1.93, 0], 0.025);
+const cable = new Group();
+cable.name = "CraneCable";
+addParts(cable);
 box(steel, [1.65, 1.89, 0], [0.18, 0.12, 0.14]);
 beam(dark, [1.65, 1.88, 0], [1.65, 1.68, 0], 0.055);
 beam(dark, [1.65, 1.68, 0], [1.78, 1.68, 0], 0.055);
 beam(dark, [1.78, 1.68, 0], [1.81, 1.76, 0], 0.055);
 
-const model = new Group();
-model.name = "Dźwigozaur";
-for (const [color, parts] of groups) {
-  model.add(new Mesh(mergeGeometries(parts), new MeshStandardMaterial({ color, roughness: 0.73 })));
-}
+const hook = new Group();
+hook.name = "CraneHook";
+addParts(hook);
+boom.add(cable, hook);
+model.add(boom);
 const platform = new Mesh(new CylinderGeometry(1.95, 2.04, 0.12, 32),
   new MeshStandardMaterial({ color: 0x465063, roughness: 0.95 }));
 platform.position.y = -0.065;
