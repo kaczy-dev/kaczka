@@ -18,6 +18,38 @@ const gags = {
     "Mewa uruchomiła rejs widokowy. Za bilet bierze frytkę, a widok pokazuje z własnej perspektywy.",
     "Dźwigozaur zamówił kask w rozmiarze XXL. Przysłali mu kopułę. Mówi, że wreszcie ma miejsce na pomysły.",
   ],
+  "waly-chrobrego": [
+    "Mewa zorganizowała rejs do drugiego śniadania. Kapitan prosi pasażerów, żeby przez całą drogę trzymali kanapki pod pokładem.",
+    "Strażnik Nabrzeża kupił lornetkę na promocji. Teraz widzi powód, dla którego była przeceniona. Tylko z jednej strony.",
+  ],
+  "park-kasprowicza": [
+    "Pod mostkiem odbył się konkurs ciszy. Kaczki wygrały przez kwa-kower.",
+    "Opiekun Rusałki otworzył biuro rzeczy zgubionych. Na pytanie o parasol odpowiada, że dziś wszystkie są w delegacji nad wodą.",
+  ],
+  lucznicza: [
+    "Domofon spod 43 sam zamówił pizzę. Adres znał, ale kierowcę trzymał na czekaniu, bo nie znał kodu do napiwku.",
+    "Sąsiad znalazł pilot do ławki. Przycisk „następny” działa tylko wtedy, gdy ustąpi miejsca.",
+  ],
+  szmaragdowe: [
+    "Ważka pobiera opłatę za przelot nad taflą. Sama jeździ na miesięcznym, bo ma cztery skrzydła w jednej taryfie.",
+    "Rycerz zmierzył głębokość jeziora łyżką. W protokole zapisał „więcej niż zupa”.",
+  ],
+  quistorp: [
+    "Leśny inspektor zostawił poziomicę. Według jego raportu drzewa stoją pionowo, a wieża chwilowo w trybie ruin.",
+    "Król Kaczor próbował zarezerwować apartament z widokiem. Otrzymał kamień z opisem „reszta budynku w planach”.",
+  ],
+  zamek: [
+    "Zegar spóźnił się o minutę. Gryf wykreślił ją z kalendarza i ogłosił, że opóźnienie oficjalnie nie nastąpiło.",
+    "Królewski klucz pasuje tylko do lunchu. Błazen próbował otworzyć nim obiad i dostał zupę do protokołu.",
+  ],
+  manhattan: [
+    "Sprzedawca wystawił paragon za pół ogórka. Drugą połówkę uznał za próbkę demonstracyjną.",
+    "Gołąb negocjował rabat na okruszki. Dostał dwa w cenie trzech, ale tylko z własną reklamówką.",
+  ],
+  "pub-klatka-43": [
+    "Pan Zbyszek zarezerwował dogrywkę w paszteciki. Po trzech rundach barman ogłosił zwycięstwo musztardy.",
+    "Para z Manhattanu poprosiła o stolik z widokiem. Dostała ten, z którego widać, kiedy barman zauważy pustą szklankę.",
+  ],
 } as const;
 
 export function CityGags({ place }: { place: keyof typeof gags }) {

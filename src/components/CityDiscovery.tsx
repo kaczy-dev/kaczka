@@ -12,7 +12,7 @@ import { CraneLights } from "@/components/CraneLights";
 import { CityGags } from "@/components/CityGags";
 import { cityFinds, collectCityFind, dailyCityFind, readCityHunt } from "@/game/cityHunt";
 import { PubGuests } from "@/components/PubGuests";
-import type { Zone } from "@/game/data";
+import { ZONES, type Zone } from "@/game/data";
 import { cityDiscoveryTotal, cityPostcards, collectCityDiscovery, useHiddenDucks, findHiddenDuck, useCityDiscoveries } from "@/game/cityDiscoveries";
 import { cityTrailFor, cityTrailProgress } from "@/game/cityTrails";
 import "./discovery-reactions.css";
@@ -67,7 +67,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
 
   return (
     <Dialog onOpenChange={open => {
-      if (open && (landmark === "dworzec-niebuszewo" || landmark === "lasztownia")) {
+      if (open) {
         setHunt({ target: dailyCityFind(), progress: readCityHunt() });
       }
       if (!open) {
@@ -182,17 +182,18 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
             <p className="mt-2"><strong>Para z Manhattanu:</strong> „Mieliśmy wpaść na chwilę. Teraz barman trzyma nam miesięczny.”</p>
           </details>
         )}
-        {collected && (landmark === "dworzec-niebuszewo" || landmark === "lasztownia") && (
+        {collected && (
           <CityGags key={landmark} place={landmark} />
         )}
-        {hunt && (landmark === "dworzec-niebuszewo" || landmark === "lasztownia") && (
+        {hunt && (
           <section aria-label="Szczecińskie fanty" className="space-y-2 rounded-lg border border-border p-3 text-sm">
             <p className="font-semibold">Szczecińskie fanty · {hunt.progress.found.length}/{cityFinds.length}</p>
             <div ref={huntStatus} role="status" tabIndex={-1}>
               {hunt.progress.lastDay === hunt.target.day
-                ? <p>Zdobyto {hunt.target.item.name}. Następny fant pojawi się jutro.</p>
+                ? <p>{hunt.progress.lastIndex !== undefined && cityFinds[hunt.progress.lastIndex]
+                    ? `Zdobyto ${cityFinds[hunt.progress.lastIndex].name}.` : "Dzisiejszy fant zdobyty."} Następny fant pojawi się jutro.</p>
                 : hunt.target.item.place !== landmark
-                  ? <p>Dzisiejszy trop prowadzi na {hunt.target.item.place === "lasztownia" ? "Łasztownię" : "Dworzec Niebuszewo"}.</p>
+                  ? <p>Dzisiejszy trop znajdziesz na mapie „{ZONES.find(zone => zone.landmark === hunt.target.item.place)?.name}”.</p>
                   : <p>{hunt.target.item.clue}</p>}
             </div>
             {hunt.target.item.place === landmark && hunt.progress.lastDay !== hunt.target.day && (
