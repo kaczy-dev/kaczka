@@ -24,6 +24,29 @@ export const cityFinds = [
 ] as const;
 
 const storageKey = "kaczygang.city-hunt.v1";
+export const huntRouteGoal = 3;
+
+type HuntProgress = {
+  found: number[];
+  lastDay?: number;
+  lastIndex?: number;
+  week?: number;
+  route: number[];
+  stamps: number;
+};
+
+function isFindIndex(value: unknown): value is number {
+  return typeof value === "number" && Number.isInteger(value) && value >= 0 && value < cityFinds.length;
+}
+
+function monday(day: number) {
+  return day - (((day + 3) % 7 + 7) % 7);
+}
+
+export function huntRouteCount(progress: HuntProgress, day: number) {
+  if (progress.week !== monday(day)) return 0;
+  return new Set(progress.route.map(id => cityFinds[id].place)).size;
+}
 
 export function dailyCityFind(date = new Date()) {
   const day = Date.UTC(date.getFullYear(), date.getMonth(), date.getDate()) / 86_400_000;
@@ -31,26 +54,45 @@ export function dailyCityFind(date = new Date()) {
   return { day, index, item: cityFinds[index] };
 }
 
-export function readCityHunt(): { found: number[]; lastDay?: number; lastIndex?: number } {
+export function readCityHunt(): HuntProgress {
   try {
     const data = JSON.parse(localStorage.getItem(storageKey) ?? "{}");
     const found = Array.isArray(data?.found)
-      ? [...new Set<number>(data.found.filter((id: unknown) =>
-        typeof id === "number" && Number.isInteger(id) && id >= 0 && id < cityFinds.length))]
+      ? [...new Set<number>(data.found.filter(isFindIndex))]
       : [];
     const lastDay = Number.isInteger(data?.lastDay) ? data.lastDay as number : undefined;
     // The first release rotated six entries and only stored the day.
     const lastIndex = found.includes(data?.lastIndex) ? data.lastIndex as number
       : lastDay !== undefined ? ((lastDay % 6) + 6) % 6 : undefined;
-    return { found, lastDay, lastIndex };
+    const week = Number.isInteger(data?.week) ? data.week as number : lastDay === undefined ? undefined : monday(lastDay);
+    const route = Array.isArray(data?.route) ? [...new Set<number>(data.route.filter(isFindIndex))]
+      : lastIndex !== undefined && found.includes(lastIndex) ? [lastIndex] : [];
+    const stamps = Number.isSafeInteger(data?.stamps) ? Math.max(0, data.stamps) : 0;
+    return { found, lastDay, lastIndex, week, route, stamps };
   } catch {
-    return { found: [] };
+    return { found: [], route: [], stamps: 0 };
   }
 }
 
-export function collectCityFind({ day, index }: Pick<ReturnType<typeof dailyCityFind>, "day" | "index">) {
-  const current = readCityHunt();
-  const next = { found: [...new Set([...current.found, index])], lastDay: day, lastIndex: index };
+type FindTarget = Pick<ReturnType<typeof dailyCityFind>, "day" | "index">;
+
+export function recordCityFind(current: HuntProgress, { day, index }: FindTarget): HuntProgress {
+  if (!isFindIndex(index) || (current.lastDay !== undefined && day <= current.lastDay)) return current;
+  const week = monday(day);
+  const next = {
+    found: [...new Set([...current.found, index])],
+    lastDay: day,
+    lastIndex: index,
+    week,
+    route: [...new Set([...(current.week === week ? current.route : []), index])],
+    stamps: current.stamps,
+  };
+  if (huntRouteCount(current, day) < huntRouteGoal && huntRouteCount(next, day) >= huntRouteGoal) next.stamps++;
+  return next;
+}
+
+export function collectCityFind(target: FindTarget) {
+  const next = recordCityFind(readCityHunt(), target);
   try { localStorage.setItem(storageKey, JSON.stringify(next)); } catch { /* Optional storage. */ }
   return next;
 }

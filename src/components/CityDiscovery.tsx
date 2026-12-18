@@ -10,7 +10,7 @@ import { Button } from "@/components/ui/button";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import { CraneLights } from "@/components/CraneLights";
 import { CityGags } from "@/components/CityGags";
-import { cityFinds, collectCityFind, dailyCityFind, readCityHunt } from "@/game/cityHunt";
+import { cityFinds, collectCityFind, dailyCityFind, huntRouteCount, huntRouteGoal, readCityHunt } from "@/game/cityHunt";
 import { PubGuests } from "@/components/PubGuests";
 import { ZONES, type Zone } from "@/game/data";
 import { cityDiscoveryTotal, cityPostcards, collectCityDiscovery, useHiddenDucks, findHiddenDuck, useCityDiscoveries } from "@/game/cityDiscoveries";
@@ -60,6 +60,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
     if (searching) huntSpot.current?.focus();
   }, [searching]);
   const postcard = cityPostcards[landmark];
+  const routeCount = hunt ? huntRouteCount(hunt.progress, hunt.target.day) : 0;
   const panoramaReaction = panoramaReactions[landmark];
   const scene = szczecinScenes[landmark];
   const trail = cityTrailFor(landmark);
@@ -205,10 +206,22 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
                 setSearching(value => !value);
               }}>{searching ? "Zakończ poszukiwanie" : "Szukaj na zdjęciu"}</button>
             )}
-            {hunt.progress.found.length > 0 && <details>
+            <p className="rounded-md border border-border p-2">
+              <strong>Szlak Tropiciela · {Math.min(routeCount, huntRouteGoal)}/{huntRouteGoal}</strong>
+              <span className="block text-muted-foreground">Zbierz fant na trzech różnych mapach w tym tygodniu.</span>
+              {routeCount >= huntRouteGoal && <span className="block">Pieczątka Tropiciela zdobyta!</span>}
+              {hunt.progress.stamps > 0 && <span className="block">Pieczątki Tropiciela · {hunt.progress.stamps}</span>}
+            </p>
+            <details>
               <summary className="min-h-11 cursor-pointer py-3">Moja kolekcja</summary>
-              <ul className="list-inside list-disc">{hunt.progress.found.map(id => <li key={id}>{cityFinds[id].name}</li>)}</ul>
-            </details>}
+              <ul className="list-inside list-disc space-y-1">
+                {cityFinds.map((item, id) => (
+                  <li key={item.name}>
+                    {hunt.progress.found.includes(id) ? item.name : `Nieodkryty fant · ${ZONES.find(zone => zone.landmark === item.place)?.name}`}
+                  </li>
+                ))}
+              </ul>
+            </details>
           </section>
         )}
         <DialogClose asChild><Button type="button" variant="outline">Wróć do walki</Button></DialogClose>
