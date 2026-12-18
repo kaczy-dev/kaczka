@@ -264,22 +264,36 @@
   border-radius: 50%;
   pointer-events: none;
   opacity: 0;
-  background: radial-gradient(ellipse, transparent 39%, #8bd1ff99 56%, transparent 70%);
+  background:
+    radial-gradient(ellipse, transparent 50%, #a9ddff80 57%, transparent 64%),
+    radial-gradient(ellipse, transparent 36%, #54a5dd38 52%, transparent 68%);
 }
 
 .boss-phase-effect[data-tone="exposed"] {
-  background: radial-gradient(ellipse, transparent 39%, #8affa897 56%, transparent 70%);
+  background: radial-gradient(ellipse, transparent 43%, #ffe1a3b3 52%, #8affa87a 56%, transparent 65%);
+  mask-image: conic-gradient(from 23deg, #000 0 52deg, transparent 58deg 100deg,
+    #000 106deg 176deg, transparent 182deg 240deg, #000 246deg 318deg, transparent 324deg);
 }
 
 @media (prefers-reduced-motion: no-preference) {
   html:not(.reduce-motion, .high-contrast) .boss-phase-effect {
     animation: boss-phase-reveal 600ms ease-out both;
   }
+
+  html:not(.reduce-motion, .high-contrast) .boss-phase-effect[data-tone="guarded"] {
+    animation-name: boss-guard-settle;
+  }
 }
 
 @keyframes boss-phase-reveal {
   from { transform: scale(.75); opacity: .8; }
   to { transform: scale(1.25); opacity: 0; }
+}
+
+@keyframes boss-guard-settle {
+  from { transform: scale(1.12); opacity: .14; }
+  38% { transform: scale(.95); opacity: .82; }
+  to { transform: scale(.92); opacity: 0; }
 }
 
 .boss-phase-quip {
