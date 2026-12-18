@@ -1,0 +1,110 @@
+@media (min-width: 768px) and (min-height: 481px) {
+  html:not(.high-contrast) body:has(.mobile-game-shell, .mobile-battle-shell) {
+    background: radial-gradient(ellipse at 30% 0, #183952, #091522 75%) fixed;
+  }
+  html:not(.high-contrast) :is(.mobile-game-shell, .mobile-battle-shell) {
+    --card: #122338;
+    --background: #091829;
+    --border: #30465b;
+    --muted: #1d344c;
+    --muted-foreground: #b7cce1;
+    --secondary: #20394f;
+    --foreground: #eff8ff;
+    --primary: #ffce52;
+    --gold: #ffce52;
+    color: var(--foreground);
+  }
+  .mobile-game-shell, .mobile-battle-shell {
+    max-width: 1000px;
+    padding: 18px 24px;
+    perspective: none;
+  }
+  .mobile-game-shell .glass-header {
+    margin: 0 0 16px;
+    display: grid;
+    grid-template-columns: 1fr minmax(240px, 36%);
+    gap: 24px;
+    align-items: center;
+    background: #0e2033;
+    border: 1px solid var(--border);
+    border-radius: 18px;
+    padding: 12px 18px;
+  }
+  .glass-header .grid { margin: 0; }
+  .glass-header .gang-subtitle, .arena-kicker,
+  [data-city-arena] .arena-diorama-depth, .mobile-game-shell .arena-diorama::before,
+  .combat-strategy:has(.strategy-hud:not([aria-label])) { display: none; }
+  .mobile-game-shell .arena-diorama, .mobile-battle-shell .battle-card {
+    background: #122338;
+    border: 1px solid var(--border);
+    padding: 14px;
+    border-radius: 22px;
+    box-shadow: 0 16px 40px #02081438;
+  }
+  .arena-heading .arena-command-bar, .battle-card .battle-readings {
+    padding: 0;
+    border: 0;
+    background: none;
+    box-shadow: none;
+    align-items: center;
+  }
+  .arena-heading .zone-atlas-trigger { font-size: 1rem; background: #193550; border-color: #3a566b; }
+  .arena-heading .zone-atlas-trigger svg { color: #70efd1; }
+  .arena-heading .round-track { margin: 8px 0 12px; }
+  [data-city-arena] :is(.arena-stage,.battle-target-stage) {
+    min-height: clamp(280px, 43vh, 550px);
+    isolation: isolate;
+    border-radius: 16px;
+    padding: 16px;
+    justify-content: flex-end;
+  }
+  [data-city-arena] .mob-stage, [data-city-arena] .battle-target-stage > button { margin-block: auto 8px; }
+  .battle-card :is(.battle-attack,.battle-skills,.battle-expedition) { padding-inline: 0; }
+  .home-combat .combat-actions { margin-top: 12px; }
+  .home-combat .btn-attack, .battle-attack .attack-btn {
+    background: linear-gradient(110deg,#ffb52e,#ffdc6b) !important;
+    color: #241a0c !important;
+    border-radius: 14px;
+    box-shadow: inset 0 -3px #cf8723 !important;
+  }
+  .skill-bar .skill-btn { background: #1c344f; border-color: #395470; border-radius: 12px; }
+  .skill-bar .skill-btn.skill-active { background: #10493d; border-color: #70efd1; }
+  .skill-bar .skill-ready .skill-icon { color: #ffce52; }
+  .game-panels [role="tablist"] {
+    height: auto;
+    display: flex;
+    flex-wrap: wrap;
+    padding: 6px;
+    border-radius: 14px;
+    background: #122338;
+    gap: 4px;
+  }
+  .game-panels [role="tab"] { flex: 1 1 auto; min-height: 38px; padding-inline: 8px; color: #bcd1e6; }
+  .game-panels [role="tab"][data-state="active"] { background: #254760; color: #ffda7c; }
+}
+@media (min-width: 1120px) and (min-height: 481px) {
+  .mobile-game-shell {
+    display: grid;
+    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    gap: 18px;
+    align-items: start;
+    align-content: start;
+    max-width: 1540px;
+  }
+  .mobile-game-shell .glass-header { grid-column: 1 / -1; margin: 0; }
+  .mobile-game-shell .game-panels { min-width: 0; }
+  .mobile-game-shell .arena-diorama { position: sticky; top: calc(var(--game-header-height) + 10px); }
+  .mobile-game-shell .tier-row { flex-wrap: wrap; }
+  .mobile-game-shell .inventory-item-actions { flex-wrap: wrap; }
+  .mobile-battle-shell { max-width: 1320px; }
+  .battle-combat {
+    display: grid;
+    grid-template-columns: minmax(0, 1.65fr) minmax(370px, 1fr);
+    align-items: center;
+    gap: 22px;
+  }
+  .battle-card[data-city-arena] .battle-target-stage { min-height: clamp(340px, 52vh, 630px); }
+  .battle-controls .skill-bar { grid-template-columns: 1fr; }
+  .battle-controls .skill-btn { padding: 12px 18px; }
+  .battle-card .battle-expedition { padding: 12px 0 0; }
+}

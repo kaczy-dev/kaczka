@@ -110,13 +110,16 @@ const MUSIC_NOTES = [196, 220, 262, 294, 330, 294, 262, 220];
 
 export function startMusic() {
   if (musicTimer !== null || typeof window === "undefined") return;
+  if (loadVolumes().music === 0) return;
   if (!ensureCtx()) return;
   let step = 0;
   const tick = () => {
-    if (loadVolumes().music > 0) {
-      tone("music", MUSIC_NOTES[step % MUSIC_NOTES.length], 1.1, "sine", 0, 0.5);
-      if (step % 4 === 0) tone("music", 98, 2.2, "triangle", 0, 0.4);
+    if (loadVolumes().music === 0) {
+      stopMusic();
+      return;
     }
+    tone("music", MUSIC_NOTES[step % MUSIC_NOTES.length], 1.1, "sine", 0, 0.5);
+    if (step % 4 === 0) tone("music", 98, 2.2, "triangle", 0, 0.4);
     step += 1;
   };
   // Unlock audio in the user gesture, then start the music on the first timer tick.
@@ -126,4 +129,12 @@ export function startMusic() {
 export function stopMusic() {
   if (musicTimer !== null) window.clearInterval(musicTimer);
   musicTimer = null;
+}
+
+export function playTramBell() {
+  if (!loadVolumes().sfx) return;
+  for (const delay of [0, .23]) {
+    tone("sfx", 987, .48, "sine", delay, .36);
+    tone("sfx", 1482, .28, "sine", delay, .14);
+  }
 }

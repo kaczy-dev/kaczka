@@ -1,0 +1,61 @@
+import { enemyPhase } from "@/game/enemyTraits";
+import { BarTooltip } from "@/components/BarTooltip";
+import { EnemyHealth } from "@/components/EnemyHealth";
+import { MobAffixChip } from "@/components/MobAffixChip";
+import { goldenWaveWindow, SKILL_BY_ID } from "@/game/skills";
+import type { GameState } from "@/game/useGameState";
+import type { ComponentProps } from "react";
+
+type Props = {
+  state: GameState;
+  name: string;
+  boss: boolean;
+  stats: NonNullable<ComponentProps<typeof BarTooltip>["extraRows"]>;
+};
+
+export function CombatTargetStatus({ state, name, boss, stats }: Props) {
+  const trait = enemyPhase(state);
+  const wave = boss && state.mobHp > 0 && state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
+  return (
+    <div className="combat-target-status" data-boss={boss || undefined} data-wave-timing={wave?.timing}>
+      <div className="combat-target-caption">
+        <h2 className="combat-target-title font-display">
+          {boss && <span className="combat-boss-label">Boss</span>}
+          {name}
+        </h2>
+        {state.mobAffix && <MobAffixChip affix={state.mobAffix} />}
+        <span className="sr-only" role="status">{boss ? `Do walki wkracza ${name}` : ""}</span>
+      </div>
+      <BarTooltip
+        title={`HP: ${name}`}
+        current={state.mobHp}
+        max={state.mobMaxHp}
+        remainingLabel="Do pokonania"
+        extraRows={stats}
+      >
+        <EnemyHealth
+          key={`${state.lastSavedTs}-${state.zoneId}-${state.totals.kills}`}
+          current={state.mobHp}
+          max={state.mobMaxHp}
+          boss={boss}
+          wave={wave}
+        />
+      </BarTooltip>
+      {trait && (
+        <p className="combat-enemy-trait" data-tone={trait.tone} aria-live="polite">
+          <strong>{trait.title}</strong> · {trait.hint}
+          {trait.quip && <span className="sr-only"> „{trait.quip}”</span>}
+        </p>
+      )}
+      {wave && (!trait?.waveBonus || wave.timing === "active") && (
+        <p className="combat-wave-label" role="status">
+          {wave.timing === "active" && (
+            <>Boss odsłonięty · Fala ×2{wave.furyBonus > 0 && ` · Furia +${wave.furyBonus}%`}</>
+          )}
+          {wave.timing === "upcoming" && `Zachowaj Falę · ${wave.min}–${wave.max}% HP`}
+          {wave.timing === "passed" && "Okno minęło · Fala bez premii"}
+        </p>
+      )}
+    </div>
+  );
+}

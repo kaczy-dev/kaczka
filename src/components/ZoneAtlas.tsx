@@ -1,13 +1,24 @@
-import { ArrowRight, LockKeyhole, Map, MapPin } from "lucide-react";
-import { useRef } from "react";
+import { ArrowRight, BookOpen, LockKeyhole, Map, MapPin } from "lucide-react";
+import { Link } from "@tanstack/react-router";
+import { memo, useEffect, useRef, useState } from "react";
+import { CityAlbum } from "@/components/CityAlbum";
 import { szczecinScenes } from "@/components/SzczecinScene";
+import { CranePilot } from "@/components/CranePilot";
+import { StadiumPanorama } from "@/components/StadiumPanorama";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { ZONES, ZONES_BY_LEVEL, zoneTier } from "@/game/data";
 import { nextPassportZone, PASSPORT_ZONES } from "@/game/cityPassport";
+import { cityDiscoveryTotal, cityPostcards, useCityDiscoveries } from "@/game/cityDiscoveries";
 import type { GameState } from "@/game/useGameState";
 
-export function ZoneAtlas({
+const cityPoints = [
+  { title: "Stadion im. Floriana Krygiera", text: "Dom Pogoni Szczecin. Włącz doping, żeby rozświetlić stadion i zobaczyć szaliki na trybunach.", stadium: true },
+  { title: "Jasne Błonia", text: "Spacer między platanami prowadzi w stronę Parku Kasprowicza i Rusałki." },
+  { title: "Filharmonia Szczecińska", text: "Jasną bryłę przy Małopolskiej rozpoznasz po stromych dachach. Punkt na trasie z Zamku w stronę Wałów Chrobrego." },
+] as const;
+
+export const ZoneAtlas = memo(function ZoneAtlas({
   currentZoneId,
   unlockedZone,
   cityStamps,
@@ -18,14 +29,76 @@ export function ZoneAtlas({
   cityStamps: GameState["cityStamps"];
   onSelect: (zoneId: number) => void;
 }) {
-  const listRef = useRef<HTMLUListElement>(null);
+  const [open, setOpen] = useState(false);
+  const [showAlbum, setShowAlbum] = useState(false);
+  const [list, setList] = useState<HTMLUListElement | null>(null);
+  const discoveries = useCityDiscoveries();
   const currentRowRef = useRef<HTMLLIElement>(null);
   const currentLandmark = ZONES[currentZoneId].landmark;
   const next = currentLandmark && cityStamps.includes(currentLandmark) ? nextPassportZone(cityStamps) : undefined;
   const suggestedZone = next && zoneTier(next) <= unlockedZone ? next : undefined;
 
+  useEffect(() => {
+    if (!list) return;
+    let frame = 0;
+    let settleTimer = 0;
+    let settleUntil = 0;
+    const centerRow = () => {
+      const focused = document.activeElement;
+      const row = focused instanceof HTMLElement && list.contains(focused)
+        ? focused.closest<HTMLElement>(".atlas-row")
+        : currentRowRef.current;
+      const target = row ?? currentRowRef.current;
+      if (!target) return;
+      const maxScroll = list.scrollHeight - list.clientHeight;
+      const top = Math.max(0, Math.min(maxScroll, target.offsetTop - (list.clientHeight - target.offsetHeight) / 2));
+      if (Math.abs(list.scrollTop - top) > 1) list.scrollTo({ top, behavior: "instant" });
+    };
+    const queueCenter = () => {
+      cancelAnimationFrame(frame);
+      frame = requestAnimationFrame(centerRow);
+    };
+    const cancelSettle = () => {
+      settleUntil = 0;
+      cancelAnimationFrame(frame);
+      window.clearTimeout(settleTimer);
+    };
+    // WebKit can restore a different scroll position after the viewport resize event.
+    const keepCenteredDuringResize = () => {
+      if (performance.now() < settleUntil) queueCenter();
+    };
+    const scheduleCenter = () => {
+      cancelSettle();
+      settleUntil = performance.now() + 700;
+      queueCenter();
+      settleTimer = window.setTimeout(centerRow, 180);
+    };
+    const observer = new ResizeObserver(scheduleCenter);
+    observer.observe(list);
+    window.addEventListener("resize", scheduleCenter);
+    window.visualViewport?.addEventListener("resize", scheduleCenter);
+    list.addEventListener("pointerdown", cancelSettle);
+    list.addEventListener("keydown", cancelSettle);
+    list.addEventListener("wheel", cancelSettle, { passive: true });
+    list.addEventListener("scroll", keepCenteredDuringResize, { passive: true });
+    scheduleCenter();
+    return () => {
+      observer.disconnect();
+      window.removeEventListener("resize", scheduleCenter);
+      window.visualViewport?.removeEventListener("resize", scheduleCenter);
+      list.removeEventListener("pointerdown", cancelSettle);
+      list.removeEventListener("keydown", cancelSettle);
+      list.removeEventListener("wheel", cancelSettle);
+      list.removeEventListener("scroll", keepCenteredDuringResize);
+      cancelSettle();
+    };
+  }, [list]);
+
   return (
-    <Dialog>
+    <Dialog open={open} onOpenChange={value => {
+      if (value) setShowAlbum(false);
+      setOpen(value);
+    }}>
       <DialogTrigger asChild>
         <Button type="button" variant="outline" aria-label={`Atlas stref · ${ZONES[currentZoneId].name}`} className="zone-atlas-trigger min-h-11 max-w-full gap-2 px-2">
           <Map size={19} aria-hidden />
@@ -35,20 +108,28 @@ export function ZoneAtlas({
       <DialogContent
         className="max-h-[calc(100dvh-1.5rem)] w-[calc(100%-1.5rem)] max-w-xl grid-rows-[auto_minmax(0,1fr)] rounded-xl p-3 sm:p-5 [&>button]:right-1 [&>button]:top-1 [&>button]:grid [&>button]:size-[44px] [&>button]:place-items-center"
         onOpenAutoFocus={event => {
-          const list = listRef.current;
           const row = currentRowRef.current;
-          if (!list || !row) return;
+          if (!row) return;
           event.preventDefault();
           row.focus({ preventScroll: true });
-          list.scrollTop = Math.max(0, row.offsetTop - (list.clientHeight - row.offsetHeight) / 2);
         }}
       >
         <header>
           <div className="pr-10">
-            <DialogTitle className="font-display text-xl">Atlas stref</DialogTitle>
-            <DialogDescription>Pieczątki {cityStamps.length}/{PASSPORT_ZONES.length} · Pokonaj bossa w każdej strefie.</DialogDescription>
+            <DialogTitle className="font-display text-xl">{showAlbum ? "Album szczecińskiego szlaku" : "Atlas stref"}</DialogTitle>
+            <DialogDescription>
+              {showAlbum ? "Karty odkryte na planszach Szczecina." : (
+                <>Pieczątki {cityStamps.length}/{PASSPORT_ZONES.length} · Odkrywki {discoveries.length}/{cityDiscoveryTotal}
+                  {discoveries.length === cityDiscoveryTotal && " · Szlak ukończony"}</>
+              )}
+            </DialogDescription>
           </div>
-          {suggestedZone && (
+          <Button type="button" variant="outline" className="mt-2 min-h-11"
+            onClick={() => setShowAlbum(value => !value)}>
+            {showAlbum ? <Map size={17} aria-hidden /> : <BookOpen size={17} aria-hidden />}
+            {showAlbum ? "Wróć do atlasu" : "Otwórz album"}
+          </Button>
+          {!showAlbum && suggestedZone && (
             <DialogClose asChild>
               <Button
                 type="button"
@@ -65,11 +146,18 @@ export function ZoneAtlas({
             </DialogClose>
           )}
         </header>
-        <ul ref={listRef} aria-label="Strefy Szczecina" tabIndex={0} className="relative grid min-h-0 gap-2 overflow-y-auto overscroll-contain p-1 sm:grid-cols-2">
+        {showAlbum ? (
+          <CityAlbum currentZoneId={currentZoneId} unlockedZone={unlockedZone} onTravel={zoneId => {
+            if (zoneId !== currentZoneId) onSelect(zoneId);
+            setOpen(false);
+          }} />
+        ) : (
+        <ul ref={setList} aria-label="Strefy Szczecina" tabIndex={0} className="atlas-zone-list relative grid min-h-0 gap-2 overflow-y-auto overscroll-contain p-1 sm:grid-cols-2">
           {ZONES_BY_LEVEL.map(zone => {
             const current = zone.id === currentZoneId;
             const locked = zoneTier(zone) > unlockedZone;
             const stamped = zone.landmark && cityStamps.includes(zone.landmark);
+            const postcard = zone.landmark && discoveries.includes(zone.landmark) ? cityPostcards[zone.landmark] : null;
             const scene = zone.landmark ? szczecinScenes[zone.landmark] : null;
 
             return (
@@ -93,18 +181,47 @@ export function ZoneAtlas({
                     <span className="atlas-zone-copy">
                       <strong>{zone.name}</strong>
                       <span className={current ? "atlas-current-label" : undefined}>{current ? "Aktualna strefa" : locked ? `Od poziomu ${zone.unlockLevel}` : "Przejdź do strefy"}</span>
-                      {zone.landmark && (stamped || !locked) && (
+                      {zone.landmark && zone.passport !== false && (stamped || !locked) && (
                         <span className={stamped ? "atlas-stamped" : undefined}>{stamped ? "✓ Pieczątka zdobyta" : "Pieczątka do zdobycia"}</span>
                       )}
+                      {postcard && <span className="atlas-stamped">✓ Karta: {postcard.name}</span>}
                     </span>
                     {locked && <LockKeyhole className="atlas-lock" size={15} aria-label="Zablokowana" />}
                   </button>
                 </DialogClose>
+                {zone.landmark === "lasztownia" && <CranePilot />}
               </li>
             );
           })}
+          <li className="sm:col-span-2">
+            <DialogClose asChild>
+              <Link to="/training" className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border px-3 text-sm font-semibold">
+                Trening bossów <ArrowRight size={16} aria-hidden />
+              </Link>
+            </DialogClose>
+          </li>
+          <li className="min-w-0 space-y-2 rounded-lg border border-border p-3 sm:col-span-2">
+            <h2 className="font-display text-sm">Poza areną</h2>
+            {cityPoints.map(point => (
+              <details key={point.title} className="rounded-md bg-muted/50 px-3 text-sm">
+                <summary className="min-h-11 cursor-pointer py-3">{point.title}</summary>
+                <p className="pb-3 text-muted-foreground">{point.text}</p>
+                {"stadium" in point && (
+                  <div className="space-y-3 pb-3">
+                    <StadiumPanorama />
+                    <DialogClose asChild>
+                      <Link to="/ranked" className="inline-flex min-h-11 items-center gap-2 font-semibold text-foreground underline underline-offset-4">
+                        Wejdź na Arenę rankingową <ArrowRight size={16} aria-hidden />
+                      </Link>
+                    </DialogClose>
+                  </div>
+                )}
+              </details>
+            ))}
+          </li>
         </ul>
+        )}
       </DialogContent>
     </Dialog>
   );
-}
+});

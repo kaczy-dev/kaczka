@@ -1,0 +1,194 @@
+import { SettingsDialog } from "@/components/SettingsDialog";
+import { createLazyFileRoute, Link } from "@tanstack/react-router";
+import { CalendarDays, RotateCcw, Swords, Trophy } from "lucide-react";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { CombatDamage } from "@/components/CombatDamage";
+import { CombatTargetArt } from "@/components/CombatTargetArt";
+import { BossDodge, BossReactionCue } from "@/components/BossReaction";
+import { useBossReaction } from "@/hooks/useBossReaction";
+import { CombatTargetStatus } from "@/components/CombatTargetStatus";
+import { SkillBar } from "@/components/SkillBar";
+import { SzczecinBackdrop } from "@/components/SzczecinScene";
+import { Button } from "@/components/ui/button";
+import { bossTrainingReducer, createBossTraining, trainingSkills, type TrainingSkill } from "@/game/bossTraining";
+import { ZONES } from "@/game/data";
+import { trainingDuration, trainingTime, type TrainingResult } from "@/game/trainingRecords";
+import { clickDamage } from "@/game/useGameState";
+import { useAttackButton } from "@/hooks/useCombatInput";
+import { useHotkeys } from "@/hooks/useHotkeys";
+import { useTrainingRecords } from "@/hooks/useTrainingRecords";
+
+export const Route = createLazyFileRoute("/training")({
+  component: TrainingPage,
+});
+
+function TrainingPage() {
+  const [zoneId, setZoneId] = useState(ZONES[0].id);
+  const [attempt, setAttempt] = useState(0);
+  const { records, daily, save } = useTrainingRecords();
+  const best = records?.best[zoneId];
+  const defeatedCount = records?.best.filter(value => value !== null).length ?? 0;
+  const dailyDone = !!daily && records?.dailyCompleted === daily.day;
+
+  return (
+    <main id="main-content" className="mx-auto max-w-2xl space-y-3 px-3 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-display text-2xl">Trening bossów</h1>
+        <div className="flex items-center gap-1"><SettingsDialog />
+        <Button asChild size="sm" variant="outline" className="min-h-11">
+          <Link to="/battle">← Arena</Link>
+        </Button></div>
+      </header>
+      <p className="text-sm text-muted-foreground">Ćwicz Furię i Złotą Falę. Postęp z treningu jest oddzielony od kampanii.</p>
+      {daily && (
+        <section aria-label="Wyzwanie dnia" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <CalendarDays size={16} aria-hidden /> Wyzwanie dnia
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {dailyDone ? "Ukończone" : `Pokonaj bossa w strefie ${daily.zone.name} i traf wzmocnioną Falą.`}
+            </p>
+          </div>
+          {!dailyDone && (
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => {
+              setZoneId(daily.zone.id);
+              setAttempt(value => value + 1);
+            }}>
+              Wybierz wyzwanie
+            </Button>
+          )}
+        </section>
+      )}
+      <div className="grid gap-1 text-sm font-medium">
+        <div className="flex flex-wrap items-center justify-between gap-1">
+          <label htmlFor="training-arena">Wybierz arenę</label>
+          {best != null && <span className="text-muted-foreground tabular-nums">Rekord areny {trainingTime(best)}</span>}
+        </div>
+        <select
+          id="training-arena"
+          value={zoneId}
+          className="min-h-11 w-full rounded-md border border-border bg-card px-3 text-foreground"
+          onChange={event => {
+            setZoneId(Number(event.currentTarget.value));
+            setAttempt(0);
+          }}
+        >
+          {ZONES.map(zone => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
+        </select>
+      </div>
+      <TrainingDuel key={`${zoneId}-${attempt}`} zoneId={zoneId} focusAttack={attempt > 0} onWin={save}
+        onRestart={() => setAttempt(value => value + 1)} />
+      {records && (
+        <details className="rounded-lg border border-border bg-card px-3 text-sm">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold">
+            Rekordy osobiste · Bossowie {defeatedCount}/{ZONES.length}
+          </summary>
+          <ul className="space-y-1 pb-3">
+            {ZONES.map(zone => {
+              const time = records.best[zone.id];
+              return (
+                <li key={zone.id} className="flex justify-between gap-3 border-t border-border pt-1.5">
+                  <span>{zone.name}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{time == null ? "Do pokonania" : trainingTime(time)}</span>
+                </li>
+              );
+            })}
+          </ul>
+        </details>
+      )}
+    </main>
+  );
+}
+
+function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
+  zoneId: number;
+  focusAttack: boolean;
+  onRestart: () => void;
+  onWin: (result: TrainingResult) => { newBest: boolean; newDaily: boolean };
+}) {
+  const [session, dispatch] = useReducer(bossTrainingReducer, zoneId, createBossTraining);
+  const [mounted, setMounted] = useState(false);
+  const [expiredHit, setExpiredHit] = useState(0);
+  const [outcome, setOutcome] = useState<ReturnType<typeof onWin> | null>(null);
+  const attackRef = useRef<HTMLButtonElement>(null);
+  const retryRef = useRef<HTMLButtonElement>(null);
+  const recorded = useRef(false);
+  const { state, startedAt, finishedAt, lastHit, boostedWaves } = session;
+  const zone = ZONES[state.zoneId];
+  const won = finishedAt !== null;
+
+  useEffect(() => setMounted(true), []);
+  useEffect(() => {
+    if (startedAt === null || finishedAt === null || recorded.current) return;
+    recorded.current = true;
+    setOutcome(onWin({ zoneId, startedAt, finishedAt, boostedWaves }));
+  }, [startedAt, finishedAt, boostedWaves, onWin, zoneId]);
+  useEffect(() => {
+    if (!lastHit) return;
+    const timer = window.setTimeout(() => setExpiredHit(lastHit.sequence), 900);
+    return () => window.clearTimeout(timer);
+  }, [lastHit]);
+  useEffect(() => {
+    if (!won && !focusAttack) return;
+    const frame = window.requestAnimationFrame(() => {
+      (won ? retryRef : attackRef).current?.focus();
+    });
+    return () => window.cancelAnimationFrame(frame);
+  }, [focusAttack, won]);
+
+  const reaction = useBossReaction(state, strike);
+  function strike(counter: boolean) {
+    dispatch({ type: "attack", now: Date.now(), roll: Math.random(), counter });
+  }
+  function cast(skill: TrainingSkill) {
+    dispatch({ type: "cast", skill, now: Date.now() });
+  }
+  const attackInput = useAttackButton(reaction.attack);
+  useHotkeys({ " ": reaction.attack, enter: reaction.attack, d: reaction.dodge, q: () => cast("furia"), w: () => cast("fala") });
+
+  return (
+    <section aria-label="Pojedynek treningowy" className="battle-card space-y-3 rounded-xl border border-border bg-card p-2 sm:p-3">
+      <div className="battle-target-stage relative isolate flex min-h-56 flex-col items-center overflow-hidden rounded-lg py-2 sm:min-h-72">
+        {mounted && <SzczecinBackdrop zone={zone} isBoss />}
+        <CombatTargetStatus state={state} name={zone.boss.name} boss
+          stats={[{ label: "Bazowy atak", value: String(clickDamage(state)), accent: "primary" }]} />
+        {lastHit && expiredHit !== lastHit.sequence && (
+          <CombatDamage key={lastHit.sequence} value={lastHit.damage} kind={lastHit.crit ? "crit" : "hit"} count={1} />
+        )}
+        <button {...attackInput} type="button" className="relative my-auto min-h-20 touch-manipulation text-7xl disabled:opacity-40 sm:text-8xl"
+          aria-label={`Atakuj ${zone.boss.name}`} disabled={won}>
+          <CombatTargetArt state={state} mob={zone.boss} popKey={lastHit?.sequence ?? 0}
+            criticalHit={lastHit?.crit ? lastHit.sequence : 0} manualHit={lastHit?.sequence} />
+        </button>
+        <BossReactionCue reaction={reaction} />
+      </div>
+      {won ? (
+        <div className="space-y-2 px-1 pb-1">
+          <div role="status" className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2">
+            <p className="font-display text-lg">Boss pokonany!</p>
+            <p className="text-sm">Czas {trainingTime(trainingDuration(startedAt ?? finishedAt, finishedAt))} · Wzmocnione fale {boostedWaves}</p>
+            {outcome?.newBest && <p className="mt-1 flex items-center gap-2 text-sm font-semibold"><Trophy size={15} aria-hidden /> Nowy rekord areny</p>}
+            {outcome?.newDaily && <p className="mt-1 text-sm font-semibold">Wyzwanie dnia ukończone</p>}
+          </div>
+          <Button ref={retryRef} type="button" className="min-h-11 w-full" onClick={onRestart}>
+            <RotateCcw size={18} aria-hidden /> Powtórz pojedynek
+          </Button>
+        </div>
+      ) : (
+        <div className="space-y-2 px-1">
+          <div className="boss-attack-row"><Button ref={attackRef} type="button" {...attackInput} className="min-h-12 w-full font-display text-lg">
+            <Swords size={19} aria-hidden /> Atakuj
+          </Button><BossDodge reaction={reaction} /></div>
+          <SkillBar state={state} visibleSkills={trainingSkills}
+            onCast={skill => { if (skill === "furia" || skill === "fala") cast(skill); }} />
+          {startedAt !== null && (
+            <Button type="button" variant="ghost" className="min-h-11 w-full" onClick={onRestart}>
+              {reaction.config ? "Powtórz próbę" : "Zacznij od nowa"}
+            </Button>
+          )}
+        </div>
+      )}
+    </section>
+  );
+}

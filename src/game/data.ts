@@ -1,9 +1,12 @@
 export type Tier = "common" | "rare" | "epic" | "duck";
 export type Slot = "weapon" | "helmet" | "armor" | "amulet";
+export type MobArt = "chick" | "mallard" | "pigeon" | "gull" | "guard" | "archer" | "cloak";
 
 export interface Mob {
   name: string;
   emoji: string;
+  art?: MobArt;
+  variant?: "mud" | "knight" | "dark" | "royal" | "mage" | "ticket" | "loop-pigeon" | "docker" | "squire" | "jester" | "market" | "crate" | "suit" | "regular";
   hpMul: number;
   goldMul: number;
   xpMul: number;
@@ -12,9 +15,11 @@ export interface Mob {
 export interface Zone {
   id: number;
   name: string;
-  landmark?: "waly-chrobrego" | "park-kasprowicza" | "lucznicza" | "dworzec-niebuszewo" | "lasztownia" | "zamek" | "szmaragdowe" | "quistorp";
+  landmark?: "waly-chrobrego" | "park-kasprowicza" | "lucznicza" | "dworzec-niebuszewo" | "lasztownia" | "zamek" | "szmaragdowe" | "quistorp" | "manhattan" | "pub-klatka-43";
+  passport?: false;
   place?: string;
   waveWeakness?: "opening" | "crossing" | "finisher";
+  furyWhileExposed?: number;
   souvenirs?: Partial<Record<Slot, string[]>>;
   unlockLevel: number;
   baseHp: number;
@@ -27,11 +32,11 @@ export interface Zone {
 export const ZONES: Zone[] = [
   {
     id: 0, name: "Wały Chrobrego", landmark: "waly-chrobrego", unlockLevel: 1,
-    place: "Tarasy nad Odrą",
+    place: "Tarasy nad Odrą", waveWeakness: "opening",
     baseHp: 20, baseGold: 3, baseXp: 6,
     mobs: [
-      { name: "Kacze Pisklę", emoji: "🐤", hpMul: 1, goldMul: 1, xpMul: 1 },
-      { name: "Mała Kaczka", emoji: "🦆", hpMul: 1.2, goldMul: 1.1, xpMul: 1.1 },
+      { name: "Kacze Pisklę", emoji: "🐤", art: "chick", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Mała Kaczka", emoji: "🦆", art: "mallard", hpMul: 1.2, goldMul: 1.1, xpMul: 1.1 },
     ],
     boss: { name: "Strażnik Nabrzeża", emoji: "🦢", hpMul: 8, goldMul: 6, xpMul: 5 },
   },
@@ -40,41 +45,41 @@ export const ZONES: Zone[] = [
     place: "Mostek nad Rusałką", waveWeakness: "finisher",
     baseHp: 80, baseGold: 9, baseXp: 14,
     mobs: [
-      { name: "Bojowa Kaczka", emoji: "🦆", hpMul: 1, goldMul: 1, xpMul: 1 },
-      { name: "Błotny Kaczor", emoji: "🦆", hpMul: 1.4, goldMul: 1.2, xpMul: 1.2 },
+      { name: "Bojowa Kaczka", emoji: "🦆", art: "guard", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Błotny Kaczor", variant: "mud", emoji: "🦆", art: "mallard", hpMul: 1.4, goldMul: 1.2, xpMul: 1.2 },
     ],
     boss: { name: "Opiekun Rusałki", emoji: "🦆", hpMul: 10, goldMul: 7, xpMul: 6 },
   },
   {
     id: 2, name: "ul. Łucznicza", landmark: "lucznicza", unlockLevel: 12,
-    place: "Niebuszewo · Łucznicza 43",
+    place: "Niebuszewo · Łucznicza 43", waveWeakness: "crossing",
     souvenirs: { amulet: ["Brelok z pasztecikiem", "Bilet z pętli na Orzeszkowej"] },
     baseHp: 280, baseGold: 22, baseXp: 32,
     mobs: [
-      { name: "Kaczy Zbój", emoji: "🦆", hpMul: 1, goldMul: 1, xpMul: 1 },
-      { name: "Łucznik Kaczy", emoji: "🏹", hpMul: 1.3, goldMul: 1.3, xpMul: 1.2 },
+      { name: "Kaczy Zbój", emoji: "🦆", art: "cloak", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Łucznik Kaczy", emoji: "🏹", art: "archer", hpMul: 1.3, goldMul: 1.3, xpMul: 1.2 },
     ],
     boss: { name: "Łucznik z Niebuszewa", emoji: "🏹", hpMul: 12, goldMul: 9, xpMul: 8 },
   },
   {
     id: 3, name: "Jezioro Szmaragdowe", landmark: "szmaragdowe", unlockLevel: 22,
-    place: "Zdroje · Puszcza Bukowa",
+    place: "Zdroje · Puszcza Bukowa", waveWeakness: "opening",
     souvenirs: { armor: ["Pancerz Czarnodziobego"], amulet: ["Szmaragd z Puszczy Bukowej"] },
     baseHp: 900, baseGold: 55, baseXp: 70,
     mobs: [
-      { name: "Kaczy Rycerz", emoji: "🛡️", hpMul: 1, goldMul: 1, xpMul: 1 },
-      { name: "Mroczna Kaczka", emoji: "🦇", hpMul: 1.5, goldMul: 1.4, xpMul: 1.3 },
+      { name: "Kaczy Rycerz", variant: "knight", emoji: "🛡️", art: "guard", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Mroczna Kaczka", variant: "dark", emoji: "🦇", art: "cloak", hpMul: 1.5, goldMul: 1.4, xpMul: 1.3 },
     ],
     boss: { name: "Rycerz Czarnodzioby", emoji: "⚔️", hpMul: 14, goldMul: 11, xpMul: 10 },
   },
   {
     id: 4, name: "Wieża Quistorpa", landmark: "quistorp", unlockLevel: 35,
-    place: "Wzgórze Arkony · Las Arkoński",
+    place: "Wzgórze Arkony · Las Arkoński", waveWeakness: "finisher",
     souvenirs: { helmet: ["Korona z Wzgórza Arkony"], weapon: ["Berło Króla Kaczora"] },
     baseHp: 3200, baseGold: 140, baseXp: 160,
     mobs: [
-      { name: "Strażnik Króla", emoji: "👑", hpMul: 1, goldMul: 1, xpMul: 1 },
-      { name: "Kaczy Mag", emoji: "🔮", hpMul: 1.6, goldMul: 1.5, xpMul: 1.4 },
+      { name: "Strażnik Króla", variant: "royal", emoji: "👑", art: "guard", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Kaczy Mag", variant: "mage", emoji: "🔮", art: "cloak", hpMul: 1.6, goldMul: 1.5, xpMul: 1.4 },
     ],
     boss: { name: "KRÓL KACZOR", emoji: "👑", hpMul: 18, goldMul: 16, xpMul: 14 },
   },
@@ -83,8 +88,8 @@ export const ZONES: Zone[] = [
     place: "Pętla przy Orzeszkowej", waveWeakness: "crossing",
     baseHp: 20, baseGold: 3, baseXp: 6,
     mobs: [
-      { name: "Gołąb z pętli", emoji: "🐦", hpMul: 0.9, goldMul: 1, xpMul: 1 },
-      { name: "Kaczor bez biletu", emoji: "🎫", hpMul: 1.3, goldMul: 1.1, xpMul: 1.1 },
+      { name: "Gołąb z pętli", variant: "loop-pigeon", emoji: "🐦", art: "pigeon", hpMul: 0.9, goldMul: 1, xpMul: 1 },
+      { name: "Kaczor bez biletu", variant: "ticket", emoji: "🎫", art: "mallard", hpMul: 1.3, goldMul: 1.1, xpMul: 1.1 },
     ],
     boss: { name: "Zawiadowca Piórko", emoji: "🪿", hpMul: 8, goldMul: 6, xpMul: 5 },
     souvenirs: {
@@ -97,8 +102,8 @@ export const ZONES: Zone[] = [
     place: "Nabrzeże Starówka · Dźwigozaury", waveWeakness: "opening",
     baseHp: 80, baseGold: 9, baseXp: 14,
     mobs: [
-      { name: "Mewa z nabrzeża", emoji: "🪶", hpMul: 0.9, goldMul: 1, xpMul: 1 },
-      { name: "Kaczor doker", emoji: "⚓", hpMul: 1.5, goldMul: 1.2, xpMul: 1.2 },
+      { name: "Mewa z nabrzeża", emoji: "🪶", art: "gull", hpMul: 0.9, goldMul: 1, xpMul: 1 },
+      { name: "Kaczor doker", variant: "docker", emoji: "⚓", art: "mallard", hpMul: 1.5, goldMul: 1.2, xpMul: 1.2 },
     ],
     boss: { name: "Mechaniczny Dźwigozaur", emoji: "🦕", hpMul: 11, goldMul: 7, xpMul: 6 },
     souvenirs: { weapon: ["Hak Dźwigozaura"], amulet: ["Zawieszka z puszki paprykarza"] },
@@ -108,11 +113,33 @@ export const ZONES: Zone[] = [
     place: "Duży Dziedziniec · Wieża Zegarowa", waveWeakness: "finisher",
     baseHp: 280, baseGold: 22, baseXp: 32,
     mobs: [
-      { name: "Kaczy giermek", emoji: "🛡️", hpMul: 1, goldMul: 1, xpMul: 1 },
-      { name: "Błazen spod zegara", emoji: "🃏", hpMul: 1.4, goldMul: 1.3, xpMul: 1.2 },
+      { name: "Kaczy giermek", variant: "squire", emoji: "🛡️", art: "guard", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Błazen spod zegara", variant: "jester", emoji: "🃏", art: "cloak", hpMul: 1.4, goldMul: 1.3, xpMul: 1.2 },
     ],
     boss: { name: "Gryf z Wieży Zegarowej", emoji: "🦅", hpMul: 13, goldMul: 9, xpMul: 8 },
     souvenirs: { helmet: ["Hełm z gryfem"], amulet: ["Medalion Wieży Zegarowej"] },
+  },
+  {
+    id: 8, name: "Manhattan", landmark: "manhattan", unlockLevel: 5, passport: false,
+    place: "Targowisko przy Staszica", waveWeakness: "opening",
+    baseHp: 80, baseGold: 9, baseXp: 14,
+    mobs: [
+      { name: "Gołąb spod markizy", variant: "market", emoji: "🐦", art: "pigeon", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Kaczor od skrzynek", variant: "crate", emoji: "🥬", art: "mallard", hpMul: 1.4, goldMul: 1.25, xpMul: 1.2 },
+    ],
+    boss: { name: "Król Straganów", emoji: "🦆", hpMul: 11, goldMul: 7, xpMul: 6 },
+    souvenirs: { weapon: ["Mosiężna waga"], amulet: ["Żeton sprzedawcy"] },
+  },
+  {
+    id: 9, name: "Pub Klatka 43", landmark: "pub-klatka-43", unlockLevel: 12, passport: false,
+    place: "Łucznicza 43 · Wnętrze pubu", waveWeakness: "finisher", furyWhileExposed: 20,
+    baseHp: 280, baseGold: 22, baseXp: 32,
+    mobs: [
+      { name: "Kaczor z rezerwacji", variant: "suit", emoji: "🐤", art: "chick", hpMul: 1, goldMul: 1, xpMul: 1 },
+      { name: "Stały bywalec", variant: "regular", emoji: "🦆", art: "mallard", hpMul: 1.4, goldMul: 1.3, xpMul: 1.2 },
+    ],
+    boss: { name: "Bramkarz z Klatki", emoji: "🦆", hpMul: 13, goldMul: 9, xpMul: 8 },
+    souvenirs: { armor: ["Kurtka bramkarza"], amulet: ["Brelok Klatki 43"] },
   },
 ];
 

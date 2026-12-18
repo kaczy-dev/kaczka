@@ -1,0 +1,30 @@
+import { describe, expect, it } from "vitest";
+import { bossReaction, crossedReactionThreshold } from "./bossReaction";
+import { MOBS_PER_BOSS } from "./data";
+import { createInitialState, rollAttack } from "./useGameState";
+
+describe("boss reactions", () => {
+  it("only starts for the two bosses and on a live downward threshold crossing", () => {
+    const boss = MOBS_PER_BOSS - 1;
+    expect(bossReaction(6, boss)?.threshold).toBe(0.7);
+    expect(bossReaction(5, boss)?.threshold).toBe(0.5);
+    expect(bossReaction(6, boss - 1)).toBeUndefined();
+    expect(bossReaction(0, boss)).toBeUndefined();
+    expect(crossedReactionThreshold(0.701, 0.7, 0.7)).toBe(true);
+    expect(crossedReactionThreshold(0.7, 0.68, 0.7)).toBe(false);
+    expect(crossedReactionThreshold(0.8, 0, 0.7)).toBe(false);
+  });
+
+  it("applies the counter after normal damage calculation", () => {
+    const state = {
+      ...createInitialState(),
+      zoneId: 6,
+      mobIndex: MOBS_PER_BOSS - 1,
+      mobHp: 500,
+      mobMaxHp: 1000,
+    };
+    const normal = rollAttack(state, 1, 0, 0.99);
+    const counter = rollAttack(state, 1, 0, 0.99, true);
+    expect(counter).toEqual({ dmg: Math.round(normal.dmg * 1.35), crit: normal.crit });
+  });
+});

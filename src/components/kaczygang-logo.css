@@ -1,0 +1,103 @@
+.kaczygang-logo {
+  margin: 0;
+  padding-block: .12em .2em;
+  font-size: clamp(18px, 5vw, 35px);
+  line-height: 1;
+  letter-spacing: .045em;
+  white-space: nowrap;
+  perspective: 320px;
+}
+
+.kaczygang-logo > span {
+  position: relative;
+  display: inline-block;
+  isolation: isolate;
+  transform-origin: center;
+}
+
+.kaczygang-logo > span::before {
+  content: attr(data-lettering);
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  color: transparent;
+  -webkit-text-fill-color: transparent;
+  text-shadow:
+    0 .04em #a06516,
+    0 .08em #7b4710,
+    0 .12em #48290c,
+    0 .16em .18em #020812;
+}
+
+.kaczygang-logo b {
+  position: relative;
+  font-weight: inherit;
+  color: #ffd269;
+  background-image:
+    linear-gradient(113deg, transparent 26%, #fffbdb 48%, transparent 64%),
+    linear-gradient(175deg, #fff5c3 7%, #ffe483 37%, #ffb82c 62%, #ffe172 91%);
+  background-size: 270% 100%, 100% 100%;
+  background-position: 100% 0, 0 0;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+}
+
+.kaczygang-emblem {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 42px;
+  aspect-ratio: 1;
+  border: 1px solid #e6a543;
+  border-radius: 40% 40% 47% 47%;
+  background: radial-gradient(circle at 50% 33%, #245e65, #0d243b 72%);
+  box-shadow: inset 0 0 0 2px #24364e, inset 0 1px 5px #ffe2a34d, 0 3px 8px #030e20;
+}
+
+.kaczygang-emblem img {
+  width: 74%;
+  height: 74%;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 3px #010811);
+}
+
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  .kaczygang-logo { font-size: clamp(18px, 5.2vw, 27px); }
+  .kaczygang-emblem { width: 34px; }
+}
+
+@media (max-width: 359px), (orientation: landscape) and (max-height: 480px) {
+  .kaczygang-emblem { width: 29px; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .kaczygang-logo > span {
+    animation: kaczygang-logo-arrive 1.15s ease-out both;
+  }
+  html:not(.reduce-motion, .high-contrast) .kaczygang-logo b {
+    animation: kaczygang-logo-shine 1.15s ease-out both;
+  }
+  html:not(.reduce-motion, .high-contrast) .kaczygang-emblem {
+    animation: kaczygang-emblem-arrive .65s ease-out both;
+  }
+}
+
+@keyframes kaczygang-logo-arrive {
+  from { transform: rotateX(-15deg) rotateY(-12deg); }
+  48% { transform: rotateX(5deg) rotateY(3deg); }
+  to { transform: none; }
+}
+
+@keyframes kaczygang-logo-shine { to { background-position: 0 0, 0 0; } }
+
+@keyframes kaczygang-emblem-arrive {
+  from { transform: rotate(-9deg) scale(.91); }
+  to { transform: none; }
+}
+
+html.high-contrast .kaczygang-logo b {
+  color: var(--foreground);
+  background: none;
+  -webkit-text-fill-color: currentColor;
+}
+html.high-contrast .kaczygang-logo > span::before { content: none; }

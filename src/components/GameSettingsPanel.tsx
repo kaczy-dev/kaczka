@@ -10,9 +10,9 @@ const CHANNELS: { id: VolumeChannel; label: string; test?: () => void }[] = [
   { id: "notify", label: "🔔 Powiadomienia", test: playNotify },
 ];
 
-export function GameSettingsPanel({ roundTarget, onRoundTarget }: { roundTarget: number; onRoundTarget: (v: number) => void }) {
+export function GameSettingsPanel({ round }: { round?: { target: number; onChange: (target: number) => void } }) {
   const [vol, setVol] = useState<Volumes>(DEFAULT_VOLUMES);
-  const [target, setTarget] = useState(roundTarget);
+  const [target, setTarget] = useState(round?.target);
 
   useEffect(() => {
     setVol(loadVolumes());
@@ -20,24 +20,24 @@ export function GameSettingsPanel({ roundTarget, onRoundTarget }: { roundTarget:
     window.addEventListener(VOLUMES_EVENT, on);
     return () => window.removeEventListener(VOLUMES_EVENT, on);
   }, []);
-  useEffect(() => setTarget(roundTarget), [roundTarget]);
+  useEffect(() => setTarget(round?.target), [round?.target]);
 
   return (
     <Card className="p-3 space-y-4 border-primary/30">
-      <h3 className="font-display text-base">⚙️ Ustawienia gry</h3>
+      <h3 className="font-display text-base">{round ? "Dźwięk i rundy" : "Dźwięk"}</h3>
 
-      <div className="space-y-1.5">
+      {round && <div className="space-y-1.5">
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold">🎯 Punkty do wygrania rundy</span>
           <span className="tabular-nums font-display text-primary">{target}</span>
         </div>
         <Slider
-          value={[target]}
+          value={[target ?? round.target]}
           min={ROUND_TARGET_MIN}
           max={ROUND_TARGET_MAX}
           step={100}
-          onValueChange={(v) => setTarget(v[0] ?? roundTarget)}
-          onValueCommit={(v) => onRoundTarget(v[0] ?? roundTarget)}
+          onValueChange={(v) => setTarget(v[0] ?? round.target)}
+          onValueCommit={(v) => round.onChange(v[0] ?? round.target)}
           aria-label="Punkty potrzebne do wezwania bossa i wygrania rundy"
         />
         <p className="text-xs text-muted-foreground">
@@ -46,9 +46,9 @@ export function GameSettingsPanel({ roundTarget, onRoundTarget }: { roundTarget:
         <p className="text-xs text-muted-foreground">
           Ten próg dotyczy gry swobodnej. Arena rankingowa ma wspólny próg 1000 pkt.
         </p>
-      </div>
+      </div>}
 
-      <div className="space-y-3 pt-2 border-t border-border/40">
+      <div className="space-y-3">
         {CHANNELS.map((c) => (
           <div key={c.id} className="space-y-1">
             <div className="flex items-center justify-between text-sm">

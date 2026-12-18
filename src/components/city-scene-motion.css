@@ -1,0 +1,382 @@
+.szczecin-scene:has(.city-scene-motion) {
+  container-type: size;
+}
+
+.city-scene-motion {
+  position: absolute;
+  inset: var(--panorama-y) auto auto var(--panorama-x);
+  width: max(100cqw, 150.06cqh);
+  aspect-ratio: 1280 / 853;
+  translate: calc(-1 * var(--panorama-x)) calc(-1 * var(--panorama-y));
+  pointer-events: none;
+}
+
+.scene-tram,
+.scene-ship {
+  position: absolute;
+  background-repeat: no-repeat;
+  background-size: 100% auto;
+  opacity: 0;
+  transform-origin: 50% 85%;
+}
+
+.scene-tram {
+  --tram-light: .26;
+  inset: 48% auto auto 17%;
+  width: 22%;
+  aspect-ratio: 320 / 194;
+  background-image: url("../assets/niebuszewo-tram-320.webp");
+  animation: scene-tram-crossing 19s ease-in infinite;
+}
+
+.scene-tram::before,
+.scene-tram::after {
+  content: "";
+  position: absolute;
+  pointer-events: none;
+  opacity: var(--tram-light);
+}
+
+.scene-tram::before {
+  inset: 0;
+  background:
+    radial-gradient(ellipse 10% 12% at 88% 73%, #fff8cc, #ffd98075 36%, transparent 85%),
+    radial-gradient(ellipse 7% 9% at 98% 73%, #fff8cc, #ffdb8682 36%, transparent 85%);
+}
+
+.scene-tram::after {
+  inset: 82% -58% -26% 69%;
+  background:
+    radial-gradient(ellipse 50% 23% at 45% 45%, #ffe6aa91, transparent),
+    radial-gradient(ellipse 43% 16% at 58% 64%, #ffb66d61, transparent);
+  transform: rotate(17deg);
+}
+
+.szczecin-scene[data-light="twilight"] .scene-tram { --tram-light: .64; }
+.szczecin-scene[data-light="night"] .scene-tram { --tram-light: 1; }
+
+.scene-tram[data-departure] {
+  animation-name: scene-tram-departure;
+  animation-duration: 4.5s;
+  animation-iteration-count: 1;
+}
+.station-departure-board {
+  position: absolute;
+  inset: 45% auto auto 24%;
+  width: 7%;
+  height: 4%;
+  background: radial-gradient(ellipse, #ffe2969c, transparent 70%);
+  animation: station-board-signal 1.15s ease-out both;
+}
+@keyframes station-board-signal {
+  0%, 100% { opacity: 0; }
+  28%, 65% { opacity: .8; }
+}
+@keyframes scene-tram-departure {
+  0% { opacity: 0; transform: translate(-27%, 0) scale(.58); }
+  12% { opacity: .94; }
+  66% { opacity: .94; transform: translate(68%, 91%) rotate(5deg) scale(1.08); }
+  100% { opacity: 0; transform: translate(111%, 151%) rotate(8deg) scale(1.33); }
+}
+
+.scene-ship {
+  inset: 71% auto auto 38%;
+  width: 14%;
+  aspect-ratio: 280 / 82;
+  background-image: url("../assets/odra-ship-280.webp");
+  animation: scene-ship-sailing 25s linear infinite;
+}
+
+.scene-ship::before {
+  content: "";
+  position: absolute;
+  inset: 88% 20% -64% 12%;
+  background:
+    radial-gradient(ellipse 20% 65% at 25% 35%, #f6c27889, transparent),
+    radial-gradient(ellipse 24% 67% at 68% 30%, #ffdfaf82, transparent);
+  mask-image: repeating-linear-gradient(178deg, #000 0 2px, #0003 3px 4px);
+  opacity: .48;
+}
+
+.szczecin-scene:is([data-light="night"], [data-light="twilight"]) .scene-ship::before {
+  opacity: .9;
+}
+
+.scene-ship::after {
+  content: "";
+  position: absolute;
+  inset: auto 52% -10% -62%;
+  height: 24%;
+  border-radius: 100%;
+  background:
+    linear-gradient(173deg, transparent 39%, #dce8e982 48%, transparent 57%),
+    linear-gradient(184deg, transparent 43%, #dce8e951 53%, transparent 62%);
+  mask-image: radial-gradient(ellipse at 72% 45%, #000, transparent 72%);
+}
+
+.szczecin-scene[data-light="twilight"] :is(.scene-tram,.scene-ship) { filter: brightness(.84) saturate(.94); }
+.szczecin-scene[data-light="night"] :is(.scene-tram,.scene-ship) {
+  filter: brightness(.66) drop-shadow(0 1px 3px #ffd59857);
+}
+
+@keyframes scene-tram-crossing {
+  0%, 10% { opacity: 0; transform: translate(-27%, 0) scale(.58); }
+  20% { opacity: .94; }
+  39% { transform: translate(23%, 45%) rotate(1deg) scale(.85); }
+  56% { opacity: .94; transform: translate(68%, 91%) rotate(5deg) scale(1.08); }
+  71%, 100% { opacity: 0; transform: translate(111%, 151%) rotate(8deg) scale(1.33); }
+}
+
+@keyframes scene-ship-sailing {
+  0%, 6% { opacity: 0; transform: translate(-48%, 0) rotate(-1deg); }
+  15% { opacity: .92; }
+  70% { opacity: .88; }
+  86%, 100% { opacity: 0; transform: translate(220%, 12%) rotate(1deg); }
+}
+
+[data-city-arena]:is([data-city-arena="manhattan"], [data-city-arena="pub-klatka-43"]) .combat-target-art {
+  isolation: isolate;
+}
+
+[data-city-arena]:is([data-city-arena="manhattan"], [data-city-arena="pub-klatka-43"]) .combat-target-art::after {
+  content: "";
+  position: absolute;
+  inset: 88% 2% -2%;
+  z-index: -1;
+  background: radial-gradient(ellipse, #14081fb3, transparent 70%);
+  pointer-events: none;
+}
+
+.market-canopy-light {
+  position: absolute;
+  inset: 3% 0 20%;
+  animation: city-light-breathe 7s ease-in-out infinite alternate;
+}
+
+.market-canopy-light {
+  background: radial-gradient(ellipse at 18% 38%, #ffd78940, transparent 23%),
+    radial-gradient(ellipse at 84% 25%, #f6b26342, transparent 20%);
+}
+
+.market-paving-reflections {
+  position: absolute;
+  inset: 49% 13% 0 1%;
+  clip-path: polygon(3% 82%, 51% 4%, 69% 0, 100% 100%, 0 100%);
+  background:
+    conic-gradient(from 183deg at 49% -10%, transparent 14deg, #ffc78135 20deg, transparent 26deg),
+    conic-gradient(from 142deg at 65% -10%, transparent 16deg, #ffd79843 22deg, transparent 28deg);
+  mask-image: repeating-linear-gradient(178deg, #000 0 3px, #0004 4px 5px, #000 6px 11px);
+}
+
+.pub-neon-glow {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(ellipse 20% 14% at 87% 9%, #ff783f67, transparent),
+    radial-gradient(ellipse 16% 9% at 86% 44%, #ffb15549, transparent),
+    radial-gradient(ellipse 23% 19% at 52% 81%, #ffbc6740, transparent);
+}
+
+.pub-guests {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.pub-guests img {
+  position: absolute;
+  height: auto;
+  filter: brightness(.79) sepia(.22);
+}
+
+.pub-regular {
+  width: 15%;
+  inset: auto auto 15% 11%;
+}
+
+.pub-visitors {
+  width: 12%;
+  inset: auto auto 48% 39%;
+}
+
+@keyframes city-light-breathe {
+  from { opacity: .4; }
+  to { opacity: .86; }
+}
+
+html:is(.reduce-motion, .high-contrast) .city-scene-motion { display: none; }
+
+.rusalka-fog {
+  position: absolute;
+  inset: 58% 0 15% 30%;
+  opacity: .62;
+  /* The left bank cuts into the surface as the water nears the foreground. */
+  clip-path: polygon(8% 0, 100% 11%, 100% 100%, 22% 100%, 0 63%);
+}
+
+.quistorp-shafts {
+  position: absolute;
+  inset: 0;
+  background:
+    conic-gradient(from 111deg at 13% 17%, transparent, #ffdb9454 11deg, transparent 16deg,
+      transparent 22deg, #ffe2a237 26deg, transparent 30deg);
+  mask-image: radial-gradient(ellipse at 29% 42%, #000 16%, transparent 69%);
+  mix-blend-mode: screen;
+  animation: quistorp-canopy 8s ease-in-out infinite alternate;
+}
+
+.szczecin-scene[data-light="night"] .quistorp-shafts { display: none; }
+
+@keyframes quistorp-canopy {
+  from { opacity: .43; }
+  to { opacity: .89; }
+}
+
+.castle-arcade-light {
+  position: absolute;
+  inset: 73% 41% 0 6%;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse 20% 62% at 15% 50%, #f6c07680, transparent),
+    radial-gradient(ellipse 18% 63% at 49% 49%, #ffd99c8a, transparent),
+    radial-gradient(ellipse 16% 58% at 78% 53%, #ffc48175, transparent);
+  mix-blend-mode: screen;
+}
+
+.szczecin-scene[data-light="twilight"] .castle-arcade-light { opacity: .46; }
+.szczecin-scene[data-light="night"] .castle-arcade-light { opacity: .87; }
+
+.rusalka-fog > span {
+  position: absolute;
+  inset: 12% 2% 38% -9%;
+  background:
+    radial-gradient(ellipse at 38% 58%, #d9eada96, transparent 53%),
+    radial-gradient(ellipse at 74% 40%, #d5efdc72, transparent 49%);
+  animation: rusalka-mist 13s ease-in-out infinite alternate;
+}
+
+.rusalka-fog > span + span {
+  inset: 44% -12% 4% 12%;
+  animation-duration: 17s;
+  animation-delay: -7s;
+  animation-direction: alternate-reverse;
+}
+
+[data-light="day"] .rusalka-fog { opacity: .45; }
+[data-light="dawn"] .rusalka-fog { opacity: .83; }
+[data-boss-scene] .rusalka-fog { opacity: .25; }
+
+@keyframes rusalka-mist {
+  from { transform: translateX(-8%); opacity: .54; }
+  to { transform: translateX(9%); opacity: .93; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .city-scene-motion { display: none; }
+  .market-canopy-light { animation: none; opacity: .46; }
+}
+
+.discovery-scene-motion {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.discovery-scene-motion .scene-tram,
+.discovery-scene-motion .scene-ship {
+  animation-duration: 3.8s;
+  animation-iteration-count: 1;
+}
+
+.discovery-scene-motion .scene-tram { --tram-light: .72; }
+
+.crane-lights,
+.crane-light {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+
+.crane-light {
+  opacity: .63;
+  animation: crane-shimmer 5.5s ease-in-out infinite alternate;
+  animation-delay: var(--lamp-delay);
+}
+
+.crane-light::before,
+.crane-light::after {
+  content: "";
+  position: absolute;
+  translate: -50% -50%;
+  background: radial-gradient(ellipse, var(--lamp-color), transparent 70%);
+}
+
+.crane-light::before {
+  left: var(--lamp-x);
+  top: var(--lamp-y);
+  width: 19%;
+  height: 23%;
+  opacity: .46;
+  mix-blend-mode: screen;
+}
+
+.crane-light::after {
+  left: var(--reflection-x);
+  top: var(--reflection-y);
+  width: 5%;
+  height: 22%;
+  rotate: 8deg;
+  opacity: .65;
+  mask-image: repeating-linear-gradient(#000 0 2px, #0004 3px 4px);
+}
+
+[data-discovery] > .crane-light {
+  opacity: 0;
+  animation: discovery-crane-lights 2.4s ease-in-out var(--lamp-delay);
+}
+
+@keyframes crane-shimmer {
+  from { opacity: .44; }
+  to { opacity: .85; }
+}
+
+@keyframes discovery-crane-lights {
+  25%, 70% { opacity: 1; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .discovery-postcard {
+    animation: discovery-card-appear 220ms ease-out both;
+  }
+}
+
+@keyframes discovery-card-appear {
+  from { opacity: .55; transform: translateY(3px); }
+  to { opacity: 1; transform: none; }
+}
+
+html:is(.reduce-motion, .high-contrast) .discovery-scene-motion { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .discovery-scene-motion { display: none; }
+}
+
+.city-supporter-lights {
+  position: absolute;
+  inset: 20% 0 2%;
+  opacity: .68;
+  background:
+    radial-gradient(ellipse at 2% 72%, #386ad398, transparent 37%),
+    radial-gradient(ellipse at 100% 58%, #b02c69bb, transparent 42%);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .city-supporter-lights {
+    animation: city-supporter-lights 2.8s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes city-supporter-lights {
+  from { opacity: .54; }
+  to { opacity: .86; }
+}

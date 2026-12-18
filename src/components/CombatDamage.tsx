@@ -1,20 +1,22 @@
+import { combatNumber } from "@/game/combatNumber";
+
 export function CombatDamage({
   value,
   kind,
-  x,
-  y,
-  text,
+  count,
 }: {
   value: number;
-  kind: "hit" | "crit" | "combo";
-  x: number;
-  y: string;
-  text?: string;
+  kind: "hit" | "crit";
+  count: number;
 }) {
   return (
-    <span className="combat-damage" data-kind={kind} style={{ left: `${x}%`, top: y }} aria-hidden="true">
-      {kind === "crit" && <span className="combat-damage-label">Krytyk</span>}
-      <span>{text ?? `−${value.toLocaleString("pl-PL")}`}</span>
+    <span className="combat-damage" data-kind={kind} data-combo={count > 1 || undefined} aria-hidden="true">
+      {(kind === "crit" || count > 1) && (
+        <span className="combat-damage-label">
+          {count > 1 && count + "× "}{kind === "crit" && "Krytyk"}
+        </span>
+      )}
+      <span>−{combatNumber(value)}</span>
     </span>
   );
 }

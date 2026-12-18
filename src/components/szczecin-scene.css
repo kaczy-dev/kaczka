@@ -1,4 +1,6 @@
 .szczecin-scene {
+  --panorama-x: 46%;
+  --panorama-y: 52%;
   position: absolute;
   inset: 0;
   overflow: hidden;
@@ -13,11 +15,11 @@
   height: 100%;
 }
 
-.szczecin-scene img {
+.szczecin-scene picture img {
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 46% 52%;
+  object-position: var(--panorama-x) var(--panorama-y);
 }
 
 .szczecin-scene::after {
@@ -57,13 +59,103 @@
 
 .szczecin-scene:not([data-landmark="waly-chrobrego"]) .boss-scene-entry {
   position: absolute;
-  inset: 45% 6% 0;
-  background: radial-gradient(ellipse at 50% 70%, #ffbb6850, transparent 62%);
+  inset: 22% 0 0;
+  background: var(--boss-entry-light);
   animation: boss-scene-arrival 1.25s ease-out both;
 }
 
 .szczecin-scene[data-landmark="park-kasprowicza"] .boss-scene-entry {
-  background: radial-gradient(ellipse at 50% 70%, #b4e1b580, transparent 62%);
+  inset: 70% 5% 0;
+  --boss-entry-light:
+    radial-gradient(ellipse at 50% 45%, transparent 32%, #c7f5de80 34%, transparent 38%),
+    radial-gradient(ellipse at 50% 45%, transparent 50%, #8fc7af55 53%, transparent 57%);
+  animation-name: boss-entry-ripple;
+}
+
+.szczecin-scene[data-landmark="lucznicza"] .boss-scene-entry {
+  --boss-entry-light:
+    linear-gradient(147deg, transparent 44%, #ffb26866 47%, #ffe1acce 48%, transparent 49%),
+    radial-gradient(ellipse at 16% 42%, #f6a96d80, transparent 38%);
+  animation-name: boss-entry-streak;
+}
+
+.szczecin-scene[data-landmark="szmaragdowe"] .boss-scene-entry {
+  inset: 50% -6% 0;
+  --boss-entry-light:
+    radial-gradient(ellipse 32% 26% at 72% 54%, #3bffd37a, transparent),
+    radial-gradient(ellipse 42% 42% at 27% 62%, #c7ffdb69, transparent);
+  animation-name: boss-entry-mist;
+}
+
+.szczecin-scene[data-landmark="quistorp"] .boss-scene-entry {
+  inset: 10% 12% 0;
+  --boss-entry-light:
+    conic-gradient(from 147deg at 50% 0%, transparent 4deg, #ffe7a24f 16deg, #f8db7870 33deg, transparent 49deg);
+  mask-image: linear-gradient(#000 45%, transparent 85%);
+}
+
+.szczecin-scene[data-landmark="dworzec-niebuszewo"] .boss-scene-entry {
+  --boss-entry-light:
+    radial-gradient(ellipse 21% 15% at 14% 30%, #ffdda4c7, transparent 68%),
+    radial-gradient(ellipse 21% 15% at 86% 30%, #ffdda4c7, transparent 68%),
+    radial-gradient(ellipse 27% 15% at 71% 76%, #ffd67888, transparent 69%);
+  animation-name: boss-entry-signal;
+}
+
+.szczecin-scene[data-landmark="lasztownia"] .boss-scene-entry {
+  inset: 32% -8% 0;
+  --boss-entry-light:
+    radial-gradient(ellipse 20% 27% at 16% 37%, #ff54ccab, transparent),
+    radial-gradient(ellipse 20% 26% at 82% 55%, #66dcffab, transparent),
+    radial-gradient(ellipse 44% 17% at 55% 81%, #ca86fc84, transparent);
+  animation-name: boss-entry-signal;
+}
+
+.szczecin-scene[data-landmark="zamek"] .boss-scene-entry {
+  --boss-entry-light:
+    linear-gradient(132deg, transparent 34%, #ffe9ab6b 40%, transparent 44%),
+    linear-gradient(39deg, transparent 54%, #fff2bd65 62%, transparent 71%);
+  animation-name: boss-entry-streak;
+}
+
+.szczecin-scene[data-landmark="manhattan"] .boss-scene-entry {
+  inset: 64% -6% 0;
+  --boss-entry-light:
+    radial-gradient(ellipse 39% 23% at 20% 56%, #f5cb91aa, transparent),
+    radial-gradient(ellipse 36% 22% at 69% 50%, #d9b48c88, transparent);
+  animation-name: boss-entry-mist;
+}
+
+.szczecin-scene[data-landmark="pub-klatka-43"] .boss-scene-entry {
+  inset: 14% 0 0;
+  --boss-entry-light:
+    radial-gradient(ellipse 37% 27% at 81% 17%, #ff9359ac, transparent),
+    radial-gradient(ellipse 31% 20% at 14% 33%, #f05083a1, transparent);
+  animation-name: boss-entry-signal;
+}
+
+@keyframes boss-entry-ripple {
+  from { opacity: 0; transform: scale(.35, .58); }
+  32% { opacity: .8; }
+  to { opacity: 0; transform: scale(1.48, 1.12); }
+}
+
+@keyframes boss-entry-streak {
+  from { opacity: 0; transform: translateX(-8%); }
+  31% { opacity: .7; }
+  to { opacity: 0; transform: translateX(13%); }
+}
+
+@keyframes boss-entry-mist {
+  from { opacity: 0; transform: translateX(-9%) scaleX(.9); }
+  36% { opacity: .74; }
+  to { opacity: 0; transform: translateX(7%) scaleX(1.12); }
+}
+
+@keyframes boss-entry-signal {
+  from { opacity: 0; }
+  30% { opacity: .8; }
+  to { opacity: 0; }
 }
 
 @keyframes boss-scene-arrival {
@@ -76,18 +168,6 @@
   from { transform: translateX(-50%) rotate(-48deg); opacity: 0; }
   25% { opacity: .85; }
   to { transform: translateX(-50%) rotate(35deg); opacity: 0; }
-}
-
-.park-mist {
-  position: absolute;
-  inset: 52% -10% 12%;
-  background: radial-gradient(ellipse 32% 22% at 30% 42%, #d2e7d99c, transparent),
-    radial-gradient(ellipse 24% 14% at 74% 32%, #ddf1dfa3, transparent);
-  animation: rusalka-mist 9s ease-in-out infinite alternate;
-}
-
-@keyframes rusalka-mist {
-  to { transform: translateX(7%); opacity: .46; }
 }
 
 .street-ripples {
@@ -154,21 +234,6 @@
   18%, 72% { opacity: .9; }
   to { transform: translate(54px, 96px) rotate(195deg); }
 }
-.crane-glow, .courtyard-rays, .quistorp-rays {
-  position: absolute;
-  inset: 0;
-  animation: dock-illumination 6s ease-in-out infinite alternate;
-}
-.crane-glow {
-  background: radial-gradient(ellipse 12% 21% at 33% 48%, #39d6c44a, transparent),
-    radial-gradient(ellipse 10% 18% at 55% 51%, #efbd5c55, transparent);
-}
-.courtyard-rays {
-  background: linear-gradient(123deg, transparent 26%, #ffdb9c30 29%, transparent 36%);
-}
-.quistorp-rays {
-  background: linear-gradient(125deg, transparent 30%, #ffd68f30 35%, transparent 45%);
-}
 .emerald-reflections {
   position: absolute;
   inset: 64% 4% 2%;
@@ -176,25 +241,59 @@
   mask-image: radial-gradient(ellipse 52% 55% at 54% 26%, black, transparent);
   animation: odra-current 6s ease-in-out infinite alternate;
 }
-@keyframes dock-illumination { to { opacity: .15; } }
 
-.boss-weakness {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: baseline;
-  gap: .15rem .65rem;
-  padding: .5rem .75rem;
-  margin-bottom: .45rem;
-  border-inline-start: 3px solid var(--muted-foreground);
-  background: var(--card);
-  font-size: .8rem;
+.city-discovery-trigger {
+  position: absolute;
+  inset: .5rem .5rem auto auto;
+  z-index: 15;
 }
-.boss-weakness[data-active="true"] { border-color: var(--gold); }
-.boss-weakness[data-active="true"] strong { color: var(--gold); }
+
+.city-discovery-button {
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #afdfd3a6;
+  border-radius: 12px;
+  background: #10232feb;
+  color: #d3fff2;
+  cursor: pointer;
+  touch-action: manipulation;
+}
+
+.city-discovery-button:hover,
+.city-discovery-button:focus-visible {
+  background: #245052;
+  outline: 2px solid #aaffdf;
+  outline-offset: 2px;
+}
+
+.city-stage-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 50% 56%, #07131d4d, transparent 56%);
+}
+
+
+
+.szczecin-scene[data-light="twilight"] picture img {
+  filter: brightness(.87) saturate(.92) sepia(.14);
+}
+
+.szczecin-scene[data-light="night"] picture img {
+  filter: brightness(.74) saturate(.78);
+}
+
+.szczecin-scene[data-light="night"] .city-stage-vignette {
+  background: radial-gradient(ellipse at 50% 56%, #07131d4d, transparent 56%), #102c621a;
+}
+
 .boss-portrait { display: block; width: 1.15em; height: 1.15em; object-fit: contain; }
 .battle-readings { background: #10191ce8; color: #fff8e9; }
 .combat-damage {
   position: absolute;
+  left: 18%;
+  top: 46%;
   z-index: 3;
   display: grid;
   justify-items: center;
@@ -226,7 +325,30 @@
 @keyframes combat-critical-pulse {
   to { transform: scale(1.45); opacity: 0; }
 }
-.combat-damage[data-kind="combo"] { color: #f9d782; font-size: .9rem; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .combat-damage:is([data-kind="crit"], [data-combo])::before {
+    content: "";
+    position: absolute;
+    inset: -15px -17px;
+    pointer-events: none;
+    background:
+      radial-gradient(circle at 8% 30%, #fff8cc 0 2px, transparent 3px),
+      radial-gradient(circle at 24% 14%, var(--hit-glint, #69e5df) 0 2px, transparent 3px),
+      radial-gradient(circle at 78% 12%, #fff8cc 0 2px, transparent 3px),
+      radial-gradient(circle at 94% 42%, var(--hit-glint, #69e5df) 0 3px, transparent 4px),
+      radial-gradient(circle at 16% 86%, var(--hit-glint, #69e5df) 0 2px, transparent 3px),
+      radial-gradient(circle at 85% 90%, #fff8cc 0 2px, transparent 3px);
+    animation: combat-hit-sparks 340ms ease-out both;
+  }
+  .combat-damage[data-kind="crit"] { --hit-glint: #ffbb51; }
+}
+
+@keyframes combat-hit-sparks {
+  from { transform: scale(.64) rotate(-8deg); opacity: 1; }
+  to { transform: scale(1.32) rotate(7deg); opacity: 0; }
+}
+
 .combat-damage-label {
   font-size: .62rem;
   letter-spacing: .08em;
@@ -244,17 +366,9 @@
   .combat-damage { animation: none; }
   .combat-damage[data-kind="crit"]::after { display: none; }
 }
-:is(.battle-target-name, [data-city-arena] .mob-name) {
-  color: #fff8e9;
-  background: #10191cf5;
-  border-radius: .4rem;
-  padding: .12em .5em;
-  text-align: center;
-  line-height: 1.2;
-}
-:is(.battle-target-name.is-boss, [data-city-arena] .mob-name.text-destructive) { color: #ffb1a3; }
 
 .enemy-hp-value {
+  white-space: nowrap;
   max-width: 100%;
   padding-inline: .5em;
   border-radius: .4em;
@@ -315,12 +429,12 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   border-radius: 0;
 }
 .map-dialog-full img { flex: 1 1 0; max-height: none; }
-@media (max-width: 639px) {
+@media (max-width: 767px) {
   .arena-diorama .arena-stage { padding-block: 4px 6px !important; }
   .arena-stage .mob-target { margin-bottom: .25rem; }
 }
 
-@media (max-width: 639px) and (orientation: portrait) {
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
   [data-city-arena] .arena-heading {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
@@ -362,7 +476,7 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   }
   [data-city-arena] :is(.impact-ring,.attack-slash,.slash-fx) { display: none; }
   [data-city-arena] .battle-target-stage { margin-inline: .75rem; }
-  [data-city-arena] .szczecin-scene img { object-position: center var(--mobile-scene-y, 50%); }
+  [data-city-arena] .szczecin-scene { --panorama-x: var(--mobile-scene-x, 50%); --panorama-y: var(--mobile-scene-y, 50%); }
   .szczecin-scene[data-landmark="waly-chrobrego"] { --mobile-scene-y: 66%; }
   .szczecin-scene[data-landmark="park-kasprowicza"] { --mobile-scene-y: 54%; }
   .szczecin-scene[data-landmark="lucznicza"] { --mobile-scene-y: 63%; }
@@ -371,39 +485,31 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   .szczecin-scene[data-landmark="zamek"] { --mobile-scene-y: 28%; }
   .szczecin-scene[data-landmark="szmaragdowe"] { --mobile-scene-y: 64%; }
   .szczecin-scene[data-landmark="quistorp"] { --mobile-scene-y: 38%; }
+  .szczecin-scene[data-landmark="manhattan"] { --mobile-scene-x: 34%; }
+  .szczecin-scene[data-landmark="pub-klatka-43"] { --mobile-scene-x: 78%; }
 
   [data-city-arena] .szczecin-scene::after {
     background: linear-gradient(0deg, #07152282, transparent 20%);
   }
   [data-city-arena] .szczecin-scene > span:not(.boss-scene-entry) { opacity: .48; }
   [data-city-arena] :is(.mob-stage, .battle-target-stage > button) { margin-inline-start: 16%; }
-  [data-city-arena] .mob-eyebrow { border-radius: .25rem; padding: .25rem .4rem; background: #10191cef; color: #ffb1a3; }
-  .arena-diorama .arena-hp { margin-top: .25rem; }
-  .battle-card .battle-hp { padding-block: .25rem; }
-  :is(.arena-hp, .battle-hp) > .cursor-help {
-    display: grid;
-    align-items: center;
-    min-height: 24px;
-  }
-  html:not(.large-text) .arena-hp .hp-track { height: 1.125rem; }
-  html:not(.large-text) .battle-hp .hp-track { height: 1.1875rem; }
 
   .arena-diorama .combat-actions { margin-bottom: .3rem; }
   .arena-diorama .combat-actions > :is(button, a) {
     height: auto;
-    min-height: 2rem;
+    min-height: 44px;
     padding-block: .15rem;
   }
   .battle-card .battle-attack { padding-bottom: .35rem; }
   .battle-card .battle-attack .attack-btn {
     height: auto;
-    min-height: 2.375rem;
+    min-height: 44px;
     padding-block: .18rem;
     font-size: 1rem;
   }
   :is(.arena-diorama, .battle-card) .skill-bar .skill-btn {
     grid-template-columns: auto minmax(0, 1fr);
-    min-height: 2.25rem;
+    min-height: 44px;
     gap: .25rem;
     padding: .18rem .3rem;
     text-align: left;
@@ -435,15 +541,15 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   }
   [data-city-arena] .round-track-fill { opacity: .34; }
   [data-city-arena="lucznicza"] .lucznicza-corner {
-    inset: .55rem auto .65rem .55rem;
+    inset: auto auto .5rem .5rem;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     justify-content: space-between;
   }
-  [data-city-arena="lucznicza"] .arena-stage .lucznicza-corner { bottom: 2.25rem; }
+  [data-city-arena="lucznicza"] .lucznicza-plaque { order: 1; font-size: 10px; }
   [data-city-arena="lucznicza"] .lucznicza-corner img {
-    width: clamp(38px, 12vw, 62px);
+    width: clamp(34px, min(12vw, 12dvh), 54px);
     margin-inline-start: .45rem;
   }
 }
@@ -465,7 +571,7 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   }
   .mobile-battle-shell > :not(.battle-header, .battle-xp) { grid-column: 1 / -1; }
   .battle-header, .battle-xp { margin-bottom: .2rem; }
-  .battle-header > a { min-height: 2rem; }
+  .battle-header > a { min-height: 44px; }
   .battle-readings { padding-block: .2rem; }
   .battle-combat {
     position: relative;
@@ -474,15 +580,13 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
     align-items: center;
   }
   .battle-target-stage { padding: .3rem; }
-  .battle-target-stage .battle-target-name { font-size: 1rem; }
   .battle-controls { padding-block: .25rem; }
-  .battle-hp, .battle-attack { padding-inline: .5rem; padding-bottom: .25rem; }
+  .battle-attack { padding-inline: .5rem; padding-bottom: .25rem; }
   .battle-attack .attack-btn { height: 2.75rem; font-size: 1.05rem; }
   .battle-skills { display: flex; flex-direction: column; padding-inline: .5rem; }
   .battle-skills .skill-bar { margin-bottom: 0; gap: .25rem; }
   .battle-skills .skill-btn { min-height: 44px; padding: .25rem; }
   .battle-skills .skill-hotkey { display: none; }
-  .battle-skills .boss-weakness { order: 1; padding-block: .2rem; margin: .25rem 0 0; }
   .battle-expedition { padding: .25rem .5rem; }
 }
 .expedition-stops {
@@ -555,8 +659,161 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   color: var(--primary);
   font-weight: 650;
 }
+.atlas-zone-list { overflow-anchor: none; }
+@media (orientation: landscape) and (max-height: 480px) {
+  .atlas-zone-list { grid-template-columns: minmax(0, 1fr); }
+}
 .atlas-row:focus-visible {
   border-radius: .55rem;
   outline: 2px solid var(--primary);
   outline-offset: 2px;
+}
+
+.battle-attack {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 3.2fr);
+  align-items: stretch;
+  gap: .4rem;
+}
+html.left-handed .battle-attack { grid-template-columns: minmax(0, 3.2fr) minmax(0, 1fr); }
+html.left-handed .combo-meter { order: 1; }
+.combo-meter {
+  position: relative;
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  border-radius: .55rem;
+  background: #10191cef;
+  border: 1px solid #536a64;
+  color: #fff3d4;
+  line-height: 1.1;
+  overflow: hidden;
+}
+.combo-count { font-size: 1rem; font-weight: 800; }
+.combo-label { font: 700 11px/1.3 system-ui, sans-serif; }
+.combo-meter:not([data-tier="0"]) { border-color: #e5b668; color: #ffda8b; }
+.combo-meter[data-tier="3"] { background: #502615; border-color: #ffb268; }
+.high-contrast .combo-meter { color: #fff; background: #000; border-color: currentColor; }
+.combo-window {
+  position: absolute;
+  inset: auto 0 0;
+  height: 3px;
+  border-radius: 2px;
+  background: currentColor;
+  transform-origin: left;
+  animation: combo-drain linear forwards;
+}
+@keyframes combo-drain { to { transform: scaleX(0); } }
+.reduce-motion .combo-window { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .combo-window { display: none; }
+}
+[data-city-arena] .combat-target-pose {
+  filter: drop-shadow(0 2px 2px #05131ae0) drop-shadow(0 0 3px #fff3cd99);
+}
+[data-city-arena]:has(.is-boss-round) .hp-track {
+  outline: 2px solid #ffc475;
+  outline-offset: 1px;
+}
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  .combat-damage {
+    left: 4px;
+    translate: 50% 0;
+    font-size: .85rem;
+    padding: .2rem .3rem;
+  }
+  .combat-actions .btn-attack { min-width: 0; padding-inline: .35rem; gap: .3rem; }
+  html.large-text .combat-actions .attack-icon { display: none; }
+  .arena-stage .mob-stage { order: 2; margin-block: auto; }
+  .battle-target-stage > button { order: 1; margin-block: auto; }
+  .arena-heading .flow-root { min-height: 44px; display: grid; align-items: center; }
+  .arena-heading .round-track { margin-block: 0; }
+  .combat-actions.lefty-swap { grid-template-columns: auto minmax(0, 1fr); }
+  .combat-actions.lefty-swap .btn-attack { order: 1; }
+  .battle-skills { display: flex; flex-direction: column; }
+  .battle-skills .skill-hotkey, .home-combat .skill-hotkey { display: none; }
+}
+@media (max-width: 767px) and (orientation: portrait) {
+  .battle-combat { display: flex; flex-direction: column; }
+  .battle-controls { display: contents; }
+  .battle-attack { margin-top: .4rem; }
+}
+@media (orientation: landscape) and (max-height: 480px) and (min-width: 560px) {
+  .mobile-game-shell, .mobile-battle-shell {
+    padding-inline: max(.5rem, env(safe-area-inset-left)) max(.5rem, env(safe-area-inset-right));
+    padding-top: max(.2rem, env(safe-area-inset-top));
+  }
+  html.large-text .battle-card[data-city-arena] .arena-heading {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+  .mobile-game-shell { max-width: min(100%, 900px); }
+  .mobile-game-shell .glass-header {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+    padding: .2rem .5rem;
+    margin: 0 0 .2rem;
+  }
+  .glass-header > .grid { flex: 1; margin: 0; }
+  .glass-header .gang-avatar, .glass-header .gang-subtitle, .arena-kicker { display: none; }
+  .arena-diorama[data-city-arena] { padding: .35rem; }
+  .home-combat {
+    display: grid;
+    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+    gap: .3rem .6rem;
+    align-items: center;
+  }
+  .home-combat > * { grid-column: 1 / -1; min-width: 0; }
+  .home-combat .arena-stage { grid-area: 1 / 1 / 4 / 2; padding-block: .2rem !important; }
+  .home-combat .arena-heading { grid-area: 1 / 2; }
+  .home-combat .skill-bar .skill-btn { min-width: 0; }
+  .home-combat .combat-actions { grid-area: 2 / 2; margin: 0; }
+  .home-combat .skill-bar { grid-area: 3 / 2; margin: 0; }
+  .home-combat .combat-actions a { padding-inline: .5rem; }
+  html.left-handed :is(.home-combat,.battle-combat) { direction: rtl; }
+  html.left-handed :is(.home-combat,.battle-combat) > :not(.lefty-swap) { direction: ltr; }
+  [data-city-arena] .battle-target-stage, .arena-diorama[data-city-arena] .arena-stage {
+    min-height: clamp(154px, 56dvh, 220px);
+    margin-inline: 0;
+  }
+  [data-city-arena] :is(.battle-target-stage > button,.mob-target) {
+    font-size: 4rem;
+    min-height: 72px;
+    margin-bottom: 0;
+  }
+  .szczecin-scene[data-landmark="waly-chrobrego"] { --mobile-scene-y: 60%; }
+  .szczecin-scene[data-landmark="park-kasprowicza"] { --mobile-scene-y: 59%; }
+  .szczecin-scene[data-landmark="lucznicza"] { --mobile-scene-y: 56%; }
+  .szczecin-scene[data-landmark="dworzec-niebuszewo"] { --mobile-scene-y: 49%; }
+  .szczecin-scene[data-landmark="lasztownia"] { --mobile-scene-y: 32%; }
+  .szczecin-scene[data-landmark="zamek"] { --mobile-scene-y: 36%; }
+  .szczecin-scene[data-landmark="szmaragdowe"] { --mobile-scene-y: 58%; }
+  .szczecin-scene[data-landmark="quistorp"] { --mobile-scene-y: 44%; }
+}
+
+@media (max-width: 359px), (max-height: 480px) and (max-width: 767px) {
+  .combat-actions .attack-power { display: none; }
+  .combat-actions .btn-attack { font-size: .95rem; }
+  .combat-damage { font-size: 13px; }
+  .combat-damage-label { font-size: 10px; }
+}
+@media (max-width: 767px) and (max-height: 680px) and (orientation: portrait) {
+  .battle-header, .battle-xp { margin-bottom: .2rem; }
+  .mobile-battle-shell .battle-target-stage, .arena-diorama[data-city-arena] .arena-stage {
+    min-height: clamp(165px, 30dvh, 204px);
+  }
+  html.large-text .arena-heading .zone-atlas-trigger { min-height: 44px; }
+  .battle-target-stage > button, .arena-stage .mob-target { min-height: 76px; }
+  .boss-portrait { width: 76px; height: 76px; }
+}
+
+@media (orientation: landscape) and (max-width: 767px) and (max-height: 480px) {
+  [data-city-arena] .boss-portrait { width: 68px; height: 68px; }
+  [data-city-arena] :is(.mob-stage, .battle-target-stage > button) { margin-inline-start: 25%; }
+  .combat-damage { padding-inline: 3px; }
+  .arena-stage .combat-damage { top: 57%; }
+}
+@media (max-width: 767px), (max-height: 480px) {
+  [data-city-arena] .hp-alert { animation: none; }
+  [data-city-arena] .hp-alert::after { display: none; }
 }

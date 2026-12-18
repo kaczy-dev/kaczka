@@ -1,51 +1,124 @@
-import { useEffect, useRef } from "react";
+import { useMobileCombat } from "@/hooks/use-mobile";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { createPortal } from "react-dom";
+import { ChevronDown, Compass, Trophy, X } from "lucide-react";
+import { DropReveal, type DropProps } from "./DropReveal";
+import { bossEffect } from "./CombatTargetArt";
+import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { toast } from "sonner";
-import { nextPassportZone, PASSPORT_REWARD, PASSPORT_ZONES } from "@/game/cityPassport";
+import { firstVictoryDestination, nextPassportZone, PASSPORT_ZONES } from "@/game/cityPassport";
+import { expeditionRoundsLabel, nextExpeditionMilestone } from "@/game/expedition";
 import { ZONES, zoneTier } from "@/game/data";
-import { EXPEDITION_MILESTONES } from "@/game/expedition";
-import { lootUpgrade, type GameState } from "@/game/useGameState";
+import { equipmentImpact, lootUpgrade, type GameState } from "@/game/useGameState";
 
 const REWARD_TOAST = "combat-reward";
 
-export function CombatRewardFeedback({ state, onTravel }: { state: GameState; onTravel: (zoneId: number) => void }) {
+function RoundResultShortcut({ card, hasLoot }: {
+  card: HTMLElement;
+  hasLoot: boolean;
+}) {
+  const [belowScreen, setBelowScreen] = useState(false);
+  useEffect(() => {
+    const nav = document.querySelector(".mobile-bottom-nav");
+    const observer = new IntersectionObserver(([entry]) => {
+      setBelowScreen(!entry.isIntersecting && entry.boundingClientRect.top >= (entry.rootBounds?.bottom ?? innerHeight));
+    }, { rootMargin: `0px 0px -${Math.max(52, nav?.getBoundingClientRect().height ?? 0)}px 0px` });
+    observer.observe(card);
+    return () => observer.disconnect();
+  }, [card]);
+
+  if (!belowScreen) return null;
+  return createPortal(
+    <button className="round-result-shortcut" type="button" onClick={() => {
+      card.scrollIntoView({ block: "center", behavior: shouldReduceMotion() ? "instant" : "smooth" });
+      card.focus({ preventScroll: true });
+    }}>
+      <Trophy size={17} aria-hidden />
+      {hasLoot ? "Otwórz łup z rundy" : "Zobacz wynik rundy"}
+      <ChevronDown size={16} aria-hidden />
+    </button>,
+    document.body,
+  );
+}
+
+interface Victory {
+  reward: GameState["roundHistory"][number];
+  newStamp: boolean;
+  next?: (typeof ZONES)[number];
+  itemId?: string;
+  message: string | null;
+  postcard?: string;
+}
+
+type Props = Omit<DropProps, "drop" | "showEquipToast"> & { onTravel: (zoneId: number) => void };
+
+export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
+  const [victory, setVictory] = useState<Victory | null>(null);
+  const [revealed, setRevealed] = useState(false);
+  const [resultCard, setResultCard] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    if (!victory || revealed) return;
+    const timer = window.setTimeout(() => setRevealed(true), 420);
+    return () => window.clearTimeout(timer);
+  }, [victory, revealed]);
   const previous = useRef(state);
   const pendingVictory = useRef<(() => void) | null>(null);
-  const lootOpen = !!lootUpgrade(state, state.lastDrop);
+  const mobile = useMobileCombat();
+  const lootOpen = !mobile && !!lootUpgrade(state, state.lastDrop);
   useEffect(() => () => {
     pendingVictory.current = null;
     toast.dismiss(REWARD_TOAST);
   }, [state.zoneId]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const before = previous.current;
     previous.current = state;
-    if (before.lastSavedTs !== state.lastSavedTs || state.offlineSummary) return;
+    if (before.lastSavedTs !== state.lastSavedTs || state.offlineSummary || before.zoneId !== state.zoneId) {
+      setVictory(null);
+      pendingVictory.current = null;
+      return;
+    }
 
-    const rounds = state.totals.roundsWon;
     const newStamp = state.cityStamps.length > before.cityStamps.length;
     const drop = state.lastDrop?.item.id !== before.lastDrop?.item.id ? state.lastDrop : null;
+    if (drop || state.totals.roundsWon < before.totals.roundsWon) setVictory(null);
     const legendary = drop?.item.tier === "duck";
     const autoEquipImpact = drop?.autoEquipImpact;
     const equipMessage = autoEquipImpact
       ? `Założono ${drop.item.name} · ${autoEquipImpact.label} +${autoEquipImpact.delta}`
       : null;
-    if (rounds > before.totals.roundsWon) {
-      const progress = rounds - state.expedition.startRounds;
-      const milestone = EXPEDITION_MILESTONES.find(stop => stop.rounds === progress);
-      const completed = newStamp && state.cityStamps.length === PASSPORT_ZONES.length;
+    const reward = state.roundHistory[0];
+    if (reward && state.lastRoundRewardIsLive && state.totals.roundsWon > before.totals.roundsWon) {
+      const completed = reward.passportGold > 0;
       const missing = newStamp ? nextPassportZone(state.cityStamps) : undefined;
       const next = missing && zoneTier(missing) <= state.unlockedZone ? missing : undefined;
+      const newPostcard = state.expeditionPostcards.find(postcard => !before.expeditionPostcards.includes(postcard));
+      const postcard = PASSPORT_ZONES.find(zone => zone.landmark === newPostcard)?.name;
+      if (mobile) {
+        setRevealed(shouldReduceMotion() || !bossEffect(reward.zoneId));
+        const message = equipMessage ?? (drop && !lootUpgrade(state, drop) ? "Łup · " + drop.item.name : null);
+        setVictory({ reward, newStamp, next, itemId: drop?.item.id, message, postcard });
+        return;
+      }
       const details = [
-        newStamp && `Pieczątka · ${ZONES[state.zoneId].name}`,
-        completed && `Paszport · +${PASSPORT_REWARD} złota`,
-        milestone && `Wyprawa · +${milestone.gold} złota`,
+        newStamp && `Pieczątka · ${ZONES[reward.zoneId].name}`,
+        completed && `Paszport · +${reward.passportGold} złota`,
+        reward.expeditionGold > 0 && `Wyprawa · +${reward.expeditionGold} złota`,
+        postcard && `Nowa pocztówka · ${postcard}`,
         equipMessage ?? (drop && `${legendary ? "Legendarny łup" : "Łup"} · ${drop.item.name}`),
         next && `Kolejna pieczątka · ${next.name}`,
       ].filter(Boolean).join(" · ");
       const showVictory = () => toast.success(completed ? "Paszport Szczecina ukończony!" : "Runda wygrana!", {
         id: REWARD_TOAST,
-        duration: next ? 14000 : completed ? 5000 : 2300,
-        description: details || undefined,
+        duration: next ? 14000 : completed ? 5000 : 3500,
+        description: (
+          <div>
+            <div className="font-semibold tabular-nums">
+              {reward.gilded && "Pozłacany boss · "}+{reward.gold.toLocaleString("pl-PL")} złota · +{reward.xp.toLocaleString("pl-PL")} XP
+            </div>
+            {details && <div>{details}</div>}
+          </div>
+        ),
         closeButton: !!next,
         action: next ? {
           label: "Walcz tam",
@@ -62,7 +135,7 @@ export function CombatRewardFeedback({ state, onTravel }: { state: GameState; on
       state.daily.quests.some(quest => quest.claimed && before.daily.quests.some(old => old.id === quest.id && !old.claimed))) {
       toast.success("Nagroda za misję odebrana", { id: "combat-reward", duration: 1900 });
     }
-  }, [state, onTravel, lootOpen]);
+  }, [state, onTravel, lootOpen, mobile]);
 
   useEffect(() => {
     if (lootOpen || state.offlineSummary) return;
@@ -71,5 +144,92 @@ export function CombatRewardFeedback({ state, onTravel }: { state: GameState; on
     showVictory?.();
   }, [lootOpen, state.offlineSummary]);
 
-  return null;
+  const drop = state.offlineSummary ? null : state.lastDrop;
+  const firstGoal = firstVictoryDestination(state.totals.roundsWon, state.cityStamps, state.unlockedZone);
+  if (!mobile || !victory) {
+    return (
+      <>
+        <DropReveal state={state} drop={drop} {...actions} />
+        {firstGoal && !state.offlineSummary && (
+          <section aria-label="Następny cel" className="first-victory-goal">
+            <div className="min-w-0">
+              <span>Następna pieczątka</span>
+              <strong>{firstGoal.name}</strong>
+              {firstGoal.id === state.zoneId && <p>Pokonaj bossa w tej strefie.</p>}
+            </div>
+            {firstGoal.id !== state.zoneId && (
+              <button type="button" className="first-victory-travel" onClick={() => onTravel(firstGoal.id)}>
+                Walcz tam
+              </button>
+            )}
+          </section>
+        )}
+      </>
+    );
+  }
+  if (!revealed) return null;
+  const { reward, newStamp, next, message, postcard } = victory;
+  const expedition = nextExpeditionMilestone(state.expedition, state.totals.roundsWon);
+  const showExpedition = reward.expeditionGold > 0 || (expedition && (newStamp || expedition.remaining === 1));
+  const total = reward.gold + reward.expeditionGold + reward.passportGold;
+  const upgrade = drop?.item.id === victory.itemId ? lootUpgrade(state, drop) : null;
+  function dismiss() {
+    setVictory(null);
+    if (upgrade) actions.onClose();
+    actions.attackButtonRef.current?.focus({ preventScroll: true });
+  }
+  return (
+    <section key={reward.round} ref={setResultCard} className="round-result" aria-label="Wynik rundy" tabIndex={-1}>
+      {resultCard && <RoundResultShortcut card={resultCard} hasLoot={!!upgrade} />}
+      <div role="status">
+        <strong><Trophy size={17} aria-hidden /> Runda {reward.round} wygrana</strong>
+        <b>+{total.toLocaleString("pl-PL")} złota · +{reward.xp.toLocaleString("pl-PL")} XP</b>
+        {reward.passportGold > 0 && <p>Paszport ukończony · w tym {reward.passportGold} złota</p>}
+        {newStamp && <p>Pieczątka · {ZONES[reward.zoneId].name}</p>}
+        {message && <p>{message}</p>}
+      </div>
+      {showExpedition && (
+        <div className="round-expedition" data-earned={reward.expeditionGold > 0 || undefined}>
+          <Compass size={21} aria-hidden />
+          <div>
+            <strong>{reward.expeditionGold > 0
+              ? `${expedition ? "Wyprawa" : "Szlak ukończony"} · doliczono ${reward.expeditionGold} złota`
+              : "Cel wyprawy"}</strong>
+            {postcard && <p>Nowa pocztówka · {postcard}</p>}
+            {!reward.expeditionGold && expedition && (
+              <p>Jeszcze {expeditionRoundsLabel(expedition.remaining)} · +{expedition.goal.gold} złota. Liczy się wygrana w dowolnej strefie.</p>
+            )}
+          </div>
+        </div>
+      )}
+      {upgrade && (
+        <button className="result-loot" onClick={event => {
+          const card = event.currentTarget.closest(".round-result");
+          card?.scrollIntoView({ block: "center", behavior: shouldReduceMotion() ? "instant" : "smooth" });
+          card?.querySelector<HTMLButtonElement>("section button")?.focus({ preventScroll: true });
+        }}>
+          Łup <ChevronDown size={16} aria-hidden />
+        </button>
+      )}
+      <button className="result-close" onClick={dismiss} aria-label="Zamknij wynik"><X size={18} /></button>
+      {upgrade && (
+        <DropReveal {...actions} state={state} drop={upgrade} showEquipToast={false}
+          onEquip={id => {
+            const { label, delta } = equipmentImpact(state, upgrade.item);
+            actions.onEquip(id);
+            setVictory({ ...victory, message: `Założono ${upgrade.item.name} · ${label} +${delta}` });
+          }}
+        />
+      )}
+      {next && (
+        <button className="result-travel" onClick={() => { dismiss(); onTravel(next.id); }}>
+          <span className="result-travel-destination">
+            <small>Następna pieczątka</small>
+            <span>{next.name}</span>
+          </span>
+          <span className="result-travel-action">Walcz tam</span>
+        </button>
+      )}
+    </section>
+  );
 }

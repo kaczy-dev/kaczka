@@ -1,3 +1,4 @@
+import { useMobileCombat } from "@/hooks/use-mobile";
 import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
@@ -7,12 +8,13 @@ import { equipmentImpact, lootUpgrade, type GameState } from "@/game/useGameStat
 import { bossEffect } from "@/components/CombatTargetArt";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 
-interface Props {
+export interface DropProps {
   drop: GameState["lastDrop"];
   state: GameState;
   onClose: () => void;
   onEquip: (id: string) => void;
   attackButtonRef: RefObject<HTMLButtonElement | null>;
+  showEquipToast?: boolean;
 }
 
 const TIER_LABEL = {
@@ -25,8 +27,10 @@ const TIER_LABEL = {
 const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackButtonRef }: Props) {
+export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackButtonRef, showEquipToast = true }: DropProps) {
+  const mobile = useMobileCombat();
   const pendingDrop = lootUpgrade(state, latestDrop);
+  const pendingId = pendingDrop?.item.id;
   const cardRef = useRef<HTMLDivElement>(null);
   const returnToAttack = useRef(false);
   const { zoneId, lastSavedTs } = state;
@@ -37,28 +41,29 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
   useLayoutEffect(() => {
     const before = previous.current;
     previous.current = { bossKills, zoneId, lastSavedTs };
-    if (!pendingDrop || bossKills <= before.bossKills || zoneId !== before.zoneId ||
+    if (mobile || !pendingId || bossKills <= before.bossKills || zoneId !== before.zoneId ||
       lastSavedTs !== before.lastSavedTs || !bossEffect(zoneId) ||
       shouldReduceMotion()) {
       setDelayedItem(null);
       return;
     }
 
-    setDelayedItem(pendingDrop.item.id);
+    setDelayedItem(pendingId);
     const timer = window.setTimeout(() => setDelayedItem(null), 420);
     return () => window.clearTimeout(timer);
-  }, [pendingDrop, bossKills, zoneId, lastSavedTs]);
+  }, [pendingId, bossKills, zoneId, lastSavedTs, mobile]);
 
-  const drop = pendingDrop?.item.id === delayedItem ? null : pendingDrop;
+  const drop = pendingId === delayedItem ? null : pendingDrop;
 
   const closeAndResume = () => {
-    returnToAttack.current = true;
+    if (mobile) attackButtonRef.current?.focus();
+    else returnToAttack.current = true;
     onClose();
   };
 
   // Focus trap + restore focus on close
   useEffect(() => {
-    if (!drop) return;
+    if (!pendingId || pendingId === delayedItem || mobile) return;
     const previouslyFocused = document.activeElement as HTMLElement | null;
 
     // Initial focus → first interactive element inside the card (Equip button by design)
@@ -114,7 +119,7 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
       returnToAttack.current = false;
       if (target?.isConnected) target.focus();
     };
-  }, [drop, onClose, attackButtonRef]);
+  }, [pendingId, delayedItem, mobile, onClose, attackButtonRef]);
 
   if (!drop || typeof document === "undefined") return null;
   const { item } = drop;
@@ -123,6 +128,32 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
   const isEpic = item.tier === "epic";
   const isRarePlus = item.tier !== "common";
   const { label, before, after, delta } = equipmentImpact(state, item);
+
+  function equip() {
+    onEquip(item.id);
+    closeAndResume();
+    if (showEquipToast) {
+      toast.success(`Założono ${item.name}`, { description: `${label} · ${before} → ${after}`, duration: 2400 });
+    }
+  }
+
+  if (mobile) {
+    return (
+      <section aria-label="Lepszy łup" className="relative mb-1 flex flex-wrap items-center gap-1 rounded-lg border border-primary/40 bg-background/95 px-2 py-1 text-sm">
+        <div className="min-w-0 flex-1 basis-36" role="status">
+          <span className="text-xs text-muted-foreground">{TIER_LABEL[item.tier]} </span>
+          <strong className={tierInfo.color}>{SLOT_INFO[item.slot].emoji} {item.name}</strong>
+          <div className="text-xs tabular-nums">
+            {label} {before} → {after} <strong className="stat-cmp-better">+{delta}</strong>
+          </div>
+        </div>
+        <div className="grid grow grid-cols-2 gap-2">
+          <Button className="min-h-11 px-2" variant="outline" onClick={closeAndResume}>Do plecaka</Button>
+          <Button className="min-h-11 px-2" onClick={equip}>Załóż</Button>
+        </div>
+      </section>
+    );
+  }
 
   return createPortal(
     <div
@@ -178,11 +209,7 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
           </Button>
           <Button
             className="min-h-[44px]"
-            onClick={() => {
-              onEquip(item.id);
-              closeAndResume();
-              toast.success(`Założono ${item.name}`, { description: `${label} · ${before} → ${after}`, duration: 2400 });
-            }}
+            onClick={equip}
             aria-label="Załóż przedmiot i zamknij"
           >
             Załóż

@@ -1,6 +1,4 @@
 import { lazy, Suspense } from "react";
-import { Switch } from "@/components/ui/switch";
-import { AccessibilityPanel } from "@/components/AccessibilityPanel";
 import { KeyboardHints } from "@/components/KeyboardHints";
 import { PrestigePanel } from "@/components/PrestigePanel";
 import { EventsSummary } from "@/components/EventsSummary";
@@ -8,8 +6,6 @@ import { EventsJournal } from "@/components/EventsJournal";
 import { StatsAchievements } from "@/components/StatsAchievements";
 import { RewardHistory } from "@/components/RewardHistory";
 import { ChallengesPanel } from "@/components/ChallengesPanel";
-import { CloudSyncPanel } from "@/components/CloudSyncPanel";
-import { GameSettingsPanel } from "@/components/GameSettingsPanel";
 import { CsvExportPanel } from "@/components/CsvExportPanel";
 import { DuckCoach } from "@/components/DuckCoach";
 import { GoalStrategist } from "@/components/GoalStrategist";
@@ -20,7 +16,6 @@ import { ACHIEVEMENTS } from "@/game/achievements";
 import { expectedLegendariesPer1000 } from "@/game/data";
 import { formatDuration } from "@/game/events";
 import type { useGameState } from "@/game/useGameState";
-import { hasPublicSupabaseConfig } from "@/integrations/supabase/client";
 
 const EventsCharts = lazy(() =>
   import("@/components/EventsCharts").then(({ EventsCharts }) => ({ default: EventsCharts })),
@@ -100,54 +95,7 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
         </p>
       </Card>
 
-      <Card className="p-2 sm:p-3 space-y-2">
-        <h3 className="font-display text-base">⚙️ Wygoda</h3>
-        <label className="qol-toggle-row cursor-pointer">
-          <div className="flex-1">
-            <div className="font-semibold text-sm">♻️ Auto-sprzedaż pospolitych</div>
-            <div className="text-xs text-muted-foreground">Wpadające pospolite dropy lecą od razu na 🪙.</div>
-          </div>
-          <Switch
-            checked={state.autoSellCommon}
-            onCheckedChange={() => dispatch({ type: "toggleAutoSellCommon" })}
-            aria-label="Auto-sprzedaż pospolitych przedmiotów"
-          />
-        </label>
-        <label className="qol-toggle-row cursor-pointer">
-          <div className="flex-1">
-            <div className="font-semibold text-sm">🪄 Auto-equip lepszych dropów</div>
-            <div className="text-xs text-muted-foreground">Lepszy item z dropu od razu zakładany, stary wraca do plecaka.</div>
-          </div>
-          <Switch
-            checked={state.autoEquipBetter}
-            onCheckedChange={() => dispatch({ type: "toggleAutoEquipBetter" })}
-            aria-label="Auto-equip lepszych dropów"
-          />
-        </label>
-        <label className="qol-toggle-row cursor-pointer">
-          <div className="flex-1">
-            <div className="font-semibold text-sm">🔨 Auto-ulepszanie założonych</div>
-            <div className="text-xs text-muted-foreground">Za nadmiar złota ulepsza najtańszy slot. Max 25 ulepszeń / sekundę.</div>
-          </div>
-          <Switch
-            checked={state.autoUpgrade}
-            onCheckedChange={() => dispatch({ type: "toggleAutoUpgrade" })}
-            aria-label="Auto-ulepszanie założonych przedmiotów"
-          />
-        </label>
-        <div className="pt-3 border-t border-border">
-          <Button variant="destructive" size="sm" className="w-full"
-            onClick={() => { if (confirm("Zresetować całą grę? Postęp przepadnie.")) dispatch({ type: "reset" }); }}>
-            🗑️ Reset gry
-          </Button>
-        </div>
-      </Card>
-
       <PrestigePanel state={state} dispatch={dispatch} />
-
-      {hasPublicSupabaseConfig() ? <CloudSyncPanel /> : (
-        <p className="text-sm text-muted-foreground">Postęp jest zapisywany na tym urządzeniu.</p>
-      )}
 
       <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Ładowanie galerii…</p>}>
         <ScreenshotGallery level={state.level} zoneId={state.zoneId} />
@@ -178,10 +126,6 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
       <GoalStrategist state={state} />
 
       <EventsJournal />
-
-      <GameSettingsPanel roundTarget={state.round.target} onRoundTarget={(target) => dispatch({ type: "setRoundTarget", target })} />
-
-      <AccessibilityPanel />
 
       <KeyboardHints
         hints={[

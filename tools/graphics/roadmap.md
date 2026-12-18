@@ -1,0 +1,66 @@
+# Plan rozwoju grafiki Kaczego Gangu
+
+Filmowe 2,5D pozostaje kierunkiem dla szczecińskich panoram, przeciwników i aren. Pierwszy cykl prac nad mapami oraz Złota Fala są gotowe. Kolejność poniżej najpierw domyka walkę, następnie rozwija renderer i sprawdza możliwości 3D.
+
+## Wybór technologii
+
+| Obszar | Technologia i zakres |
+| --- | --- |
+| Walka i żywe panoramy | Obecny PixiJS 8.23.0. WebGL pozostaje ustawieniem produkcyjnym. WebGPU uruchamiamy w istniejącym eksperymencie Ultra i porównujemy parami na tym samym urządzeniu. [Renderery PixiJS](https://pixijs.com/8.x/guides/components/renderers) |
+| Interfejs i dostępność | React oraz HTML/CSS dla HP, przycisków, zapowiedzi bossa i odkryć. PixiJS odpowiada za dekoracje i efekty. |
+| Pilotaż 3D | Jeden otwierany na żądanie podgląd Dźwigozaura w Atlasie. Porównanie PixiJS 3D i Three.js z WebGPURenderer, TSL oraz wymuszonym WebGL 2 w próbie zgodności. Każde podejście uruchamiamy osobno. [PixiJS 3D](https://pixijs.com/3d/guides/concepts/webgl-and-webgpu) · [Three.js WebGPURenderer](https://threejs.org/manual/pages/webgpurenderer) |
+| Zasoby | Blender do lekkiego modelu glTF. Porównanie rozmiaru i czasu dekodowania zwykłych tekstur oraz KTX2 tylko dla pilotażu, jeśli tekstury okażą się głównym kosztem. Panoramy zachowują responsywne warianty WebP. |
+
+Przed instalacją zależności sprawdzamy aktualne stabilne wydania i zgodność z projektem. Przypinamy sprawdzoną wersję w lockfile. Pilotaż ma osobny import i pojedynczą aktywną scenę GPU. Po zamknięciu podglądu zwalnia geometrię, tekstury i pętlę klatek. Statyczna panorama i opis pozostają dostępne przy braku GPU oraz ograniczonym ruchu.
+
+## Kolejność wdrożeń
+
+- [x] **1. Dopracować Furię i Piórowy Wir.** Furia ma krótki błysk przy trafieniu, a Wir prowadzi pióra bliżej podłoża. Oba efekty korzystają z istniejących tekstur i puli sprite’ów.
+- [x] **2. Sprawdzić czytelność walki na wszystkich arenach.** Playwright w Edge sprawdził portret, HP i reakcję na atak na dziesięciu arenach przy 320, 390, 740 i 1100 px. Zapisano 19 zrzutów referencyjnych, w tym widoki poziome. Na kompaktowych ekranach dymek dialogu przeniesiono obok portretu.
+- [x] **3. Zmierzyć wydajność i zweryfikować ustawienia.** W lokalnym buildzie porównano trzy tryby na desktopie z emulacją dotyku. Potwierdzono wybór backendu, powrót do WebGL przy braku WebGPU i pauzę renderowania. Próby na fizycznych telefonach pozostają odłożone zgodnie z roadmapą projektu.
+- [x] **4. Uporządkować renderer na podstawie pomiarów.** Renderer zarządza cyklem życia sceny, a efekty walki, pogoda i tafla wody mają osobne moduły. Test Chromium wymusza utratę WebGL, sprawdza walkę bez canvasa i powrót do jednej instancji GPU po zmianie jakości.
+- [x] **5. Zrobić pilotaż 3D w Atlasie.** Karta Łasztowni otwiera model Dźwigozaura, który można obracać i oglądać kolejno w PixiJS 3D lub Three.js. Po otwarciu ładuje się jeden silnik. Tryb Oszczędny i ograniczony ruch pokazują portret.
+
+### Pilotaż Dźwigozaura
+
+Oba warianty korzystają z tego samego modelu GLB bez tekstur (67,5 kB), tej samej kamery i WebGL 2. Scena rysuje klatkę przy otwarciu, obrocie i zmianie rozmiaru. Nie ma stałej pętli animacji. Źródło modelu jest w `make-crane-model.mjs`, a polecenie `node tools/graphics/make-crane-model.mjs` odbudowuje plik GLB.
+
+| Backend podglądu | Plik JS, gzip | Rola w pilotażu |
+| --- | ---: | --- |
+| PixiJS 3D 0.1.0 | ok. 120 kB | Domyślny, współdzieli PixiJS z areną |
+| Three.js 0.187.0 | ok. 245 kB | Wariant porównawczy, ładowany przy przełączeniu |
+
+W pierwszej serii Playwright w Edge uzyskał 478–1408 ms od otwarcia modelu do canvasa PixiJS i 181–279 ms od przełączenia do canvasa Three.js przy 320, 390 i 1100 px. Drugi pomiar odbywał się po wczytaniu modelu przez PixiJS, więc nie reprezentuje zimnego startu Three.js. Domyślną bibliotekę wybrano ze względu na mniejszy pakiet i współdzielenie PixiJS z grą. W zwykłej walce Playwright nie zarejestrował żądania pakietów pilotażu ani GLB.
+
+### Żywe areny
+
+Pierwsze wdrożenie obejmuje Łasztownię i Dworzec Niebuszewo. Gdy boss zapowiada atak po przekroczeniu progu HP, przycisk „Unik” lub klawisz D otwiera okno na jedną kontrę. Trening ma ponawianą próbę. Ostrzeżenie i status kontry działają przy ograniczonym ruchu.
+
+Eksperymentalne ramię i hak 3D uruchamia parametr `?crane=3d` przy jakości Ultra podczas walki z Dźwigozaurem. Podgląd korzysta z osobnego, leniwie ładowanego canvasa i nie steruje momentem trafienia. Po wyjściu ze strefy zwalnia zasoby. Pozostałe areny będą rozwijane po próbie czytelności dwóch pierwszych pojedynków z graczami.
+
+W pięciu lokalnych próbach na wariant przy 390 × 800 px mediana p95 odstępów klatek wyniosła 16,8 ms w obu wariantach. Mediana od dotknięcia do dwóch klatek po pojawieniu się obrażeń wyniosła 36,3 ms dla 2,5D i 48,1 ms dla 3D. To ponad budżet 10% dla dotyku. Domyślna Łasztownia zachowuje 2,5D, a model 3D pozostaje opcjonalną próbą.
+
+## Pomiary i narzędzia
+
+Próba zamykająca oprawę walki w Edge objęła dziesięć aren, Furię, Wir oraz ograniczony ruch.
+
+### Porównanie backendów na Łuczniczej
+
+Pięć nowych kontekstów Edge 159 na tryb, w kolejności Oszczędna → WebGL → WebGPU. Lokalny build produkcyjny, RTX 2070, emulacja dotyku 390 × 800 px i DPR 2, wyłączony cache HTTP, osiem dotknięć w każdym przebiegu, bez ograniczania CPU i sieci. Pierwsze uruchomienie Oszczędnej trwało 1703 ms, dlatego mediany obejmują sesje z serwerem i procesem przeglądarki rozgrzanymi w różnym stopniu.
+
+| Tryb i aktywny backend | Gotowa plansza i przycisk | Dotknięcie do dwóch klatek po zmianie DOM | p95 odstępu klatek | Zasoby |
+| --- | ---: | ---: | ---: | ---: |
+| Oszczędna · bez canvasa | 259 ms | 31 ms | 16,8 ms | 415 kB |
+| Ultra · WebGL | 245 ms | 31 ms | 16,8 ms | 862 kB |
+| Ultra z eksperymentem · WebGPU | 252 ms | 31 ms | 16,8 ms | 880 kB |
+
+W tabeli podano mediany z pięciu przebiegów. Rozmiary to zakodowane bajty odpowiedzi do gotowości sceny i oczekiwanego backendu. Odstępy klatek pochodzą z `requestAnimationFrame` i opisują rytm przeglądarki podczas serii ataków. Canvas obu backendów pauzował pod oknem odkrycia i wracał po jego zamknięciu. Osobna próba potwierdziła powrót do WebGL po wyłączeniu dostępu do WebGPU, pauzę i wznowienie po symulowanej zmianie widoczności oraz dostępność przycisku ataku z ograniczonym ruchem.
+
+Profil utrzymał tempo zbliżone do 60 klatek na sekundę w każdym trybie. Brak przewagi WebGPU w tej próbie uzasadnia zachowanie WebGL jako domyślnego backendu i WebGPU jako eksperymentu. Tryb Oszczędny pobrał około 52% mniej danych niż Ultra z WebGL. Wyniki dotyczą komputera testowego i nie rozstrzygają wydajności na fizycznych telefonach.
+
+- Playwright uruchamia powtarzalne scenariusze na zbudowanej aplikacji. Zapis testowy, pora dnia i viewport są jawne. Sprawdzamy Chromium, WebKit oraz Firefox, wymuszone ograniczenie ruchu i odmowę dostępu do GPU.
+- Chrome DevTools Performance zapisuje przebieg renderowania. Dla każdej próby zachowujemy wersję przeglądarki, profil urządzenia, jakość, backend i warunki uruchomienia. WebGPU oceniamy na rzeczywistym backendzie GPU, bo wynik emulacji programowej nie reprezentuje telefonu.
+- Konfiguracje Playwright MCP i Chrome DevTools MCP są w [mcp.example.json](mcp.example.json). Jeżeli MCP nie są dostępne, dowodem pozostają wykonane scenariusze Playwright oraz ślady DevTools.
+- Artysta techniczny przygotowuje referencję ruchu i kadru. Tester grafiki sprawdza czytelność i dostępność. Tester wydajności porównuje zrzuty i pomiary. Skill 3d-web-experience wspiera dobór wariantu podglądu 3D.
+
+Proponowana bramka odbioru po ustaleniu punktu odniesienia to maksymalnie 10% pogorszenia mediany startu i p95 czasu klatki na tym samym profilu. Porównanie powtarzamy, jeśli wynik mieści się w naturalnym rozrzucie pomiarów. Paczka eksperymentu 3D nie może wejść do ścieżki ładowania walki. W każdym trybie przyciski i tekst pozostają używalne bez dekoracji GPU.
