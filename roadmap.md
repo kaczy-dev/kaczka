@@ -64,6 +64,9 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 
 ### Punkt wznowienia
 
+- Po zamknięciu planu graficznego dodano powtarzalną próbę Playwright `tools/first-session.mjs`. Na świeżym zapisie, przy szerokości 320 px i ustalonym losowaniu skrypt założył łup po drugim ataku, użył Furii raz i wygrał rundę po 25 atakach na stronie głównej i 16 na Arenie. Oba przebiegi otworzyły Dworzec Niebuszewo bez zmiany salda złota i licznika wygranych podczas podróży. Szybkie działania automatu i jedno ziarno losowania pozwalają wykrywać regresje ścieżki, ale nie są pomiarem tempa nowych graczy.
+- Aby powtórzyć próbę, uruchom lokalny podgląd gry i wykonaj `node tools/first-session.mjs` z dostępnym `playwright-core`. Domyślny adres to `http://127.0.0.1:4173`. Zmienne `KACZY_TEST_URL` i `GRAPHICS_BROWSER_PATH` pozwalają wskazać inny adres i lokalny Chromium lub Edge.
+
 - Pomiar czasu działa na ekranie głównym i Arenie. Ostatnia weryfikacja obejmowała 54 testy i kontrolę typów.
 - Trzy pary prób w Edge przy szerokości 390 px zaczynały od świeżego zapisu. Bez zakładania sprzętu i używania Furii skrypt wykonał 267, 282 i 292 ataki. Gdy zakładał wskazany sprzęt i używał dostępnej Furii, wykonał 132, 132 i 58 ataków. Skrypt wykonywał jedną akcję na 250 ms symulowanego czasu i odkładał łup z okna do plecaka. Tempo gry z udziałem nowych graczy nadal wymaga obserwacji.
 - Okno łupu porównuje obrażenia kliknięcia lub auto-DPS przed i po założeniu. Podsumowanie offline wskazuje jeden kolejny cel. Oba zachowania sprawdzono w Edge.
