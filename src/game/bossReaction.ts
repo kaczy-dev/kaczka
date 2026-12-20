@@ -5,7 +5,7 @@ export const counterWindow = 2000;
 export const warningWindow = 900;
 
 type ReactionConfig = {
-  kind: "hook" | "ticket" | "ripple" | "lantern" | "arrow" | "emerald";
+  kind: "hook" | "ticket" | "ripple" | "lantern" | "arrow" | "emerald" | "steam";
   threshold: number;
   warning: string;
   missed: string;
@@ -24,6 +24,10 @@ const reactions: Partial<Record<NonNullable<Zone["landmark"]>, ReactionConfig>> 
   szmaragdowe: {
     kind: "emerald", threshold: 0.7, warning: "Rycerz szykuje szmaragdowe cięcie",
     missed: "Ostrze tnie nawet zakwasy po spacerze.", counter: "To miało być cięcie, nie degustacja zbroi!",
+  },
+  quistorp: {
+    kind: "steam", threshold: 0.45, warning: "Czajnik zaraz gwizdnie",
+    missed: "Parzymy pod przykryciem. Korona też się liczy.", counter: "Kto zamawiał herbatę z kontrą?",
   },
   lasztownia: {
     kind: "hook", threshold: 0.7, warning: "Nadciąga hak",

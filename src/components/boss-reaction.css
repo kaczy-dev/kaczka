@@ -117,6 +117,16 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
   transform-origin: left bottom;
 }
 
+.boss-reaction-cue[data-kind="steam"][data-phase="warning"]::before {
+  inset: auto 4% calc(100% + .35rem);
+  height: 1.65rem;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(ellipse at 29% 78%, #ffe6bbb0, transparent 56%),
+    radial-gradient(ellipse at 72% 58%, #fff1d3c4, transparent 64%);
+}
+
 .boss-hook {
   position: absolute;
   inset: auto auto calc(100% + 1.15rem) 50%;
@@ -165,8 +175,11 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
   html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="emerald"][data-phase="warning"]::before {
     animation: emerald-cut .9s ease-in both;
   }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="steam"][data-phase="warning"]::before {
+    animation: kettle-steam .9s ease-out both;
+  }
   html:not(.reduce-motion, .high-contrast) :is(.arena-stage, .battle-target-stage):has(.boss-reaction-cue[data-phase="warning"])
-    :is([data-motion-part="lasztownia"], [data-motion-part="dworzec-niebuszewo"], [data-motion-part="park-kasprowicza"], [data-motion-part="waly-chrobrego"], [data-motion-part="lucznicza"], [data-motion-part="szmaragdowe"]) {
+    :is([data-motion-part="lasztownia"], [data-motion-part="dworzec-niebuszewo"], [data-motion-part="park-kasprowicza"], [data-motion-part="waly-chrobrego"], [data-motion-part="lucznicza"], [data-motion-part="szmaragdowe"], [data-motion-part="quistorp"]) {
     animation: boss-windup .9s ease-in both;
   }
   html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="hook"]:is([data-phase="dodged"], [data-phase="missed"])::before {
@@ -201,6 +214,10 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
 @keyframes emerald-cut {
   from { transform: rotate(-15deg) scaleX(.55); }
   to { transform: rotate(0) scaleX(1); }
+}
+@keyframes kettle-steam {
+  from { transform: translateY(28%) scale(.55); opacity: .46; }
+  to { transform: translateY(-38%) scale(1.16); opacity: 1; }
 }
 @keyframes boss-windup {
   0%, 100% { transform: none; }
