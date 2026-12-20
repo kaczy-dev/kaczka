@@ -1,7 +1,7 @@
 import type { Landmark } from "./scenes";
 import { CraneLights } from "@/components/CraneLights";
 import { PubGuests } from "@/components/PubGuests";
-import { MarketGust } from "./MarketGust";
+import { WaveSceneReaction } from "./WaveSceneReaction";
 
 // Positions on the 320 × 213 reference panoramas. CSS shares the image's cover crop.
 type Detail = [x: number, y: number, width: number, height: number, color: string];
@@ -64,7 +64,7 @@ export function Details({ id }: { id: Landmark }) {
           <span className="market-paving-reflections" />
           <span className="market-vendor" />
           <span className="market-shoppers" />
-          <MarketGust />
+          <WaveSceneReaction place={id} />
         </>
       )}
       {id === "pub-klatka-43" && (
@@ -77,10 +77,13 @@ export function Details({ id }: { id: Landmark }) {
       {id === "lucznicza" && <span className="street-car" />}
       {id === "quistorp" && <span className="quistorp-shafts" />}
       {id === "park-kasprowicza" && (
-        <div className="rusalka-fog">
-          <span />
-          <span />
-        </div>
+        <>
+          <div className="rusalka-fog">
+            <span />
+            <span />
+          </div>
+          <WaveSceneReaction place={id} />
+        </>
       )}
       {points.map(([x, y, w, h, color], i) => (
         <i

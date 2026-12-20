@@ -255,6 +255,39 @@ html:is(.reduce-motion, .high-contrast) .city-scene-motion { display: none; }
   clip-path: polygon(8% 0, 100% 11%, 100% 100%, 22% 100%, 0 63%);
 }
 
+.rusalka-wave-leaves {
+  position: absolute;
+  inset: 65% 12% 9% 42%;
+  pointer-events: none;
+}
+
+.rusalka-wave-leaves > span {
+  position: absolute;
+  top: var(--leaf-y);
+  left: var(--leaf-x);
+  width: 5%;
+  min-width: 4px;
+  aspect-ratio: 2.25;
+  border-radius: 80% 6%;
+  background: linear-gradient(165deg, #ecd385 0 42%, #927342 46% 52%, #ad843d 57%);
+  box-shadow: .1rem .1rem .15rem #24331b80;
+  rotate: var(--leaf-angle);
+}
+.rusalka-wave-leaves > :nth-child(1) { --leaf-x: 20%; --leaf-y: 26%; --leaf-angle: 19deg; --leaf-drift: -180%; }
+.rusalka-wave-leaves > :nth-child(2) { --leaf-x: 37%; --leaf-y: 59%; --leaf-angle: -12deg; --leaf-drift: -260%; }
+.rusalka-wave-leaves > :nth-child(3) { --leaf-x: 56%; --leaf-y: 44%; --leaf-angle: 9deg; --leaf-drift: 220%; }
+.rusalka-wave-leaves > :nth-child(4) { --leaf-x: 72%; --leaf-y: 69%; --leaf-angle: -21deg; --leaf-drift: 320%; }
+
+.rusalka-wave-leaves[data-wave] > span {
+  animation: rusalka-leaf-drift .9s ease-in-out both;
+}
+
+@keyframes rusalka-leaf-drift {
+  16% { transform: translateY(28%); }
+  50% { transform: translate(var(--leaf-drift), -32%) rotate(42deg); }
+  82% { transform: translateX(14%) rotate(-7deg); }
+}
+
 .quistorp-shafts {
   position: absolute;
   inset: 0;

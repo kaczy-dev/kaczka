@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import type { CombatVisualEvent } from "./scenes";
 
-export function MarketGust() {
+export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kasprowicza" }) {
   const host = useRef<HTMLDivElement>(null);
   const [gust, setGust] = useState(0);
 
@@ -25,7 +25,11 @@ export function MarketGust() {
   }, []);
 
   return <div ref={host} aria-hidden="true">
-    {gust > 0 && <div key={gust} className="market-gust">
+    {place === "park-kasprowicza" ? (
+      <div key={gust} className="rusalka-wave-leaves" data-wave={gust > 0 || undefined}>
+        <span /><span /><span /><span />
+      </div>
+    ) : gust > 0 && <div key={gust} className="market-gust">
       <span className="market-awning-flap" />
       <span className="market-paper-bag" />
     </div>}
