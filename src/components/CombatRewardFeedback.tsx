@@ -12,6 +12,16 @@ import { ZONES, zoneTier } from "@/game/data";
 import { equipmentImpact, lootUpgrade, type GameState } from "@/game/useGameState";
 
 const REWARD_TOAST = "combat-reward";
+const pubVictoryLines = [
+  "Pan Zbyszek: Widziałem gorsze starcia o ostatniego pasztecika.",
+  "Barman: Runda dla zwycięzcy. Bramkarzowi proszę podać serwetkę.",
+  "Para z Manhattanu: To my poprosimy jeszcze jeden bilet na dogrywkę.",
+];
+
+function pubVictoryLine(reward: GameState["roundHistory"][number]) {
+  if (ZONES[reward.zoneId]?.landmark !== "pub-klatka-43") return;
+  return pubVictoryLines[(reward.round - 1) % pubVictoryLines.length];
+}
 
 function RoundResultShortcut({ card, hasLoot }: {
   card: HTMLElement;
@@ -100,6 +110,7 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
         setVictory({ reward, newStamp, next, itemId: drop?.item.id, message, postcard });
         return;
       }
+      const pubComment = pubVictoryLine(reward);
       const details = [
         newStamp && `Pieczątka · ${ZONES[reward.zoneId].name}`,
         completed && `Paszport · +${reward.passportGold} złota`,
@@ -117,6 +128,7 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
               {reward.gilded && "Pozłacany boss · "}+{reward.gold.toLocaleString("pl-PL")} złota · +{reward.xp.toLocaleString("pl-PL")} XP
             </div>
             {details && <div>{details}</div>}
+            {pubComment && <p className="mt-1 text-muted-foreground">{pubComment}</p>}
           </div>
         ),
         closeButton: !!next,
@@ -172,6 +184,7 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
   const expedition = nextExpeditionMilestone(state.expedition, state.totals.roundsWon);
   const showExpedition = reward.expeditionGold > 0 || (expedition && (newStamp || expedition.remaining === 1));
   const total = reward.gold + reward.expeditionGold + reward.passportGold;
+  const pubComment = pubVictoryLine(reward);
   const upgrade = drop?.item.id === victory.itemId ? lootUpgrade(state, drop) : null;
   function dismiss() {
     setVictory(null);
@@ -202,6 +215,7 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
           </div>
         </div>
       )}
+      {pubComment && <p className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">{pubComment}</p>}
       {upgrade && (
         <button className="result-loot" onClick={event => {
           const card = event.currentTarget.closest(".round-result");
