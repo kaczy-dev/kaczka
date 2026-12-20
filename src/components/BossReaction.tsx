@@ -24,17 +24,14 @@ export function BossReactionCue({ reaction }: { reaction: Reaction }) {
     : reaction.phase === "dodged" ? "Unik udany"
     : reaction.phase === "counter" ? "Kontra gotowa"
     : reaction.phase === "missed" ? "Okno uniku minęło" : "";
-  const kind = reaction.config.warning === "Nadciąga hak" ? "hook" : "ticket";
-  const quip = reaction.phase === "missed"
-    ? (kind === "hook" ? "Hak poszedł po bułki." : "Bilet został w drugiej czapce.")
-    : reaction.phase === "counter"
-      ? (kind === "hook" ? "Proszę nie stukać w kabinę!" : "To nie był przystanek na żądanie!")
-      : undefined;
+  const { kind } = reaction.config;
+  const quip = reaction.phase === "missed" ? reaction.config.missed
+    : reaction.phase === "counter" ? reaction.config.counter : undefined;
   return <>
     {kind === "hook" && <CraneCombatPilot warning={reaction.phase === "warning"} />}
     <div className="boss-reaction-cue" role="status" data-phase={reaction.phase} data-kind={kind}>
       {kind === "hook" && reaction.phase === "warning" && <span className="boss-hook" aria-hidden="true" />}
-      {text}
+      {text && <span>{text}</span>}
       {quip && <small className="boss-reaction-quip">{quip}</small>}
     </div>
   </>;

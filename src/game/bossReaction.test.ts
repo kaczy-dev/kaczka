@@ -4,10 +4,12 @@ import { MOBS_PER_BOSS } from "./data";
 import { createInitialState, rollAttack } from "./useGameState";
 
 describe("boss reactions", () => {
-  it("only starts for the two bosses and on a live downward threshold crossing", () => {
+  it("only starts for supported bosses and on a live downward threshold crossing", () => {
     const boss = MOBS_PER_BOSS - 1;
     expect(bossReaction(6, boss)?.threshold).toBe(0.7);
     expect(bossReaction(5, boss)?.threshold).toBe(0.5);
+    expect(bossReaction(1, boss)).toMatchObject({ threshold: 0.6, kind: "ripple" });
+    expect(crossedReactionThreshold(0.61, 0.6, 0.6)).toBe(true);
     expect(bossReaction(6, boss - 1)).toBeUndefined();
     expect(bossReaction(0, boss)).toBeUndefined();
     expect(crossedReactionThreshold(0.701, 0.7, 0.7)).toBe(true);

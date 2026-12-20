@@ -1,18 +1,36 @@
-import { MOBS_PER_BOSS, ZONES } from "./data";
+import { MOBS_PER_BOSS, ZONES, type Zone } from "./data";
 
 export const dodgeRecovery = 160;
 export const counterWindow = 2000;
 export const warningWindow = 900;
 
-const reactions = {
-  lasztownia: { threshold: 0.7, warning: "Nadciąga hak" },
-  "dworzec-niebuszewo": { threshold: 0.5, warning: "Kontrola biletów" },
-} as const;
+type ReactionConfig = {
+  kind: "hook" | "ticket" | "ripple";
+  threshold: number;
+  warning: string;
+  missed: string;
+  counter: string;
+};
+
+const reactions: Partial<Record<NonNullable<Zone["landmark"]>, ReactionConfig>> = {
+  lasztownia: {
+    kind: "hook", threshold: 0.7, warning: "Nadciąga hak",
+    missed: "Hak poszedł po bułki.", counter: "Proszę nie stukać w kabinę!",
+  },
+  "dworzec-niebuszewo": {
+    kind: "ticket", threshold: 0.5, warning: "Kontrola biletów",
+    missed: "Bilet został w drugiej czapce.", counter: "To nie był przystanek na żądanie!",
+  },
+  "park-kasprowicza": {
+    kind: "ripple", threshold: 0.6, warning: "Fala spod mostku",
+    missed: "Nie przewidziano kaloszy w regulaminie.", counter: "Ten mandat wypisuję wodoodpornym długopisem!",
+  },
+};
 
 export function bossReaction(zoneId: number, mobIndex: number) {
   if (mobIndex !== MOBS_PER_BOSS - 1) return;
   const place = ZONES[zoneId]?.landmark;
-  if (place === "lasztownia" || place === "dworzec-niebuszewo") return reactions[place];
+  if (place) return reactions[place];
 }
 
 export function crossedReactionThreshold(before: number, health: number, threshold: number) {
