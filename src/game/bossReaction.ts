@@ -5,14 +5,14 @@ export const counterWindow = 2000;
 export const warningWindow = 900;
 
 type ReactionConfig = {
-  kind: "hook" | "ticket" | "ripple" | "lantern" | "arrow" | "emerald" | "steam";
+  kind: "hook" | "ticket" | "ripple" | "lantern" | "arrow" | "emerald" | "steam" | "clock" | "crate" | "foam";
   threshold: number;
   warning: string;
   missed: string;
   counter: string;
 };
 
-const reactions: Partial<Record<NonNullable<Zone["landmark"]>, ReactionConfig>> = {
+const reactions: Record<NonNullable<Zone["landmark"]>, ReactionConfig> = {
   "waly-chrobrego": {
     kind: "lantern", threshold: 0.8, warning: "Strażnik omiata nabrzeże światłem",
     missed: "Oświetlenie wliczone w cenę rejsu.", counter: "Lampę pożyczyłem od mewy. Reklamacje do niej!",
@@ -40,6 +40,18 @@ const reactions: Partial<Record<NonNullable<Zone["landmark"]>, ReactionConfig>> 
   "park-kasprowicza": {
     kind: "ripple", threshold: 0.6, warning: "Fala spod mostku",
     missed: "Nie przewidziano kaloszy w regulaminie.", counter: "Ten mandat wypisuję wodoodpornym długopisem!",
+  },
+  zamek: {
+    kind: "clock", threshold: 0.75, warning: "Gryf zamachuje się na wybicie godziny",
+    missed: "Punktualność mamy w zamku, ale zegar nosi perukę.", counter: "Nie przewidziano dogrywki po gongu!",
+  },
+  manhattan: {
+    kind: "crate", threshold: 0.58, warning: "Skrzynka jedzie środkiem alei",
+    missed: "Warzywa reklamacji nie przyjmują.", counter: "Skrzynka wróciła? A paragon jest?",
+  },
+  "pub-klatka-43": {
+    kind: "foam", threshold: 0.72, warning: "Bramkarz szykuje fontannę piany",
+    missed: "Za pianę doliczam podkładkę.", counter: "Tego uniku nie ma w karcie!",
   },
 };
 

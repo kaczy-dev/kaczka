@@ -127,6 +127,37 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
     radial-gradient(ellipse at 72% 58%, #fff1d3c4, transparent 64%);
 }
 
+.boss-reaction-cue:is([data-kind="clock"], [data-kind="crate"], [data-kind="foam"])[data-phase="warning"]::before {
+  inset: auto auto calc(100% + .4rem) 50%;
+  width: 2rem;
+  height: 1.65rem;
+  translate: -50% 0;
+  border: 0;
+}
+
+.boss-reaction-cue[data-kind="clock"][data-phase="warning"]::before {
+  width: 1.65rem;
+  border: 2px solid #ffdc8d;
+  background:
+    linear-gradient(#ffeebe, #ffeebe) center 31% / 2px 40% no-repeat,
+    linear-gradient(#ffeebe, #ffeebe) 62% 51% / 38% 2px no-repeat,
+    #22212e;
+}
+
+.boss-reaction-cue[data-kind="crate"][data-phase="warning"]::before {
+  border: 2px solid #ffe4a0;
+  border-radius: .2rem;
+  background: repeating-linear-gradient(#a56a40 0 .25rem, #684120 .25rem .34rem);
+}
+
+.boss-reaction-cue[data-kind="foam"][data-phase="warning"]::before {
+  background:
+    radial-gradient(circle at 30% 67%, #fff0cf 20%, transparent 23%),
+    radial-gradient(circle at 60% 48%, #fff0cf 22%, transparent 25%),
+    radial-gradient(circle at 77% 73%, #ffd698 15%, transparent 18%),
+    radial-gradient(circle at 49% 13%, #ffd698 12%, transparent 15%);
+}
+
 .boss-hook {
   position: absolute;
   inset: auto auto calc(100% + 1.15rem) 50%;
@@ -178,8 +209,11 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
   html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="steam"][data-phase="warning"]::before {
     animation: kettle-steam .9s ease-out both;
   }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="clock"][data-phase="warning"]::before { animation: clock-gong .9s ease-in both; }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="crate"][data-phase="warning"]::before { animation: crate-slide .9s ease-in both; }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="foam"][data-phase="warning"]::before { animation: foam-rise .9s ease-out both; }
   html:not(.reduce-motion, .high-contrast) :is(.arena-stage, .battle-target-stage):has(.boss-reaction-cue[data-phase="warning"])
-    :is([data-motion-part="lasztownia"], [data-motion-part="dworzec-niebuszewo"], [data-motion-part="park-kasprowicza"], [data-motion-part="waly-chrobrego"], [data-motion-part="lucznicza"], [data-motion-part="szmaragdowe"], [data-motion-part="quistorp"]) {
+    .combat-target-pose .portrait-layers {
     animation: boss-windup .9s ease-in both;
   }
   html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="hook"]:is([data-phase="dodged"], [data-phase="missed"])::before {
@@ -218,6 +252,18 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
 @keyframes kettle-steam {
   from { transform: translateY(28%) scale(.55); opacity: .46; }
   to { transform: translateY(-38%) scale(1.16); opacity: 1; }
+}
+@keyframes clock-gong {
+  0%, 100% { transform: rotate(0); }
+  61% { transform: rotate(-24deg); }
+}
+@keyframes crate-slide {
+  from { transform: translateX(-120%) rotate(-12deg); }
+  to { transform: translateX(0) rotate(0); }
+}
+@keyframes foam-rise {
+  from { transform: translateY(28%) scale(.55); }
+  to { transform: translateY(-12%) scale(1.17); }
 }
 @keyframes boss-windup {
   0%, 100% { transform: none; }

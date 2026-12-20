@@ -36,6 +36,8 @@ W pierwszej serii Playwright w Edge uzyskał 478–1408 ms od otwarcia modelu do
 
 Pierwsze wdrożenie obejmuje Łasztownię i Dworzec Niebuszewo. Gdy boss zapowiada atak po przekroczeniu progu HP, przycisk „Unik” lub klawisz D otwiera okno na jedną kontrę. Trening ma ponawianą próbę. Ostrzeżenie i status kontry działają przy ograniczonym ruchu.
 
+Zapowiedzi ataku są dostępne u bossów na wszystkich dziesięciu arenach. Każdy ma osobny sygnał, próg HP i kwestię po reakcji gracza. Mechanika uniku i kontry jest wspólna dla kampanii, Areny i treningu.
+
 Eksperymentalne ramię i hak 3D uruchamia parametr `?crane=3d` przy jakości Ultra podczas walki z Dźwigozaurem. Podgląd korzysta z osobnego, leniwie ładowanego canvasa i nie steruje momentem trafienia. Po wyjściu ze strefy zwalnia zasoby. Pozostałe areny będą rozwijane po próbie czytelności dwóch pierwszych pojedynków z graczami.
 
 W pięciu lokalnych próbach na wariant przy 390 × 800 px mediana p95 odstępów klatek wyniosła 16,8 ms w obu wariantach. Mediana od dotknięcia do dwóch klatek po pojawieniu się obrażeń wyniosła 36,3 ms dla 2,5D i 48,1 ms dla 3D. To ponad budżet 10% dla dotyku. Domyślna Łasztownia zachowuje 2,5D, a model 3D pozostaje opcjonalną próbą.

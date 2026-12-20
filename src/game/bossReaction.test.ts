@@ -15,7 +15,9 @@ describe("boss reactions", () => {
     expect(bossReaction(2, boss)).toMatchObject({ threshold: 0.55, kind: "arrow" });
     expect(bossReaction(3, boss)).toMatchObject({ threshold: 0.7, kind: "emerald" });
     expect(bossReaction(4, boss)).toMatchObject({ threshold: 0.45, kind: "steam" });
-    expect(bossReaction(7, boss)).toBeUndefined();
+    expect(bossReaction(7, boss)).toMatchObject({ threshold: 0.75, kind: "clock" });
+    expect(bossReaction(8, boss)).toMatchObject({ threshold: 0.58, kind: "crate" });
+    expect(bossReaction(9, boss)).toMatchObject({ threshold: 0.72, kind: "foam" });
     expect(crossedReactionThreshold(0.701, 0.7, 0.7)).toBe(true);
     expect(crossedReactionThreshold(0.7, 0.68, 0.7)).toBe(false);
     expect(crossedReactionThreshold(0.8, 0, 0.7)).toBe(false);
