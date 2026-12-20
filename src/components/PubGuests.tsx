@@ -1,4 +1,4 @@
-import regular from "@/assets/lucznicza-bystander-192.webp";
+import regular from "@/assets/sasiad-z-luczniczej-192.webp";
 import visitors from "@/assets/scene-shoppers.webp";
 
 export function PubGuests() {

@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import { CraneLights } from "@/components/CraneLights";
 import { CityGags } from "@/components/CityGags";
+import { HuntRewards } from "@/components/HuntRewards";
 import { cityFinds, collectCityFind, dailyCityFind, huntRouteCount, huntRouteGoal, readCityHunt } from "@/game/cityHunt";
 import { PubGuests } from "@/components/PubGuests";
 import { ZONES, type Zone } from "@/game/data";
@@ -222,6 +223,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
                 ))}
               </ul>
             </details>
+            <HuntRewards stamps={hunt.progress.stamps} found={hunt.progress.found.length} />
           </section>
         )}
         <DialogClose asChild><Button type="button" variant="outline">Wróć do walki</Button></DialogClose>

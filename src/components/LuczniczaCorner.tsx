@@ -1,6 +1,6 @@
 import { memo } from "react";
-import bystander from "@/assets/lucznicza-bystander.webp";
-import bystanderCompact from "@/assets/lucznicza-bystander-192.webp";
+import bystander from "@/assets/sasiad-z-luczniczej-360.webp";
+import bystanderCompact from "@/assets/sasiad-z-luczniczej-192.webp";
 
 export const LuczniczaCorner = memo(function LuczniczaCorner() {
   return (
@@ -13,8 +13,8 @@ export const LuczniczaCorner = memo(function LuczniczaCorner() {
         fetchPriority="low"
         decoding="async"
         width={360}
-        height={540}
-        alt="Przechodzień w czapce siedzi na skrzynce z kuflem piwa."
+        height={623}
+        alt="Siedząca postać w dżinsowej kurtce z butelką w ręku."
       />
     </figure>
   );
