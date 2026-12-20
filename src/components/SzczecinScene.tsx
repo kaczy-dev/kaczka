@@ -49,6 +49,7 @@ import "./mobile-combat.css";
 import "./desktop-combat.css";
 import "./combat-stage.css";
 import "./city-scene-motion.css";
+import { CityGuest } from "./CityGuest";
 
 type Landmark = NonNullable<Zone["landmark"]>;
 
@@ -174,6 +175,9 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss, s
         <Panorama key={landmark} landmark={landmark} pending={landmark !== shown} onReady={setShown} />
       ))}
       {sceneEffect && <span className={sceneEffect} />}
+      {shown === zone.landmark && (shown === "lucznicza" || shown === "dworzec-niebuszewo") && (
+        <div className="city-guest-layer"><CityGuest place={shown} /></div>
+      )}
       {shown === zone.landmark && (shown === "dworzec-niebuszewo" || shown === "waly-chrobrego") && (
         <div className="city-scene-motion">
           {shown === "dworzec-niebuszewo" ? (

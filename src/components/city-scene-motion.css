@@ -1,8 +1,9 @@
-.szczecin-scene:has(.city-scene-motion) {
+.szczecin-scene:has(.city-scene-motion, .city-guest-layer) {
   container-type: size;
 }
 
-.city-scene-motion {
+.city-scene-motion,
+.city-guest-layer {
   position: absolute;
   inset: var(--panorama-y) auto auto var(--panorama-x);
   width: max(100cqw, 150.06cqh);
@@ -10,6 +11,19 @@
   translate: calc(-1 * var(--panorama-x)) calc(-1 * var(--panorama-y));
   pointer-events: none;
 }
+
+.city-local-guest {
+  position: absolute;
+  width: 4.1%;
+  height: auto;
+  pointer-events: none;
+  filter: brightness(.91) saturate(.83) drop-shadow(2px 3px 1px #23201c70);
+}
+.city-local-guest[data-place="lucznicza"] { left: 67%; bottom: 12%; }
+.city-local-guest[data-place="dworzec-niebuszewo"] { left: 67%; bottom: 39%; width: 3%; }
+.city-local-guest[data-guest="polo"][data-place="lucznicza"] { left: 61%; bottom: 11%; width: 4.7%; }
+.city-local-guest[data-guest="polo"][data-place="dworzec-niebuszewo"] { left: 61%; bottom: 38%; width: 3.5%; }
+.szczecin-scene[data-light="night"] .city-local-guest { filter: brightness(.65) saturate(.73); }
 
 .scene-tram,
 .scene-ship {
