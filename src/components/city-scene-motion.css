@@ -68,6 +68,22 @@
   background: radial-gradient(ellipse, #ffe2969c, transparent 70%);
   animation: station-board-signal 1.15s ease-out both;
 }
+.station-supporter-scarf {
+  position: absolute;
+  inset: 45% auto auto 61%;
+  width: 7%;
+  height: 3%;
+  border-inline: 1px dotted #f4d0c3;
+  border-radius: 0 0 .12rem .12rem;
+  background: linear-gradient(#1b3469 0 46%, #e8c9bc 46% 52%, #8f294c 52%);
+  box-shadow: 0 .13rem .2rem #160d1a85;
+  transform-origin: 50% 0;
+  animation: station-scarf-sway 1.8s ease-in-out infinite alternate;
+}
+@keyframes station-scarf-sway {
+  from { transform: skewX(-5deg) rotate(-2deg); }
+  to { transform: skewX(9deg) rotate(4deg); }
+}
 @keyframes station-board-signal {
   0%, 100% { opacity: 0; }
   28%, 65% { opacity: .8; }

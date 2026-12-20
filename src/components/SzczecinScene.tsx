@@ -180,6 +180,7 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss, s
             <>
               <span className="scene-tram" data-departure={departure || undefined} />
               {departure && <span className="station-departure-board" />}
+              {supporterWave && !isBoss && <span className="station-supporter-scarf" />}
             </>
           ) : <span className="scene-ship" />}
         </div>

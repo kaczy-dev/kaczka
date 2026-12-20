@@ -114,6 +114,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
                   {landmark === "park-kasprowicza" && <i className="rusalka-letter" />}
                 </span>
               )}
+              {landmark === "dworzec-niebuszewo" && <span className="station-departure-board" />}
               {landmark === "szmaragdowe" && <span className="discovery-emerald-feather" />}
               {landmark === "quistorp" && <span className="discovery-quistorp-sketch" />}
               {landmark === "pub-klatka-43" && <span className="discovery-pub-coaster" />}
