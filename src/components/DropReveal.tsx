@@ -1,5 +1,5 @@
 import { useMobileCombat } from "@/hooks/use-mobile";
-import { useEffect, useLayoutEffect, useRef, useState, type RefObject } from "react";
+import { useEffect, useId, useLayoutEffect, useRef, useState, type RefObject } from "react";
 import { createPortal } from "react-dom";
 import { toast } from "sonner";
 import { TIER_INFO, SLOT_INFO } from "@/game/data";
@@ -28,6 +28,7 @@ const FOCUSABLE_SELECTOR =
   'button:not([disabled]), [href], input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
 export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackButtonRef, showEquipToast = true }: DropProps) {
+  const impactId = useId();
   const mobile = useMobileCombat();
   const pendingDrop = lootUpgrade(state, latestDrop);
   const pendingId = pendingDrop?.item.id;
@@ -143,13 +144,13 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
         <div className="min-w-0 flex-1 basis-36" role="status">
           <span className="text-xs text-muted-foreground">{TIER_LABEL[item.tier]} </span>
           <strong className={tierInfo.color}>{SLOT_INFO[item.slot].emoji} {item.name}</strong>
-          <div className="text-xs tabular-nums">
+          <div id={impactId} className="text-xs tabular-nums">
             {label} {before} → {after} <strong className="stat-cmp-better">+{delta}</strong>
           </div>
         </div>
         <div className="grid grow grid-cols-2 gap-2">
           <Button className="min-h-11 px-2" variant="outline" onClick={closeAndResume}>Do plecaka</Button>
-          <Button className="min-h-11 px-2" onClick={equip}>Załóż</Button>
+          <Button className="min-h-11 px-2" aria-describedby={impactId} onClick={equip}>Załóż</Button>
         </div>
       </section>
     );
@@ -195,7 +196,7 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
         <div id="drop-desc" className="text-sm text-muted-foreground mt-1">
           {SLOT_INFO[item.slot].label} · iLvl {item.itemLevel}
         </div>
-        <dl className="mt-3 rounded-lg border border-border bg-background/65 px-3 py-2 text-sm tabular-nums">
+        <dl id={impactId} className="mt-3 rounded-lg border border-border bg-background/65 px-3 py-2 text-sm tabular-nums">
           <dt>{label} po założeniu</dt>
           <dd className="flex flex-wrap items-baseline justify-center gap-x-2">
             <span>{before} → <strong>{after}</strong></span>
@@ -211,6 +212,7 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
             className="min-h-[44px]"
             onClick={equip}
             aria-label="Załóż przedmiot i zamknij"
+            aria-describedby={impactId}
           >
             Załóż
           </Button>

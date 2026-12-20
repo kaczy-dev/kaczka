@@ -78,7 +78,6 @@
   .home-combat .combat-actions .btn-attack:hover, .battle-attack .attack-btn:hover { transform: none; }
   .home-combat .mob-floor, .home-combat .btn-attack::after { display: none; }
   .combat-actions .attack-icon { display: flex; }
-  .combat-actions .attack-power { font-size: 1rem; }
   .home-combat .combat-actions a, .battle-card .combo-meter {
     background: #20394f; border: 1px solid #3e607b;
     color: #d3efff; font-size: 1rem; box-shadow: none; border-radius: 14px;

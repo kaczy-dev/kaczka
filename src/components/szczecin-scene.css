@@ -464,12 +464,10 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   }
   [data-city-arena] .skill-btn.skill-active { border-color: var(--primary); }
   [data-city-arena] .arena-location { width: 100%; }
-  [data-city-arena] .combat-readout { display: none; }
   [data-city-arena] .battle-location {
     font-size: .9rem;
     line-height: 1.15;
   }
-  [data-city-arena] :is(.battle-mob-count, .battle-auto-dps) { display: none; }
 
   [data-city-arena] :is(.arena-stage, .battle-target-stage) {
     min-height: clamp(12.5rem, 64vw, 16rem);
@@ -796,7 +794,6 @@ html.left-handed .combo-meter { order: 1; }
 }
 
 @media (max-width: 359px), (max-height: 480px) and (max-width: 767px) {
-  .combat-actions .attack-power { display: none; }
   .combat-actions .btn-attack { font-size: .95rem; }
   .combat-damage { font-size: 13px; }
   .combat-damage-label { font-size: 10px; }

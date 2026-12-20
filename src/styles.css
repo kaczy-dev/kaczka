@@ -1620,16 +1620,6 @@ html.high-contrast [data-slot="card"] {
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
-.combat-readout { display: flex; align-items: stretch; gap: 4px; }
-.combat-readout > span {
-  display: grid;
-  min-width: 48px;
-  padding: 4px 7px;
-  border-left: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
-  text-align: right;
-}
-.combat-readout small { color: var(--muted-foreground); font-size: 8px; font-weight: 800; line-height: 1; }
-.combat-readout b { color: var(--foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
 .encounter-track {
   position: relative;
   z-index: 6;
@@ -1787,9 +1777,6 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   .arena-diorama { min-height: 0; padding: 8px !important; }
   .arena-command-bar { align-items: center; padding: 7px 8px; gap: 6px; }
   .arena-kicker { display: none; }
-  .combat-readout > span { min-width: 40px; padding: 3px 5px; }
-  .combat-readout small { font-size: 7px; }
-  .combat-readout b { font-size: 11px; }
   .encounter-track { margin-inline: 5px; }
   .arena-stage { min-height: 0; padding-block: 10px 12px !important; }
   .mob-target { min-width: 96px; min-height: 96px; font-size: 4.5rem !important; }

@@ -289,8 +289,6 @@ function BattlePage() {
         <div className="arena-heading">
         <div className="battle-readings battle-location relative px-4 pt-2 pb-2 flex items-center justify-between text-xs">
           <ZoneAtlas currentZoneId={zone.id} cityStamps={state.cityStamps} unlockedZone={state.unlockedZone} onSelect={selectZone} />
-          <span className="battle-mob-count">Mob {state.mobIndex + 1}/{MOBS_PER_BOSS}</span>
-          <span className="battle-auto-dps">Auto: <b className="text-primary">{dps}</b> dps</span>
         </div>
         <div className="battle-readings relative px-3 pb-2">
           <RoundProgress {...state.round} isBoss={isBoss} round={state.totals.roundsWon + 1} landmark={zone.landmark} mobAffix={state.mobAffix} history={state.roundHistory} />
@@ -316,6 +314,7 @@ function BattlePage() {
             <CombatTargetStatus state={state} name={currentMob.name} boss={isBoss} stats={[
               { label: "Klik", value: `${clickDmg} dmg`, accent: "primary" },
               { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
+              { label: "Szansa krytu", value: `${Math.round(critChance * 100)}% × ${critMult.toFixed(1)}`, accent: "destructive" },
               { label: "Klików do K.O.", value: `${Math.max(1, Math.ceil(state.mobHp / Math.max(1, clickDmg)))}`, accent: "destructive" },
             ]} />
             {/* particles */}
@@ -374,10 +373,12 @@ function BattlePage() {
                 id="arena-attack"
                 ref={attackBtnRef}
                 {...attackInput}
+                data-counter-ready={reaction.phase === "dodged" || reaction.phase === "counter"}
                 size="lg"
                 className="w-full touch-manipulation font-display text-xl sm:text-2xl tracking-widest h-14 sm:h-16 attack-btn"
               >
-                <Swords aria-hidden size={21} /> ATAKUJ
+                <Swords aria-hidden size={21} />
+                {reaction.phase === "dodged" || reaction.phase === "counter" ? "KONTRA" : "ATAKUJ"}
               </Button>
               <BossDodge reaction={reaction} />
               </div>

@@ -14,6 +14,16 @@ const colors: Record<CombatVisualEvent, number> = {
   exposed: 0x9cffcf,
 };
 
+export function combatEffectDuration(event: CombatVisualEvent) {
+  switch (event) {
+    case "hit": return .2;
+    case "counter": return .38;
+    case "furia": return .36;
+    case "victory": return 1.1;
+    default: return .7;
+  }
+}
+
 export function drawCombatEffects(
   burst: readonly Sprite[],
   textures: { halo: Texture; ring: Texture; leaf: Texture; coin: Texture },
@@ -31,8 +41,7 @@ export function drawCombatEffects(
   const { event, age, tier, width: w, height: h, centerX, centerY } = frame;
 
   const impact = event === "hit" || event === "counter";
-  const duration = event === "hit" ? .2 : event === "counter" ? .38 : event === "furia" ? .36 : event === "victory" ? 1.1 : .7;
-  const progress = age / duration;
+  const progress = age / combatEffectDuration(event);
   burst.forEach((s, i) => {
     s.visible = progress < 1 && i < (impact ? (event === "counter" ? 8 : 5) : 12 + 6 * tier);
     if (!s.visible) return;

@@ -423,11 +423,6 @@ function KaczygangPage() {
               />
             </div>
           </div>
-          <div className="combat-readout" aria-label="Parametry walki">
-            <span title="Wygrane rundy"><small>RUNDY</small><b>🏆 {state.totals.roundsWon}</b></span>
-            <span><small>DPS</small><b>{dps}</b></span>
-            <span title={`${(critChance * 100).toFixed(1)}% szans · ×${critMult.toFixed(2)} mnożnik`}><small>KRYT</small><b>{Math.round(critChance * 100)}%</b></span>
-          </div>
         </div>
         <RoundProgress {...state.round} isBoss={isBoss} round={state.totals.roundsWon + 1} landmark={zone.landmark} mobAffix={state.mobAffix} history={state.roundHistory} />
         </div>
@@ -480,14 +475,16 @@ function KaczygangPage() {
           <BossReactionCue reaction={reaction} />
         </div>
 
-        <div data-boss-reaction={reaction.config ? "true" : undefined}
-          className="combat-actions mb-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2 lefty-swap">
-          <Button ref={attackBtnRef} {...attackInput} size="lg" className="btn-attack min-h-12 touch-manipulation w-full font-display text-lg tracking-wider">
-            <span aria-hidden className="attack-icon"><Swords size={21} /></span> ATAKUJ <span className="attack-power tabular-nums">· {combatNumber(clickDmg)}</span>
+        <div className="combat-actions mb-2 grid gap-2 lefty-swap">
+          <Button ref={attackBtnRef} {...attackInput} size="lg"
+            data-counter-ready={reaction.phase === "dodged" || reaction.phase === "counter"}
+            className="btn-attack min-h-12 touch-manipulation w-full font-display text-lg tracking-wider">
+            <span aria-hidden className="attack-icon"><Swords size={21} /></span>
+            {reaction.phase === "dodged" || reaction.phase === "counter" ? "KONTRA" : "ATAKUJ"}
           </Button>
           <BossDodge reaction={reaction} />
           <Button asChild size="lg" variant="outline" className="min-h-12 px-3 sm:px-8 font-display tracking-wider">
-            <Link to="/battle" aria-label="Arena"><Castle aria-hidden size={18} />{!reaction.config && " Arena"}</Link>
+            <Link to="/battle" aria-label="Arena"><Castle aria-hidden size={18} /><span className="hidden sm:inline">Arena</span></Link>
           </Button>
         </div>
         <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />

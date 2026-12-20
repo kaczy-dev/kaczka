@@ -4,12 +4,16 @@ export const dodgeRecovery = 160;
 export const counterWindow = 2000;
 export const warningWindow = 900;
 
-type ReactionConfig = {
-  kind: "hook" | "ticket" | "ripple" | "lantern" | "arrow" | "emerald" | "steam" | "clock" | "crate" | "foam";
+export type ReactionMove = {
   threshold: number;
   warning: string;
   missed: string;
   counter: string;
+};
+
+type ReactionConfig = ReactionMove & {
+  kind: "hook" | "ticket" | "ripple" | "lantern" | "arrow" | "emerald" | "steam" | "clock" | "crate" | "foam";
+  second?: ReactionMove;
 };
 
 const reactions: Record<NonNullable<Zone["landmark"]>, ReactionConfig> = {
@@ -20,6 +24,8 @@ const reactions: Record<NonNullable<Zone["landmark"]>, ReactionConfig> = {
   lucznicza: {
     kind: "arrow", threshold: 0.55, warning: "Łucznik naciąga cięciwę",
     missed: "Spokojnie, celowałem w domofon.", counter: "Na Łuczniczej nawet strzały stoją w korku!",
+    second: { threshold: .25, warning: "Strzała odbija się od domofonu",
+      missed: "Domofon prosi, żeby nie oddzwaniać.", counter: "Domofon odebrał. Strzała nie." },
   },
   szmaragdowe: {
     kind: "emerald", threshold: 0.7, warning: "Rycerz szykuje szmaragdowe cięcie",
@@ -32,6 +38,8 @@ const reactions: Record<NonNullable<Zone["landmark"]>, ReactionConfig> = {
   lasztownia: {
     kind: "hook", threshold: 0.7, warning: "Nadciąga hak",
     missed: "Hak poszedł po bułki.", counter: "Proszę nie stukać w kabinę!",
+    second: { threshold: .35, warning: "Hak wraca po odbiciu",
+      missed: "Ten kurs miał być bez przesiadek.", counter: "Hak wrócił na pusty peron." },
   },
   "dworzec-niebuszewo": {
     kind: "ticket", threshold: 0.5, warning: "Kontrola biletów",
@@ -44,6 +52,8 @@ const reactions: Record<NonNullable<Zone["landmark"]>, ReactionConfig> = {
   zamek: {
     kind: "clock", threshold: 0.75, warning: "Gryf zamachuje się na wybicie godziny",
     missed: "Punktualność mamy w zamku, ale zegar nosi perukę.", counter: "Nie przewidziano dogrywki po gongu!",
+    second: { threshold: .4, warning: "Gryf wybija drugi gong",
+      missed: "Spóźnienie wpisane do kroniki.", counter: "Drugie bicie, pierwsza reklamacja." },
   },
   manhattan: {
     kind: "crate", threshold: 0.58, warning: "Skrzynka jedzie środkiem alei",
@@ -63,4 +73,9 @@ export function bossReaction(zoneId: number, mobIndex: number) {
 
 export function crossedReactionThreshold(before: number, health: number, threshold: number) {
   return health > 0 && before > threshold && health <= threshold;
+}
+
+export function crossedBossMove(config: ReactionConfig, before: number, health: number) {
+  if (crossedReactionThreshold(before, health, config.threshold)) return config;
+  if (config.second && crossedReactionThreshold(before, health, config.second.threshold)) return config.second;
 }

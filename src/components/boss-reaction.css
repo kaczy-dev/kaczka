@@ -15,7 +15,7 @@
   width: max-content;
   max-width: calc(100% - 1rem);
   margin-inline: auto;
-  min-block-size: 1.5rem;
+  min-block-size: 2.4rem;
   color: #fff3d4;
   background: #111b27f2;
   border-radius: .4rem;
@@ -31,10 +31,47 @@
   outline: 1px solid #ffc96e;
 }
 .boss-reaction-cue[data-phase="counter"] { outline: 1px solid #9de8c2; }
+
+.boss-warning-timer {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  height: 3px;
+  margin-block-start: .2rem;
+  border-radius: 2px;
+  background: #684c29;
+}
+
+.boss-warning-timer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ffc96e;
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .boss-warning-timer::before {
+    animation: boss-warning-countdown var(--warning-window) linear both;
+  }
+}
+
+@keyframes boss-warning-countdown { to { transform: scaleX(0); } }
+
 .boss-reaction-quip {
   display: block;
   color: #ffdf9a;
   font-size: .68rem;
+}
+
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  .boss-reaction-cue .boss-reaction-quip {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
 }
 
 .boss-dodge {
@@ -48,16 +85,26 @@
 .boss-attack-row > :first-child { flex: 1; min-width: 0; }
 .boss-attack-row > .boss-dodge { flex: 0 0 auto; }
 html.left-handed .boss-attack-row { flex-direction: row-reverse; }
-.combat-actions.lefty-swap[data-boss-reaction="true"] {
+.home-combat .combat-actions.lefty-swap {
   grid-template-columns: minmax(0, 1fr) auto auto;
 }
-.combat-actions.lefty-swap[data-boss-reaction="true"] .btn-attack { order: 0; }
+.home-combat .combat-actions.lefty-swap .btn-attack { order: 0; }
 .boss-dodge[aria-disabled="true"] { opacity: .63; }
 .boss-dodge[data-ready="true"] {
   color: #231709;
   background: #ffd178;
   border-color: #ffe4a8;
 }
+
+:is(.combat-actions, .boss-attack-row) > button[data-counter-ready="true"] {
+  box-shadow: inset 0 0 0 2px #9de8c2;
+}
+
+html.left-handed .home-combat .combat-actions.lefty-swap {
+  direction: ltr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+html.left-handed .home-combat .combat-actions.lefty-swap .boss-dodge { order: -1; }
 
 .boss-reaction-cue[data-phase="warning"]::before {
   content: "";
@@ -194,18 +241,24 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  :is(.arena-stage, .battle-target-stage):has(.boss-reaction-cue[data-second-move]) {
+    --second-arrow-pose: translateX(-8%) rotate(-12deg);
+    --second-gong-pose: translateY(-13%) rotate(9deg) scale(1.05);
+    --second-hook-pose: translateX(7%) rotate(11deg);
+  }
+
   .portrait-layers[data-motion-part="lucznicza"] {
-    --boss-ready-pose: translateX(7%) rotate(9deg) scale(.96, 1.04);
+    --boss-ready-pose: var(--second-arrow-pose, translateX(7%) rotate(9deg) scale(.96, 1.04));
     --boss-miss-pose: translateX(-11%) rotate(-12deg) scale(1.05, .96);
     --boss-stagger-pose: translate(6%, 5%) rotate(6deg) scale(1.02, .92);
   }
   .portrait-layers[data-motion-part="zamek"] {
-    --boss-ready-pose: translateY(-9%) scale(1.09, 1.05);
+    --boss-ready-pose: var(--second-gong-pose, translateY(-9%) scale(1.09, 1.05));
     --boss-miss-pose: translateY(8%) scale(1.1, .9);
     --boss-stagger-pose: translateY(6%) rotate(-7deg) scale(1.04, .94);
   }
   .portrait-layers[data-motion-part="lasztownia"] {
-    --boss-ready-pose: rotate(-7deg) scale(.99, 1.07);
+    --boss-ready-pose: var(--second-hook-pose, rotate(-7deg) scale(.99, 1.07));
     --boss-miss-pose: translate(7%, 4%) rotate(9deg);
     --boss-stagger-pose: translateX(-5%) rotate(-6deg) scale(1.02, .96);
   }

@@ -18,7 +18,7 @@ import {
   type CombatVisualEvent,
 } from "./scenes";
 import { createWaterRipples } from "./water";
-import { drawCombatEffects } from "./combatEffects";
+import { combatEffectDuration, drawCombatEffects } from "./combatEffects";
 import { drawWeather } from "./weather";
 
 function makeTexture(shape: "halo" | "ring" | "bird" | "leaf" | "coin") {
@@ -87,10 +87,10 @@ export async function createRenderer(
     leaf = makeTexture("leaf"),
     ring = makeTexture("ring"),
     coin = makeTexture("coin");
-  const sprite = (tex: Texture) => {
+  const sprite = (tex: Texture, parent = stage) => {
     const s = new Sprite(tex);
     s.anchor.set(0.5);
-    stage.addChild(s);
+    parent.addChild(s);
     return s;
   };
   const sun = sprite(halo);
@@ -122,7 +122,9 @@ export async function createRenderer(
   const glints = Array.from({ length: 24 }, () => sprite(halo));
   const waterRipples = createWaterRipples(stage, ring, halo);
   const motes = Array.from({ length: 64 }, () => sprite(halo));
-  const burst = Array.from({ length: 32 }, () => sprite(leaf));
+  const burstLayer = new Container({ visible: false });
+  stage.addChild(burstLayer);
+  const burst = Array.from({ length: 32 }, () => sprite(leaf, burstLayer));
   const combatTextures = { halo, ring, leaf, coin };
   const weatherTextures = { halo, ring, leaf, bird };
   let tier = { auto: 2, low: 0, standard: 1, high: 2, ultra: 3 }[quality];
@@ -141,7 +143,7 @@ export async function createRenderer(
   let running = false;
   let destroyed = false;
   let event: CombatVisualEvent = "hit",
-    since = -10,
+    effectStartedAt = -Infinity,
     offset = 0,
     aim = 0,
     bossFocus = 0;
@@ -167,7 +169,8 @@ export async function createRenderer(
   parent.addEventListener("pointerdown", point);
   function emit(next: CombatVisualEvent) {
     if (!running || destroyed) return;
-    if (next === "hit" && event !== "hit" && clock - since < 0.55) return;
+    const now = performance.now();
+    if (next === "hit" && event !== "hit" && now - effectStartedAt < 550) return;
     const target = parent.querySelector(".combat-target-art")?.getBoundingClientRect();
     if (target) {
       const frame = host.getBoundingClientRect();
@@ -179,7 +182,7 @@ export async function createRenderer(
       waterRipples.disturb(clock, centerX * w);
     }
     event = next;
-    since = clock;
+    effectStartedAt = now;
   }
 
   // Keep moving highlights away from the center of the boss composition.
@@ -221,7 +224,7 @@ export async function createRenderer(
     }
     const { intensity, storm, wind } = weatherAt(id, Date.now());
     const t = clock,
-      age = t - since;
+      age = Math.max(0, now - effectStartedAt) / 1000;
     const focusTarget = host.hasAttribute("data-boss-scene") ? 1 : 0;
     bossFocus += (focusTarget - bossFocus) * Math.min(1, dt / 160);
     const desiredOffset = aim * (1 - 0.75 * bossFocus);
@@ -269,7 +272,10 @@ export async function createRenderer(
       night,
       discoveryLift: event === "discover" ? Math.max(0, 1 - age) * 30 : 0,
     }, ambientOpacity);
-    drawCombatEffects(burst, combatTextures, { event, age, tier, width: w, height: h, centerX, centerY });
+    burstLayer.visible = age < combatEffectDuration(event);
+    if (burstLayer.visible) {
+      drawCombatEffects(burst, combatTextures, { event, age, tier, width: w, height: h, centerX, centerY });
+    }
     try {
       gpu.render(stage);
     } catch {
@@ -288,7 +294,8 @@ export async function createRenderer(
     if (running) {
       raf = requestAnimationFrame(draw);
     } else {
-      since = -10;
+      effectStartedAt = -Infinity;
+      burstLayer.visible = false;
       delete canvas.dataset.effect;
     }
   }

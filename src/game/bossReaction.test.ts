@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { bossReaction, crossedReactionThreshold } from "./bossReaction";
+import { bossReaction, crossedBossMove, crossedReactionThreshold } from "./bossReaction";
 import { MOBS_PER_BOSS } from "./data";
 import { createInitialState, rollAttack } from "./useGameState";
 
@@ -34,5 +34,14 @@ describe("boss reactions", () => {
     const normal = rollAttack(state, 1, 0, 0.99);
     const counter = rollAttack(state, 1, 0, 0.99, true);
     expect(counter).toEqual({ dmg: Math.round(normal.dmg * 1.35), crit: normal.crit });
+  });
+
+  it.each([[2, .25], [7, .4], [6, .35]])("uses only the first crossing per hit in zone %i", (zoneId, secondThreshold) => {
+    const config = bossReaction(zoneId, MOBS_PER_BOSS - 1)!;
+    expect(config.second?.threshold).toBe(secondThreshold);
+    expect(crossedBossMove(config, 1, secondThreshold - .01)).toBe(config);
+    expect(crossedBossMove(config, config.threshold, secondThreshold)).toBe(config.second);
+    expect(crossedBossMove(config, secondThreshold, secondThreshold - .01)).toBeUndefined();
+    expect(crossedBossMove(config, 1, 0)).toBeUndefined();
   });
 });

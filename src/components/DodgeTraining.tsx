@@ -1,10 +1,11 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
 import { bossReaction } from "@/game/bossReaction";
 import { MOBS_PER_BOSS, ZONES } from "@/game/data";
 import { useBossReaction } from "@/hooks/useBossReaction";
 import { useAttackButton } from "@/hooks/useCombatInput";
+import { ReactionTimer } from "./BossReaction";
 
 const bossIndex = MOBS_PER_BOSS - 1;
 
@@ -47,6 +48,7 @@ function TrainingAttempt({ zoneId, threshold }: { zoneId: number; threshold: num
   }, counter => { if (counter) setResult("Kontra zaliczona"); }, true);
   const dodgeInput = useAttackButton(reaction.dodge);
   const attackInput = useAttackButton(reaction.attack);
+  const previousPhase = useRef(reaction.phase);
 
   useEffect(() => {
     const timer = window.setTimeout(() => setHp(threshold), 650);
@@ -56,6 +58,10 @@ function TrainingAttempt({ zoneId, threshold }: { zoneId: number; threshold: num
   // Keep the result readable after the combat cue clears.
   useEffect(() => {
     if (reaction.phase === "missed") setResult("Za późno na unik");
+    if (reaction.phase === "idle" && (previousPhase.current === "dodged" || previousPhase.current === "counter")) {
+      setResult(current => current || "Okno kontry minęło");
+    }
+    previousPhase.current = reaction.phase;
   }, [reaction.phase]);
 
   useEffect(() => {
@@ -79,6 +85,7 @@ function TrainingAttempt({ zoneId, threshold }: { zoneId: number; threshold: num
   return (
     <>
       <p className="min-h-6 font-semibold" role="status">{message}</p>
+      <div className="min-h-2">{reaction.phase === "warning" && <ReactionTimer />}</div>
       <div className="grid grid-cols-2 gap-2">
         <Button {...dodgeInput} type="button" aria-keyshortcuts="D"
           aria-disabled={reaction.phase !== "warning"} variant={reaction.phase === "warning" ? "default" : "outline"}
