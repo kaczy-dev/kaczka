@@ -5,7 +5,7 @@ export const counterWindow = 2000;
 export const warningWindow = 900;
 
 type ReactionConfig = {
-  kind: "hook" | "ticket" | "ripple" | "lantern";
+  kind: "hook" | "ticket" | "ripple" | "lantern" | "arrow";
   threshold: number;
   warning: string;
   missed: string;
@@ -16,6 +16,10 @@ const reactions: Partial<Record<NonNullable<Zone["landmark"]>, ReactionConfig>> 
   "waly-chrobrego": {
     kind: "lantern", threshold: 0.8, warning: "Strażnik omiata nabrzeże światłem",
     missed: "Oświetlenie wliczone w cenę rejsu.", counter: "Lampę pożyczyłem od mewy. Reklamacje do niej!",
+  },
+  lucznicza: {
+    kind: "arrow", threshold: 0.55, warning: "Łucznik naciąga cięciwę",
+    missed: "Spokojnie, celowałem w domofon.", counter: "Na Łuczniczej nawet strzały stoją w korku!",
   },
   lasztownia: {
     kind: "hook", threshold: 0.7, warning: "Nadciąga hak",
