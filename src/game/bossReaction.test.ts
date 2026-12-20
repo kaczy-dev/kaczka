@@ -11,7 +11,8 @@ describe("boss reactions", () => {
     expect(bossReaction(1, boss)).toMatchObject({ threshold: 0.6, kind: "ripple" });
     expect(crossedReactionThreshold(0.61, 0.6, 0.6)).toBe(true);
     expect(bossReaction(6, boss - 1)).toBeUndefined();
-    expect(bossReaction(0, boss)).toBeUndefined();
+    expect(bossReaction(0, boss)).toMatchObject({ threshold: 0.8, kind: "lantern" });
+    expect(bossReaction(2, boss)).toBeUndefined();
     expect(crossedReactionThreshold(0.701, 0.7, 0.7)).toBe(true);
     expect(crossedReactionThreshold(0.7, 0.68, 0.7)).toBe(false);
     expect(crossedReactionThreshold(0.8, 0, 0.7)).toBe(false);

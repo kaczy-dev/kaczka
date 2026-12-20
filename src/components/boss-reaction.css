@@ -82,6 +82,17 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
   box-shadow: inset 0 0 .45rem #a9ffef80, 0 0 .6rem #a9ffef58;
 }
 
+.boss-reaction-cue[data-kind="lantern"][data-phase="warning"]::before {
+  inset: auto -12% calc(100% + .35rem);
+  height: 2rem;
+  border: 0;
+  border-bottom: 2px solid #ffe4a0;
+  border-radius: 0;
+  background: linear-gradient(0deg, #ffd17885, transparent);
+  clip-path: polygon(39% 0, 61% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+}
+
 .boss-hook {
   position: absolute;
   inset: auto auto calc(100% + 1.15rem) 50%;
@@ -121,8 +132,11 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
   html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="ripple"][data-phase="warning"]::before {
     animation: rusalka-warning .9s ease-out both;
   }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="lantern"][data-phase="warning"]::before {
+    animation: lantern-sweep .9s ease-in-out both;
+  }
   html:not(.reduce-motion, .high-contrast) :is(.arena-stage, .battle-target-stage):has(.boss-reaction-cue[data-phase="warning"])
-    :is([data-motion-part="lasztownia"], [data-motion-part="dworzec-niebuszewo"], [data-motion-part="park-kasprowicza"]) {
+    :is([data-motion-part="lasztownia"], [data-motion-part="dworzec-niebuszewo"], [data-motion-part="park-kasprowicza"], [data-motion-part="waly-chrobrego"]) {
     animation: boss-windup .9s ease-in both;
   }
   html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="hook"]:is([data-phase="dodged"], [data-phase="missed"])::before {
@@ -145,6 +159,10 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
 @keyframes rusalka-warning {
   from { transform: scale(.65); }
   to { transform: scale(1.15); }
+}
+@keyframes lantern-sweep {
+  from { transform: skewX(-38deg); }
+  to { transform: skewX(38deg); }
 }
 @keyframes boss-windup {
   0%, 100% { transform: none; }
