@@ -26,6 +26,7 @@ import { FirstRoundHint } from "@/components/FirstRoundHint";
 import { CombatTargetStatus } from "@/components/CombatTargetStatus";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
 import { BossDodge, BossReactionCue } from "@/components/BossReaction";
+import { DodgeTraining } from "@/components/DodgeTraining";
 import { useBossReaction } from "@/hooks/useBossReaction";
 import { ZoneAtlas } from "@/components/ZoneAtlas";
 import { CombatDamage } from "@/components/CombatDamage";
@@ -215,7 +216,7 @@ function BattlePage() {
       if (isBoss && !bossEffect(zone.id)) restartMobShake(250);
       if (!compactCombat()) setSlashKey(k => k + 1);
     }
-    showDamage(dmg, crit);
+    showDamage(dmg, crit, counter);
   }
 
 
@@ -332,8 +333,6 @@ function BattlePage() {
               </span>
             ))}
 
-            {burst && <CombatDamage key={burst.time} value={burst.value} kind={burst.crit ? "crit" : "hit"} count={burst.count} />}
-
             {/* Slash */}
             <div key={`slash-${slashKey}`} className="absolute inset-0 pointer-events-none flex items-center justify-center">
               {slashKey > 0 && <div className="slash-fx" />}
@@ -352,7 +351,10 @@ function BattlePage() {
               className={`battle-target-button relative touch-manipulation text-7xl sm:text-[7rem] leading-none transition-transform active:scale-95 cursor-pointer ${mobShake && isBoss && !bossEffect(zone.id) ? "animate-shake" : ""} ${isBoss ? "boss-aura" : ""}`}
             >
               <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit}
-                manualHit={burst?.targetKills === state.totals.kills ? burst.time : undefined} />
+                manualHit={burst?.targetKills === state.totals.kills ? burst.time : undefined}
+                manualCounter={burst?.counter} />
+              {burst && <CombatDamage key={burst.time} value={burst.value} kind={burst.crit ? "crit" : "hit"}
+                count={burst.count} counter={burst.counter} />}
             </button>
             <BossReactionCue reaction={reaction} />
           </div>
@@ -382,6 +384,7 @@ function BattlePage() {
             </div>
             <div className="battle-skills px-3">
               <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
+              <DodgeTraining zoneId={state.zoneId} />
             </div>
           </div>
         </div>

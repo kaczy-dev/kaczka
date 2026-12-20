@@ -9,6 +9,7 @@ const gags = {
     "Kaczor pyta, czy ten tramwaj jedzie na stadion. Gołąb odpowiada: „Jak pan będzie dopingował, to nawet pod bramę”.",
     "Gołąb otworzył punkt przesiadkowy. Za jeden okruszek przesiada się z ławki na tablicę.",
     "Ostatni kurs z Orzeszkowej odwołany. Kierowca wyjaśnia, że tramwaj już podstawił się pod nazwą „pierwszy jutrzejszy”.",
+    "Przy tablicy ktoś pyta o opóźnienie. Motorniczy pokazuje na gołębia: „Czekamy, aż skończy liczyć pasażerów”.",
   ],
   lasztownia: [
     "Dźwigozaur podniósł puszkę paprykarza. Zgłosił rekord świata w podnoszeniu śniadania.",
@@ -45,10 +46,12 @@ const gags = {
   manhattan: [
     "Sprzedawca wystawił paragon za pół ogórka. Drugą połówkę uznał za próbkę demonstracyjną.",
     "Gołąb negocjował rabat na okruszki. Dostał dwa w cenie trzech, ale tylko z własną reklamówką.",
+    "Na tabliczce jest napis „Pomidory”. Gołąb czeka w kolejce z keczupem i pyta, czy można oddać towar po przetworzeniu.",
   ],
   "pub-klatka-43": [
     "Pan Zbyszek zarezerwował dogrywkę w paszteciki. Po trzech rundach barman ogłosił zwycięstwo musztardy.",
     "Para z Manhattanu poprosiła o stolik z widokiem. Dostała ten, z którego widać, kiedy barman zauważy pustą szklankę.",
+    "Przy stoliku stoi rezerwacja dla pasztecików. Pan Zbyszek spytał, ile ich przyjdzie. Barman: „Zależy, ilu dotrwa do kuchni”.",
   ],
 } as const;
 

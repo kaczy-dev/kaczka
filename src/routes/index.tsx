@@ -31,6 +31,7 @@ import { FirstRoundHint } from "@/components/FirstRoundHint";
 import { CombatTargetStatus } from "@/components/CombatTargetStatus";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
 import { BossDodge, BossReactionCue } from "@/components/BossReaction";
+import { DodgeTraining } from "@/components/DodgeTraining";
 import { useBossReaction } from "@/hooks/useBossReaction";
 import { combatNumber } from "@/game/combatNumber";
 import { portowcyDopingActive } from "@/game/cityCombatEvents";
@@ -289,7 +290,7 @@ function KaczygangPage() {
       if (!zone.landmark) restartHeroAttack(460);
       if (!isBoss || !bossEffect(zone.id) || !compactCombat()) restartShake(crit ? 380 : 250);
     }
-    showDamage(dmg, crit);
+    showDamage(dmg, crit, counter);
     if (animate && defeated && (isBoss ? !bossEffect(zone.id) : !defeatedMob.art)) {
       setDeathFx({ id: Date.now() + Math.random(), emoji: defeatedMob.emoji, boss: isBoss });
     }
@@ -451,7 +452,6 @@ function KaczygangPage() {
             { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
             { label: "Szansa krytu", value: `${Math.round(critChance * 100)}% × ${critMult.toFixed(1)}`, accent: "destructive" },
           ]} />
-          {burst && <CombatDamage key={burst.time} value={burst.value} kind={burst.crit ? "crit" : "hit"} count={burst.count} />}
           <div className={`mob-stage relative ${shake ? "is-hit" : ""}`}>
 
             <div className={`mob-aura ${isBoss ? "mob-aura-boss" : ""}`} aria-hidden />
@@ -470,11 +470,14 @@ function KaczygangPage() {
               className={`mob-target touch-manipulation relative text-6xl sm:text-8xl mb-3 transition-transform active:scale-95 cursor-pointer ${isBoss ? "boss-aura" : ""} ${shake && isBoss && !bossEffect(zone.id) ? "animate-shake" : ""}`}
             >
               <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit}
-                manualHit={burst?.targetKills === state.totals.kills ? burst.time : undefined} />
+                manualHit={burst?.targetKills === state.totals.kills ? burst.time : undefined}
+                manualCounter={burst?.counter} />
+              {burst && <CombatDamage key={burst.time} value={burst.value} kind={burst.crit ? "crit" : "hit"}
+                count={burst.count} counter={burst.counter} />}
             </button>
             <div className="mob-floor" aria-hidden />
-            <BossReactionCue reaction={reaction} />
           </div>
+          <BossReactionCue reaction={reaction} />
         </div>
 
         <div data-boss-reaction={reaction.config ? "true" : undefined}
@@ -488,6 +491,7 @@ function KaczygangPage() {
           </Button>
         </div>
         <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
+        <DodgeTraining zoneId={state.zoneId} />
         <CombatRewardFeedback
           onTravel={zoneId => {
             dispatch({ type: "selectZone", zoneId });

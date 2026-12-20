@@ -11,7 +11,19 @@
   transform-origin: 50% 93%;
 }
 
-.combat-target-art:has(.mob-portrait) { isolation: isolate; }
+.combat-target-art { isolation: isolate; }
+
+.combat-target-backdrop {
+  position: absolute;
+  inset: -14% -24% -9%;
+  z-index: -2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 54%, #06111adb 14%, #080f19a6 43%, transparent 72%);
+}
+
+.combat-target-art[data-boss-id] .combat-target-backdrop {
+  background: radial-gradient(ellipse at 50% 54%, #171521e8 16%, #201623a8 46%, transparent 72%);
+}
 
 .combat-target-art:has(.mob-portrait)::after {
   content: "";
@@ -108,11 +120,15 @@
 }
 
 [data-boss-hit="signal"] { animation: boss-ripple-hit .24s ease-out; }
-[data-boss-hit="sparks"] { animation: boss-lantern-hit .27s ease-out; transform-origin: 50% 90%; }
+[data-boss-hit="sparks"] { animation: boss-crane-hit .28s ease-out; transform-origin: 50% 90%; }
 [data-boss-hit="feathers"] { animation: boss-wing-hit .28s ease-out; }
 [data-boss-hit="market-dust"] { animation: boss-ripple-hit .28s ease-out; transform-origin: 50% 95%; }
 [data-boss-hit="neon"] { animation: boss-lantern-hit .27s ease-out; transform-origin: 50% 95%; }
 @keyframes boss-wing-hit { 40% { transform: translateY(-10%) rotate(5deg); } }
+@keyframes boss-crane-hit {
+  30% { transform: translateX(4%) rotate(4deg); }
+  65% { transform: rotate(-2deg); }
+}
 
 [data-boss-hit="lantern"] { animation: boss-lantern-hit .27s ease-out; }
 [data-boss-hit="ripple"] { animation: boss-ripple-hit .28s ease-out; }

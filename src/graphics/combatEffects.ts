@@ -8,6 +8,7 @@ const colors: Record<CombatVisualEvent, number> = {
   critical: 0xffed87,
   victory: 0xffcc48,
   hit: 0xffefda,
+  counter: 0xaaffdf,
   discover: 0xaaffed,
   guarded: 0x92d6ff,
   exposed: 0x9cffcf,
@@ -29,11 +30,28 @@ export function drawCombatEffects(
   const { halo, ring, leaf, coin } = textures;
   const { event, age, tier, width: w, height: h, centerX, centerY } = frame;
 
-  const duration = event === "hit" ? 0.24 : event === "furia" ? 0.36 : event === "victory" ? 1.1 : 0.7;
+  const impact = event === "hit" || event === "counter";
+  const duration = event === "hit" ? .2 : event === "counter" ? .38 : event === "furia" ? .36 : event === "victory" ? 1.1 : .7;
   const progress = age / duration;
   burst.forEach((s, i) => {
-    s.visible = progress < 1 && i < (event === "hit" ? 7 : 12 + 6 * tier);
+    s.visible = progress < 1 && i < (impact ? (event === "counter" ? 8 : 5) : 12 + 6 * tier);
     if (!s.visible) return;
+    if (impact) {
+      const counter = event === "counter";
+      const size = Math.min(w, h);
+      const core = i === 0;
+      const angle = -Math.PI / 5 + i * 2.4;
+      const travel = size * (.025 + .14 * progress);
+      s.texture = core ? halo : leaf;
+      s.tint = colors[event];
+      s.alpha = (1 - progress) ** 2 * (core ? .67 : .9);
+      s.width = core ? size * (counter ? .33 + progress * .23 : .12 + progress * .11) : 4;
+      s.height = core ? size * (counter ? .045 : .095) : 10 - 4 * progress;
+      s.rotation = core ? -Math.PI / 5 : angle + Math.PI / 2;
+      s.position.set(centerX * w + (core ? 0 : Math.cos(angle) * travel),
+        centerY * h + (core ? 0 : Math.sin(angle) * travel * .6));
+      return;
+    }
     if (event === "guarded" || event === "exposed") {
       const guarding = event === "guarded";
       const count = tier > 1 ? 12 : 8;

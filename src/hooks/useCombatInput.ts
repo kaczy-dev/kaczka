@@ -67,9 +67,17 @@ export function createCombatGesture() {
 export function useAttackButton(attack: () => void) {
   const [gesture] = useState(createCombatGesture);
   const animation = useRef<Animation | null>(null);
+  const pressed = useRef<HTMLButtonElement | null>(null);
+
+  function clearPress() {
+    pressed.current?.removeAttribute("data-combat-pressed");
+    pressed.current = null;
+  }
+
   useEffect(() => {
     const cancel = () => {
       gesture.onPointerCancel();
+      clearPress();
       animation.current?.cancel();
       animation.current = null;
     };
@@ -83,7 +91,11 @@ export function useAttackButton(attack: () => void) {
     onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
       if (!event.isPrimary || event.button !== 0) return;
       gesture.onPointerDown(event);
-      if (event.pointerType !== "touch" || shouldReduceMotion()) return;
+      if (event.pointerType !== "touch" || event.currentTarget.getAttribute("aria-disabled") === "true") return;
+      clearPress();
+      pressed.current = event.currentTarget;
+      pressed.current.setAttribute("data-combat-pressed", "");
+      if (shouldReduceMotion()) return;
       // Wskaźnik dotyku działa niezależnie od przeliczenia obrażeń i zapisu gry.
       const pulse = event.currentTarget.closest(".arena-diorama, .battle-card")
         ?.querySelector(".target-pulse");
@@ -94,16 +106,18 @@ export function useAttackButton(attack: () => void) {
       ], { duration: 245, easing: "ease-out" }) ?? null;
     },
     onPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
-      if (event.isPrimary) gesture.onPointerMove(event);
+      if (event.isPrimary && gesture.onPointerMove(event)) clearPress();
     },
     onPointerCancel(event: React.PointerEvent<HTMLButtonElement>) {
       if (!event.isPrimary) return;
       gesture.onPointerCancel();
+      clearPress();
       animation.current?.cancel();
       animation.current = null;
     },
     onPointerUp(event: React.PointerEvent<HTMLButtonElement>) {
       if (!event.isPrimary) return;
+      clearPress();
       const tapped = gesture.onPointerUp(event);
       // Rozlicz dotyk od razu i pomiń późniejszy click przeglądarki.
       if (tapped && event.pointerType === "touch" && gesture.acceptClick(1, event.currentTarget)) attack();
@@ -115,7 +129,7 @@ export function useAttackButton(attack: () => void) {
 }
 
 export function useDamageBurst(zone: number, kills: number) {
-  const [burst, setBurst] = useState<{ value: number; crit: boolean; time: number; count: number; targetKills: number }>();
+  const [burst, setBurst] = useState<{ value: number; crit: boolean; counter: boolean; time: number; count: number; targetKills: number }>();
   useEffect(() => setBurst(undefined), [zone]);
   useEffect(() => {
     const clear = () => setBurst(undefined);
@@ -128,13 +142,14 @@ export function useDamageBurst(zone: number, kills: number) {
     return () => window.clearTimeout(timer);
   }, [burst]);
 
-  function showDamage(value: number, crit: boolean) {
+  function showDamage(value: number, crit: boolean, counter: boolean) {
     const time = performance.now();
     setBurst(previous => {
       if (!previous || previous.targetKills !== kills || time - previous.time > 280) {
-        return { value, crit, time, count: 1, targetKills: kills };
+        return { value, crit, counter, time, count: 1, targetKills: kills };
       }
-      return { value: previous.value + value, crit: previous.crit || crit, time, count: previous.count + 1, targetKills: kills };
+      return { value: previous.value + value, crit: previous.crit || crit, counter,
+        time, count: previous.count + 1, targetKills: kills };
     });
   }
   return { burst, showDamage };

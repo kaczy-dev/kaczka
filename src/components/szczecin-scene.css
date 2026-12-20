@@ -292,8 +292,8 @@
 .battle-readings { background: #10191ce8; color: #fff8e9; }
 .combat-damage {
   position: absolute;
-  left: 18%;
-  top: 46%;
+  inset-inline-end: 91%;
+  inset-block-start: 38%;
   z-index: 3;
   display: grid;
   justify-items: center;
@@ -306,7 +306,6 @@
   font: 800 1.15rem/1.1 system-ui, sans-serif;
   font-variant-numeric: tabular-nums;
   white-space: nowrap;
-  transform: translateX(-50%);
   animation: combat-damage-rise .9s ease-out both;
 }
 .combat-damage[data-kind="crit"] {
@@ -314,6 +313,13 @@
   color: #ffd18b;
   box-shadow: 0 0 1rem #ff984443;
 }
+.combat-damage[data-counter] {
+  border-color: #9de8c2;
+  color: #b7ffe0;
+  background: #10251f;
+  box-shadow: none;
+}
+.combat-damage[data-counter]::after { border-color: currentColor; }
 .combat-damage[data-kind="crit"]::after {
   content: "";
   position: absolute;
@@ -355,10 +361,10 @@
   text-transform: uppercase;
 }
 @keyframes combat-damage-rise {
-  from { transform: translate(-50%, .32rem) scale(.86); }
-  16% { transform: translate(-50%, 0) scale(1.06); }
+  from { transform: translateY(.32rem) scale(.92); }
+  16% { transform: scale(1.04); }
   70% { opacity: 1; }
-  to { transform: translate(-50%, -1.65rem); opacity: 0; }
+  to { transform: translateY(-1rem); opacity: 0; }
 }
 .reduce-motion .combat-damage { animation: none; }
 .reduce-motion .combat-damage[data-kind="crit"]::after { display: none; }
@@ -717,8 +723,6 @@ html.left-handed .combo-meter { order: 1; }
 }
 @media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
   .combat-damage {
-    left: 4px;
-    translate: 50% 0;
     font-size: .85rem;
     padding: .2rem .3rem;
   }
@@ -811,7 +815,6 @@ html.left-handed .combo-meter { order: 1; }
   [data-city-arena] .boss-portrait { width: 68px; height: 68px; }
   [data-city-arena] :is(.mob-stage, .battle-target-stage > button) { margin-inline-start: 25%; }
   .combat-damage { padding-inline: 3px; }
-  .arena-stage .combat-damage { top: 57%; }
 }
 @media (max-width: 767px), (max-height: 480px) {
   [data-city-arena] .hp-alert { animation: none; }

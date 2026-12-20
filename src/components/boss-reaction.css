@@ -9,12 +9,13 @@
 .crane-combat-pilot canvas { display: block; }
 
 .boss-reaction-cue {
-  position: absolute;
-  inset: auto .5rem .3rem;
+  position: relative;
+  order: 3;
   z-index: 4;
   width: max-content;
   max-width: calc(100% - 1rem);
   margin-inline: auto;
+  min-block-size: 1.5rem;
   color: #fff3d4;
   background: #111b27f2;
   border-radius: .4rem;
@@ -22,8 +23,13 @@
   pointer-events: none;
 }
 
-.boss-reaction-cue:not(:empty) { padding: .18rem .45rem; }
-.boss-reaction-cue[data-phase="warning"] { outline: 1px solid #ffc96e; }
+.boss-reaction-cue:empty { background: transparent; }
+.boss-reaction-cue:not(:empty) { padding: .22rem .55rem; }
+.boss-reaction-cue[data-phase="warning"] {
+  color: #fff3d4;
+  background: #312410;
+  outline: 1px solid #ffc96e;
+}
 .boss-reaction-cue[data-phase="counter"] { outline: 1px solid #9de8c2; }
 .boss-reaction-quip {
   display: block;
@@ -188,6 +194,32 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
+  .portrait-layers[data-motion-part="lucznicza"] {
+    --boss-ready-pose: translateX(7%) rotate(9deg) scale(.96, 1.04);
+    --boss-miss-pose: translateX(-11%) rotate(-12deg) scale(1.05, .96);
+    --boss-stagger-pose: translate(6%, 5%) rotate(6deg) scale(1.02, .92);
+  }
+  .portrait-layers[data-motion-part="zamek"] {
+    --boss-ready-pose: translateY(-9%) scale(1.09, 1.05);
+    --boss-miss-pose: translateY(8%) scale(1.1, .9);
+    --boss-stagger-pose: translateY(6%) rotate(-7deg) scale(1.04, .94);
+  }
+  .portrait-layers[data-motion-part="lasztownia"] {
+    --boss-ready-pose: rotate(-7deg) scale(.99, 1.07);
+    --boss-miss-pose: translate(7%, 4%) rotate(9deg);
+    --boss-stagger-pose: translateX(-5%) rotate(-6deg) scale(1.02, .96);
+  }
+
+  html:not(.reduce-motion, .high-contrast) :is(.arena-stage, .battle-target-stage):has(.boss-reaction-cue[data-phase="missed"])
+    .combat-target-pose .portrait-layers:is([data-motion-part="lucznicza"], [data-motion-part="zamek"], [data-motion-part="lasztownia"]) {
+    animation: boss-follow-through .52s cubic-bezier(.15, .55, .3, 1) both;
+  }
+
+  html:not(.reduce-motion, .high-contrast) :is(.arena-stage, .battle-target-stage):has(.boss-reaction-cue[data-phase="counter"])
+    .combat-target-pose .portrait-layers:is([data-motion-part="lucznicza"], [data-motion-part="zamek"], [data-motion-part="lasztownia"]) {
+    animation: boss-stagger .43s ease-out both;
+  }
+
   html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="hook"][data-phase="warning"]::before {
     animation: hook-target .9s linear both;
   }
@@ -266,8 +298,21 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
   to { transform: translateY(-12%) scale(1.17); }
 }
 @keyframes boss-windup {
-  0%, 100% { transform: none; }
-  53% { transform: translateY(-4%) rotate(-5deg); }
+  from { transform: none; }
+  53% { transform: var(--boss-ready-pose, translateY(-4%) rotate(-5deg)); }
+  to { transform: var(--boss-ready-pose, none); }
+}
+
+@keyframes boss-follow-through {
+  from { transform: var(--boss-ready-pose); }
+  28% { transform: var(--boss-miss-pose); }
+  to { transform: none; }
+}
+
+@keyframes boss-stagger {
+  from, to { transform: none; }
+  30% { transform: var(--boss-stagger-pose); }
+  63% { transform: translateY(-2%); }
 }
 
 @keyframes hook-splash {

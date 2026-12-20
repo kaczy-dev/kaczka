@@ -11,6 +11,7 @@ import { szczecinScenes } from "@/components/SzczecinScene";
 import { CraneLights } from "@/components/CraneLights";
 import { CityGags } from "@/components/CityGags";
 import { CityGuest } from "@/components/CityGuest";
+import { LocalSceneDetail } from "@/components/LocalSceneDetail";
 import { HuntRewards } from "@/components/HuntRewards";
 import { cityFinds, collectCityFind, dailyCityFind, huntRouteCount, huntRouteGoal, readCityHunt } from "@/game/cityHunt";
 import { PubGuests } from "@/components/PubGuests";
@@ -91,6 +92,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
             sizes="(max-width: 448px) calc(100vw - 72px), 400px" alt={scene.description}
             width={960} height={640} decoding="async" className="block aspect-[3/2] w-full object-cover" />
           {(landmark === "lucznicza" || landmark === "dworzec-niebuszewo") && <CityGuest place={landmark} />}
+          <LocalSceneDetail place={landmark} departing={activation > 0} />
           {searching && hunt && hunt.target.item.place === landmark && hunt.progress.lastDay !== hunt.target.day && (
             <button ref={huntSpot} type="button" className="city-hunt-spot"
               aria-label="Sprawdź drobny błysk"

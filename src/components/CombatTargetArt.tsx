@@ -39,12 +39,13 @@ function BossQuip({ line }: { line: string }) {
 type Feedback = { id: number; zoneId: number } &
   ({ kind: "hit" | "defeat" } | { kind: "mob-defeat"; mob: Mob });
 
-export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: {
+export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit, manualCounter }: {
   state: GameState;
   mob: Mob;
   popKey: number;
   criticalHit: number;
   manualHit?: number;
+  manualCounter?: boolean;
 }) {
   const portrait = useRef<HTMLSpanElement>(null);
   const pose = useRef<HTMLSpanElement>(null);
@@ -94,6 +95,7 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
     );
     if (bossDefeated) emitVisual("victory");
     else if (cast) emitVisual(cast);
+    else if (manualCounter && manualHit != null && manualHit !== before.manualHit) emitVisual("counter");
     else if (criticalHit && criticalHit !== before.criticalHit) emitVisual("critical");
     else if (before.boss && phaseTone && phaseTitle !== before.phaseTitle && mobHp < before.mobHp) emitVisual(phaseTone);
     else if (manualHit != null && manualHit !== before.manualHit) emitVisual("hit");
@@ -107,7 +109,7 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
 
     const kind = bossDefeated ? "defeat" : boss && mobHp < before.mobHp ? "hit" : null;
     if (kind) setFeedback({ id: ++sequence.current, zoneId, kind });
-  }, [zoneId, boss, finishedBoss, mobHp, bossKills, kills, lastSavedTs, mob, state.skills, criticalHit, manualHit, phaseTitle, phaseTone]);
+  }, [zoneId, boss, finishedBoss, mobHp, bossKills, kills, lastSavedTs, mob, state.skills, criticalHit, manualHit, manualCounter, phaseTitle, phaseTone]);
 
   useEffect(() => {
     if (!feedback) return;
@@ -124,6 +126,7 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit }: 
     <span data-boss-id={boss ? zoneId : undefined} data-exposed={boss && !finishedBoss && goldenWaveWindow(state)?.timing === "active"}
       data-finished={finishedBoss || undefined} data-defeat-animation={defeated ? true : undefined}
       data-tired={mobHp <= state.mobMaxHp * .25} ref={portrait} className="combat-target-art relative inline-block" aria-hidden="true">
+      <span className="combat-target-backdrop" />
       <span className="target-pulse" />
       {phase?.tone && (
         <span key={phase.title} className="boss-phase-effect" data-tone={phase.tone} />

@@ -74,7 +74,13 @@ export function Details({ id }: { id: Landmark }) {
           <span className="pub-bartender" />
         </>
       )}
-      {id === "lucznicza" && <span className="street-car" />}
+      {id === "lucznicza" && (
+        <>
+          <span className="street-car" />
+          <span className="street-paving-reflections" />
+          <WaveSceneReaction place={id} />
+        </>
+      )}
       {id === "quistorp" && <span className="quistorp-shafts" />}
       {id === "park-kasprowicza" && (
         <>
@@ -102,6 +108,9 @@ export function Details({ id }: { id: Landmark }) {
         <>
           <span className="castle-hand" />
           <span className="castle-arcade-light" />
+          <span className="castle-pennant" />
+          <span className="castle-pennant castle-pennant-second" />
+          <WaveSceneReaction place={id} />
         </>
       )}
       {id === "szmaragdowe" && <span className="lake-dragonfly" />}

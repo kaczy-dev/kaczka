@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import type { CombatVisualEvent } from "./scenes";
 
-export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kasprowicza" }) {
+export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kasprowicza" | "lucznicza" | "zamek" }) {
   const host = useRef<HTMLDivElement>(null);
   const [gust, setGust] = useState(0);
 
@@ -24,14 +24,23 @@ export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kaspro
     };
   }, []);
 
-  return <div ref={host} aria-hidden="true">
-    {place === "park-kasprowicza" ? (
-      <div key={gust} className="rusalka-wave-leaves" data-wave={gust > 0 || undefined}>
-        <span /><span /><span /><span />
-      </div>
-    ) : gust > 0 && <div key={gust} className="market-gust">
-      <span className="market-awning-flap" />
-      <span className="market-paper-bag" />
-    </div>}
-  </div>;
+  return (
+    <div ref={host} aria-hidden="true">
+      {place === "park-kasprowicza" && (
+        <div key={gust} className="rusalka-wave-leaves" data-wave={gust > 0 || undefined}>
+          <span /><span /><span /><span />
+        </div>
+      )}
+      {gust > 0 && place === "manhattan" && (
+        <div key={gust} className="market-gust">
+          <span className="market-awning-flap" />
+          <span className="market-paper-bag" />
+        </div>
+      )}
+      {gust > 0 && place === "lucznicza" && (
+        <div key={gust} className="street-wave-ripples"><span /><span /><span /></div>
+      )}
+      {gust > 0 && place === "zamek" && <span key={gust} className="castle-wave-dust" />}
+    </div>
+  );
 }

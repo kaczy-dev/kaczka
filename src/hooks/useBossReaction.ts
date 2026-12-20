@@ -8,11 +8,15 @@ type Phase = "idle" | "warning" | "dodged" | "counter" | "missed";
 type Runtime = { phase: Phase; until: number; buffered?: boolean };
 const idle: Runtime = { phase: "idle", until: 0 };
 
-function isInterrupted() {
-  return document.hidden || Boolean(document.querySelector('[role="dialog"][data-state="open"], .drop-overlay'));
-}
+type ReactionState = Pick<GameState, "zoneId" | "mobIndex" | "mobMaxHp" | "mobHp" | "lastSavedTs">
+  & { totals: Pick<GameState["totals"], "kills"> };
 
-export function useBossReaction(state: GameState, perform: (counter: boolean) => void) {
+export function useBossReaction(state: ReactionState, perform: (counter: boolean) => void, training = false) {
+  function isInterrupted() {
+    const dialogs = training ? '[role="dialog"][data-state="open"]:not([data-dodge-training])'
+      : '[role="dialog"][data-state="open"], .drop-overlay';
+    return document.hidden || Boolean(document.querySelector(dialogs));
+  }
   const config = bossReaction(state.zoneId, state.mobIndex);
   const encounter = `${state.zoneId}:${state.mobIndex}:${state.totals.kills}:${state.lastSavedTs}`;
   const health = state.mobMaxHp > 0 ? state.mobHp / state.mobMaxHp : 0;

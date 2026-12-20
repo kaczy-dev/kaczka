@@ -25,6 +25,100 @@
 .city-local-guest[data-guest="polo"][data-place="dworzec-niebuszewo"] { left: 61%; bottom: 38%; width: 3.5%; }
 .szczecin-scene[data-light="night"] .city-local-guest { filter: brightness(.65) saturate(.73); }
 
+.street-paving-reflections,
+.street-wave-ripples {
+  position: absolute;
+  inset: 70% 12% 0 17%;
+  clip-path: polygon(65% 0, 100% 0, 76% 100%, 0 100%);
+}
+
+.street-paving-reflections {
+  background:
+    radial-gradient(ellipse 4% 48% at 68% 55%, #ffe0ac96, transparent),
+    radial-gradient(ellipse 12% 6% at 62% 74%, #b8d6ed83, transparent),
+    radial-gradient(ellipse 18% 7% at 45% 88%, #bad4e844, transparent);
+  mix-blend-mode: screen;
+  opacity: .44;
+}
+
+.szczecin-scene:is([data-light="night"], [data-light="twilight"]) .street-paving-reflections {
+  opacity: .82;
+}
+
+.street-wave-ripples > span {
+  position: absolute;
+  inset: 48% 19% auto 21%;
+  block-size: 19%;
+  border: 1px solid #ffe4acb5;
+  border-radius: 50%;
+  animation: street-wave-ripple .64s ease-out both;
+}
+
+.street-wave-ripples > :nth-child(2) { animation-delay: .13s; }
+.street-wave-ripples > :nth-child(3) { animation-delay: .25s; }
+
+@keyframes street-wave-ripple {
+  from { transform: scale(.2); opacity: .85; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+
+.castle-pennant {
+  position: absolute;
+  inset: 71% auto auto 24%;
+  width: 2.7%;
+  height: 8%;
+  transform-origin: top center;
+  clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 77%, 0 100%);
+  background: linear-gradient(90deg, #642f37, #a94c47 45%, #733941);
+  box-shadow: inset 0 2px #dfb583;
+}
+
+.castle-pennant-second { inset-inline-start: 43%; }
+
+.castle-wave-dust {
+  position: absolute;
+  inset: 78% 24% 0 8%;
+  background:
+    radial-gradient(ellipse 19% 23% at 28% 42%, #d2ae7385, transparent),
+    radial-gradient(ellipse 24% 15% at 56% 59%, #f6dfae8f, transparent),
+    radial-gradient(ellipse 15% 11% at 73% 71%, #e4c99075, transparent);
+  animation: castle-dust-drift .93s ease-out both;
+}
+
+@keyframes castle-dust-drift {
+  from { transform: translate(-12%, 7%) scale(.8); opacity: 0; }
+  28% { opacity: .9; }
+  to { transform: translate(22%, -15%) scale(1.18); opacity: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .castle-pennant { animation: castle-pennant-sway 4.8s ease-in-out infinite alternate; }
+  html:not(.reduce-motion) .castle-pennant-second { animation-delay: -1.9s; }
+  html:not(.reduce-motion) .szczecin-scene:has(.castle-wave-dust) .castle-pennant {
+    animation: castle-pennant-sway .23s ease-in-out infinite alternate;
+  }
+  html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-place="lucznicza"] {
+    transform-origin: 50% 96%;
+    animation: street-guest-sway 7s ease-in-out infinite alternate;
+  }
+  html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-guest="polo"] { animation-delay: -2.6s; }
+}
+
+@keyframes castle-pennant-sway {
+  from { transform: skewX(-5deg) scaleX(.9); }
+  to { transform: skewX(9deg) scaleX(1.03); }
+}
+
+@keyframes street-guest-sway {
+  0%, 62% { transform: skewX(0); }
+  to { transform: skewX(1.8deg); }
+}
+
+.reduce-motion :is(.street-wave-ripples, .castle-wave-dust) { display: none; }
+@media (prefers-reduced-motion: reduce) {
+  .street-wave-ripples, .castle-wave-dust { display: none; }
+}
+
 .scene-tram,
 .scene-ship {
   position: absolute;
@@ -82,6 +176,61 @@
   background: radial-gradient(ellipse, #ffe2969c, transparent 70%);
   animation: station-board-signal 1.15s ease-out both;
 }
+:is(.station-platform-display, .market-chalkboard, .pub-table-reservation) {
+  position: absolute;
+  display: grid;
+  place-items: center;
+  padding: .06rem .12rem;
+  border: 1px solid #dcbf878a;
+  font: 800 clamp(5px, .7vw, 8px)/1.05 system-ui, sans-serif;
+  pointer-events: none;
+  box-shadow: 0 1px 3px #20150bc4;
+}
+
+.station-platform-display {
+  inset: 45% auto auto 24%;
+  min-inline-size: 7%;
+  color: #ffce76;
+  background: #222122;
+  font-family: monospace;
+}
+
+.station-platform-display[data-departing] {
+  color: #fff1b6;
+  box-shadow: 0 0 .4rem #ffb84f9c;
+}
+
+.market-chalkboard {
+  inset: 59% auto auto 79%;
+  transform: rotate(-7deg) skewY(-6deg);
+  color: #fff3cc;
+  background: #26342b;
+}
+
+.pub-table-reservation {
+  inset: 64% auto auto 12%;
+  transform: rotate(-8deg) skewY(-9deg);
+  color: #432822;
+  background: #e2bc7e;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .szczecin-scene .market-chalkboard {
+    transform-origin: 50% 0;
+    animation: market-chalkboard-sway 5.2s ease-in-out infinite alternate;
+  }
+
+  html:not(.reduce-motion) .szczecin-scene .pub-regular {
+    transform-origin: 50% 96%;
+    animation: street-guest-sway 7s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes market-chalkboard-sway {
+  from { transform: rotate(-7deg) skewY(-6deg); }
+  to { transform: rotate(-3deg) skewY(-6deg); }
+}
+
 .station-supporter-scarf {
   position: absolute;
   inset: 45% auto auto 61%;

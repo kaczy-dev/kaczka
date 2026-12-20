@@ -16,11 +16,15 @@
 }
 
 .combat-target-caption {
-  display: flex;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
   gap: .25rem .5rem;
+}
+
+.combat-target-caption:has(.combat-boss-label) > .combat-target-affix {
+  grid-column: 1 / -1;
+  justify-self: start;
 }
 
 .combat-target-title {
@@ -36,8 +40,6 @@
 
 .combat-boss-label {
   display: inline-block;
-  vertical-align: middle;
-  margin-inline-end: .4rem;
   border: 1px solid #db995b;
   border-radius: .3rem;
   padding: .1rem .25rem;
@@ -47,13 +49,37 @@
 }
 
 .combat-target-status .hp-track {
-  height: 1.15rem;
+  height: 1.25rem;
   background: #091321;
 }
 
 .combat-target-status .enemy-hp-value {
   color: #fff;
-  background: #091321e6;
+  background: #091321;
+}
+
+/* Bound foreground art independently of the button's inherited font size. */
+[data-city-arena] .combat-target-pose :is(.mob-portrait, .boss-portrait) {
+  inline-size: var(--combat-portrait-size, clamp(100px, 16svh, 164px));
+  block-size: var(--combat-portrait-size, clamp(100px, 16svh, 164px));
+}
+
+[data-city-arena] .combat-target-art[data-boss-id] {
+  --combat-portrait-size: clamp(110px, 18svh, 184px);
+}
+
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  [data-city-arena] .combat-target-art {
+    --combat-portrait-size: clamp(78px, 17svh, 128px);
+  }
+
+  [data-city-arena] .combat-target-art[data-boss-id] {
+    --combat-portrait-size: clamp(86px, 18svh, 142px);
+  }
+
+  html.large-text [data-city-arena] .combat-target-art {
+    --combat-portrait-size: clamp(68px, 15svh, 92px);
+  }
 }
 
 .combat-target-status .cursor-help:focus-visible {
@@ -114,6 +140,10 @@
     inset-block-start: -10px;
     justify-self: center;
     margin: 0;
+  }
+
+  html.large-text [data-city-arena] :is(.arena-stage, .battle-target-stage) > .boss-reaction-cue {
+    grid-area: 2 / 1 / 3 / -1;
   }
 
   html.large-text [data-city-arena] .city-discovery-trigger {

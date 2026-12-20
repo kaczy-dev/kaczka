@@ -175,7 +175,7 @@ export async function createRenderer(
       centerY = (target.top + target.height / 2 - frame.top) / h;
     }
     canvas.dataset.effect = next;
-    if (next === "fala" || next === "victory" || next === "discover") {
+    if (next === "fala" || next === "counter" || next === "victory" || next === "discover") {
       waterRipples.disturb(clock, centerX * w);
     }
     event = next;

@@ -20,10 +20,10 @@ export function CombatTargetStatus({ state, name, boss, stats }: Props) {
     <div className="combat-target-status" data-boss={boss || undefined} data-wave-timing={wave?.timing}>
       <div className="combat-target-caption">
         <h2 className="combat-target-title font-display">
-          {boss && <span className="combat-boss-label">Boss</span>}
           {name}
         </h2>
-        {state.mobAffix && <MobAffixChip affix={state.mobAffix} />}
+        {boss && <span className="combat-boss-label">Boss</span>}
+        {state.mobAffix && <div className="combat-target-affix"><MobAffixChip affix={state.mobAffix} /></div>}
         <span className="sr-only" role="status">{boss ? `Do walki wkracza ${name}` : ""}</span>
       </div>
       <BarTooltip

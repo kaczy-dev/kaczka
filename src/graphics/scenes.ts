@@ -2,7 +2,7 @@ import type { Zone } from "@/game/data";
 import type { SkillId } from "@/game/skills";
 
 export type Landmark = NonNullable<Zone["landmark"]>;
-export type CombatVisualEvent = SkillId | "critical" | "victory" | "hit" | "discover" | "guarded" | "exposed";
+export type CombatVisualEvent = SkillId | "critical" | "victory" | "hit" | "counter" | "discover" | "guarded" | "exposed";
 export interface SceneDefinition {
   weather: "rain" | "mist" | "clear" | "inside";
   foreground: "leaves" | "birds" | "embers" | "dust";
