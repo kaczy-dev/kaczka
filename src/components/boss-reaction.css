@@ -103,6 +103,20 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
   transform-origin: right center;
 }
 
+.boss-reaction-cue[data-kind="emerald"][data-phase="warning"] {
+  outline-color: #9af4bf;
+}
+
+.boss-reaction-cue[data-kind="emerald"][data-phase="warning"]::before {
+  inset: auto 2% calc(100% + .35rem);
+  height: 1.15rem;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(90deg, #49e8ae72, #dcffdf, #49e8ae72);
+  clip-path: polygon(0 90%, 54% 26%, 100% 0, 62% 48%, 0 100%);
+  transform-origin: left bottom;
+}
+
 .boss-hook {
   position: absolute;
   inset: auto auto calc(100% + 1.15rem) 50%;
@@ -148,8 +162,11 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
   html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="arrow"][data-phase="warning"]::before {
     animation: arrow-draw .9s ease-in both;
   }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="emerald"][data-phase="warning"]::before {
+    animation: emerald-cut .9s ease-in both;
+  }
   html:not(.reduce-motion, .high-contrast) :is(.arena-stage, .battle-target-stage):has(.boss-reaction-cue[data-phase="warning"])
-    :is([data-motion-part="lasztownia"], [data-motion-part="dworzec-niebuszewo"], [data-motion-part="park-kasprowicza"], [data-motion-part="waly-chrobrego"], [data-motion-part="lucznicza"]) {
+    :is([data-motion-part="lasztownia"], [data-motion-part="dworzec-niebuszewo"], [data-motion-part="park-kasprowicza"], [data-motion-part="waly-chrobrego"], [data-motion-part="lucznicza"], [data-motion-part="szmaragdowe"]) {
     animation: boss-windup .9s ease-in both;
   }
   html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="hook"]:is([data-phase="dodged"], [data-phase="missed"])::before {
@@ -180,6 +197,10 @@ html.left-handed .boss-attack-row { flex-direction: row-reverse; }
 @keyframes arrow-draw {
   from { transform: scaleX(.55); }
   to { transform: scaleX(1); }
+}
+@keyframes emerald-cut {
+  from { transform: rotate(-15deg) scaleX(.55); }
+  to { transform: rotate(0) scaleX(1); }
 }
 @keyframes boss-windup {
   0%, 100% { transform: none; }

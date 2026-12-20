@@ -5,7 +5,7 @@ export const counterWindow = 2000;
 export const warningWindow = 900;
 
 type ReactionConfig = {
-  kind: "hook" | "ticket" | "ripple" | "lantern" | "arrow";
+  kind: "hook" | "ticket" | "ripple" | "lantern" | "arrow" | "emerald";
   threshold: number;
   warning: string;
   missed: string;
@@ -20,6 +20,10 @@ const reactions: Partial<Record<NonNullable<Zone["landmark"]>, ReactionConfig>> 
   lucznicza: {
     kind: "arrow", threshold: 0.55, warning: "Łucznik naciąga cięciwę",
     missed: "Spokojnie, celowałem w domofon.", counter: "Na Łuczniczej nawet strzały stoją w korku!",
+  },
+  szmaragdowe: {
+    kind: "emerald", threshold: 0.7, warning: "Rycerz szykuje szmaragdowe cięcie",
+    missed: "Ostrze tnie nawet zakwasy po spacerze.", counter: "To miało być cięcie, nie degustacja zbroi!",
   },
   lasztownia: {
     kind: "hook", threshold: 0.7, warning: "Nadciąga hak",
