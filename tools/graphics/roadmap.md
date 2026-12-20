@@ -60,6 +60,17 @@ W tabeli podano mediany z pięciu przebiegów. Rozmiary to zakodowane bajty odpo
 
 Profil utrzymał tempo zbliżone do 60 klatek na sekundę w każdym trybie. Brak przewagi WebGPU w tej próbie uzasadnia zachowanie WebGL jako domyślnego backendu i WebGPU jako eksperymentu. Tryb Oszczędny pobrał około 52% mniej danych niż Ultra z WebGL. Wyniki dotyczą komputera testowego i nie rozstrzygają wydajności na fizycznych telefonach.
 
+### Próba obciążeniowa po odświeżeniu walki i map
+
+Build `eb2fbc0`, Arena na Łuczniczej, Edge 159.0.4402.72 na Windows. Emulacja dotyku 390 × 800 px i DPR 2, wyłączony cache HTTP, spowolnienie CPU 4× w CDP oraz programowy WebGL przez SwiftShader. Kolejność trybów odwracano między seriami. Każdy tryb miał pięć świeżych kontekstów i osiem dotknięć na kontekst.
+
+| Tryb | Gotowość planszy i przycisku | Dotyk do drugiej klatki po zmianie DOM | p95 odstępów klatek | Zasoby do gotowości |
+| --- | ---: | ---: | ---: | ---: |
+| Oszczędny | 2 686 ms | 274 ms | 167 ms | 762 kB |
+| Ultra · WebGL | 6 394 ms | 542 ms | 150 ms | 919 kB |
+
+W tabeli podano mediany z pięciu przebiegów. Gotowość obejmuje odczyt panoramy i start oczekiwanego backendu. Czas dotyku to wskaźnik oparty na zmianie DOM i dwóch wywołaniach `requestAnimationFrame`. Krótka seria rejestrowała 46–60 odstępów klatek w przebiegu, więc różnicy p95 nie używamy jako dowodu przewagi któregoś z trybów. We wszystkich 80 próbach pojedyncze dotknięcie dało jedno trafienie. Programowy renderer i spowolniony CPU czynią z tej serii próbę obciążeniową. Odbiór wydajności wymaga tej samej próby na fizycznym iPhonie i słabszym Androidzie.
+
 - Playwright uruchamia powtarzalne scenariusze na zbudowanej aplikacji. Zapis testowy, pora dnia i viewport są jawne. Sprawdzamy Chromium, WebKit oraz Firefox, wymuszone ograniczenie ruchu i odmowę dostępu do GPU.
 - Chrome DevTools Performance zapisuje przebieg renderowania. Dla każdej próby zachowujemy wersję przeglądarki, profil urządzenia, jakość, backend i warunki uruchomienia. WebGPU oceniamy na rzeczywistym backendzie GPU, bo wynik emulacji programowej nie reprezentuje telefonu.
 - Konfiguracje Playwright MCP i Chrome DevTools MCP są w [mcp.example.json](mcp.example.json). Jeżeli MCP nie są dostępne, dowodem pozostają wykonane scenariusze Playwright oraz ślady DevTools.
