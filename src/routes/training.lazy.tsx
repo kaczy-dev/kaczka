@@ -160,7 +160,7 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
         <button {...attackInput} type="button" className="relative my-auto min-h-20 touch-manipulation text-7xl disabled:opacity-40 sm:text-8xl"
           aria-label={`Atakuj ${zone.boss.name}`} disabled={won}>
           <CombatTargetArt state={state} mob={zone.boss} popKey={lastHit?.sequence ?? 0}
-            criticalHit={lastHit?.crit ? lastHit.sequence : 0} manualHit={lastHit?.sequence} />
+            criticalHit={lastHit?.crit ? lastHit.sequence : 0} manualHit={lastHit?.sequence} manualCounter={lastHit?.counter} />
         </button>
         <BossReactionCue reaction={reaction} />
       </div>

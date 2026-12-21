@@ -48,6 +48,8 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit, ma
   manualCounter?: boolean;
 }) {
   const portrait = useRef<HTMLSpanElement>(null);
+  const impactMotion = useRef<Animation | undefined>(undefined);
+  useEffect(() => () => impactMotion.current?.cancel(), [state.zoneId, state.lastSavedTs, state.totals.kills]);
   const pose = useRef<HTMLSpanElement>(null);
   useEffect(() => {
     if (!criticalHit || shouldReduceMotion()) return;
@@ -93,12 +95,27 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit, ma
     const bossDefeated = before.boss && (
       bossKills > before.bossKills || (before.mobHp > 0 && finishedBoss)
     );
+    const manualStrike = manualHit != null && manualHit !== before.manualHit;
+    const counter = manualStrike && manualCounter;
+    const critical = criticalHit && criticalHit !== before.criticalHit;
     if (bossDefeated) emitVisual("victory");
     else if (cast) emitVisual(cast);
-    else if (manualCounter && manualHit != null && manualHit !== before.manualHit) emitVisual("counter");
-    else if (criticalHit && criticalHit !== before.criticalHit) emitVisual("critical");
+    else if (counter) emitVisual("counter");
+    else if (critical) emitVisual("critical");
     else if (before.boss && phaseTone && phaseTitle !== before.phaseTitle && mobHp < before.mobHp) emitVisual(phaseTone);
-    else if (manualHit != null && manualHit !== before.manualHit) emitVisual("hit");
+    else if (manualStrike) emitVisual("hit");
+
+    if (!bossDefeated && !cast && kills === before.kills && (counter || critical)) {
+      const duration = 180;
+      const impact = counter ? "5% -2%" : "-3% 2%";
+      // Hold the impact pose for 50 ms without pausing input or the reaction timer.
+      impactMotion.current?.cancel();
+      impactMotion.current = portrait.current?.animate([
+        { translate: impact, offset: 0 },
+        { translate: impact, offset: 50 / duration, easing: "ease-out" },
+        { translate: "0 0" },
+      ], { duration, easing: "linear" });
+    }
 
     if (!before.boss && !boss && kills > before.kills && before.mob.art) {
       setFeedback({ id: ++sequence.current, zoneId, kind: "mob-defeat", mob: before.mob });

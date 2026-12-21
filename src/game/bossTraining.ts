@@ -11,7 +11,7 @@ export interface BossTraining {
   startedAt: number | null;
   finishedAt: number | null;
   boostedWaves: number;
-  lastHit: { damage: number; crit: boolean; sequence: number } | null;
+  lastHit: { damage: number; crit: boolean; counter: boolean; sequence: number } | null;
 }
 
 type TrainingAction =
@@ -39,14 +39,14 @@ export function createBossTraining(zoneId: number): BossTraining {
   };
 }
 
-function hit(session: BossTraining, damage: number, crit: boolean, now: number): BossTraining {
+function hit(session: BossTraining, damage: number, crit: boolean, now: number, counter = false): BossTraining {
   const hp = Math.max(0, session.state.mobHp - damage);
   return {
     ...session,
     startedAt: session.startedAt ?? now,
     finishedAt: hp === 0 ? now : null,
     state: { ...session.state, mobHp: hp },
-    lastHit: { damage: Math.min(damage, session.state.mobHp), crit, sequence: (session.lastHit?.sequence ?? 0) + 1 },
+    lastHit: { damage: Math.min(damage, session.state.mobHp), crit, counter, sequence: (session.lastHit?.sequence ?? 0) + 1 },
   };
 }
 
@@ -55,7 +55,7 @@ export function bossTrainingReducer(session: BossTraining, action: TrainingActio
   const { state } = session;
   if (action.type === "attack") {
     const { dmg, crit } = rollAttack(state, 1, action.now, action.roll, action.counter);
-    return hit(session, dmg, crit, action.now);
+    return hit(session, dmg, crit, action.now, Boolean(action.counter && action.counter !== "exposed"));
   }
 
   const def = SKILL_BY_ID[action.skill];
