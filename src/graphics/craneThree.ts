@@ -57,7 +57,7 @@ export async function createCraneView(host: HTMLElement, signal: AbortSignal, tr
     const sun = new DirectionalLight(0xffe6c6, 2.9);
     sun.position.set(-3, 5, 4);
     scene.add(sun, new HemisphereLight(0xdce9ff, 0x705568, 2.1));
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 1.5));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio, transparent ? 1 : 1.5));
     canvas.setAttribute("aria-hidden", "true");
     canvas.dataset.craneRenderer = "three";
     host.append(canvas);

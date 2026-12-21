@@ -77,3 +77,25 @@ W tabeli podano mediany z pięciu przebiegów. Gotowość obejmuje odczyt panora
 - Artysta techniczny przygotowuje referencję ruchu i kadru. Tester grafiki sprawdza czytelność i dostępność. Tester wydajności porównuje zrzuty i pomiary. Skill 3d-web-experience wspiera dobór wariantu podglądu 3D.
 
 Proponowana bramka odbioru po ustaleniu punktu odniesienia to maksymalnie 10% pogorszenia mediany startu i p95 czasu klatki na tym samym profilu. Porównanie powtarzamy, jeśli wynik mieści się w naturalnym rozrzucie pomiarów. Paczka eksperymentu 3D nie może wejść do ścieżki ładowania walki. W każdym trybie przyciski i tekst pozostają używalne bez dekoracji GPU.
+
+### Pomiar po ograniczeniu obciążenia pilota 3D
+
+Pięć prób na wariant w lokalnym Edge. Trening Łasztowni przy 390 × 800 px i DPR 2. Pomiar obejmował dotknięcie przycisku w trakcie ostrzeżenia żurawia, zmianę tekstu HP i dwie kolejne klatki przeglądarki.
+
+| Wariant | Mediana reakcji na dotyk | P95 odstępu klatek w oknie pomiaru |
+| --- | ---: | ---: |
+| 2,5D | 31,4 ms | 16,8 ms |
+| Pilot 3D, limit 30 kl./s i canvas w skali 1× | 31,4 ms | 16,7 ms |
+
+Oba warianty zmieściły się w budżecie w tej krótkiej próbie. Pomiary nie obejmowały startu na zimno ani fizycznego telefonu. Tryb 3D pozostaje opcjonalny do czasu sprawdzenia tych scenariuszy.
+
+### Pierwszy atak bez pamięci podręcznej przeglądarki
+
+Lokalny build produkcyjny. Pięć nowych kontekstów Edge na wariant przy 390 × 800 px i DPR 2, z wyłączoną pamięcią podręczną HTTP. Czas liczony od nawigacji do zauważonej zmiany HP po pierwszym ataku wykonanym przez Playwright.
+
+| Wariant | Mediana do pierwszej zmiany HP | Mediana do wykrycia canvasa 3D | Pobrania GLB |
+| --- | ---: | ---: | ---: |
+| 2,5D | 807,6 ms | — | 0 |
+| Pilot 3D | 850,2 ms | 858,9 ms | 1 na wejście |
+
+Różnica median wyniosła 5,3%. Próby wykonano kolejno na jednym komputerze, a pierwszy wynik 2,5D wyniósł 3561 ms. Wynik nie określa wydajności na fizycznych telefonach ani przy wolnym łączu.

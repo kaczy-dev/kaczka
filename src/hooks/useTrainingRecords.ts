@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { dailyTraining, readTrainingRecords, recordTrainingResult, trainingStoragePrefix, type TrainingResult } from "@/game/trainingRecords";
+import { dailyTraining, weeklyTraining, readTrainingRecords, recordTrainingResult, trainingStoragePrefix, type TrainingResult } from "@/game/trainingRecords";
 
 const memoryRecords = new Map<string, string>();
 
@@ -22,9 +22,12 @@ const deviceStorage = {
 export function useTrainingRecords() {
   const [records, setRecords] = useState<ReturnType<typeof readTrainingRecords> | null>(null);
   const [daily, setDaily] = useState<ReturnType<typeof dailyTraining> | null>(null);
+  const [weekly, setWeekly] = useState<ReturnType<typeof weeklyTraining> | null>(null);
   const refresh = useCallback(() => {
     setRecords(readTrainingRecords(deviceStorage));
-    setDaily(dailyTraining(Date.now()));
+    const now = Date.now();
+    setDaily(dailyTraining(now));
+    setWeekly(weeklyTraining(now));
   }, []);
 
   useEffect(() => {
@@ -48,5 +51,5 @@ export function useTrainingRecords() {
     return outcome;
   }, [refresh]);
 
-  return { records, daily, save };
+  return { records, daily, weekly, save };
 }

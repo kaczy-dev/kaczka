@@ -7,6 +7,7 @@ import { ROUND_TARGET_MIN, ROUND_TARGET_MAX, ROUND_POINTS_PER_MOB } from "@/game
 
 const CHANNELS: { id: VolumeChannel; label: string; test?: () => void }[] = [
   { id: "music", label: "🎵 Muzyka" },
+  { id: "ambient", label: "Dźwięki otoczenia" },
   { id: "sfx", label: "⚔️ Efekty walki", test: () => playHit(true) },
   { id: "notify", label: "🔔 Powiadomienia", test: playNotify },
 ];

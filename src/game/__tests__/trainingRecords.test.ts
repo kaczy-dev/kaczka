@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { dailyTraining, readTrainingRecords, recordTrainingResult } from "../trainingRecords";
+import { dailyTraining, readTrainingRecords, recordTrainingResult, weeklyTraining } from "../trainingRecords";
 
 function createStorage() {
   const data = new Map<string, string>([["kaczygang.save.v1", "campaign"]]);
@@ -44,4 +44,36 @@ describe("lokalne rekordy treningu", () => {
       zoneId: 0, startedAt: 2000, finishedAt: 1000, boostedWaves: 0,
     }).newBest).toBe(false);
   });
+});
+
+it("zachowuje najwyższy medal i nadaje brąz za wcześniejsze rekordy", () => {
+  const storage = createStorage();
+  storage.setItem("kaczygang.training.best.0", "800");
+  expect(readTrainingRecords(storage).medals[0]).toBe("Brąz");
+  const win = { zoneId: 0, startedAt: 1000, finishedAt: 2500, boostedWaves: 1 };
+  expect(recordTrainingResult(storage, win).newMedal).toBe(true);
+  expect(readTrainingRecords(storage).medals[0]).toBe("Srebro");
+  expect(recordTrainingResult(storage, { ...win, perfectCounters: 1 }).newMedal).toBe(true);
+  expect(recordTrainingResult(storage, { ...win, boostedWaves: 0 }).newMedal).toBe(false);
+  expect(readTrainingRecords(storage).medals[0]).toBe("Złoto");
+  expect(readTrainingRecords(storage).best[0]).toBe(800);
+});
+
+it("zalicza wyzwanie tylko raz w tygodniu i tylko za złoto na właściwej arenie", () => {
+  const monday = new Date(2026, 11, 14, 12).getTime();
+  const sunday = new Date(2026, 11, 20, 12).getTime();
+  const nextMonday = new Date(2026, 11, 21, 12).getTime();
+  const week = weeklyTraining(monday);
+  const nextWeek = weeklyTraining(nextMonday);
+  expect(weeklyTraining(sunday)).toEqual(week);
+  expect(nextWeek.zone.id).not.toBe(week.zone.id);
+  const storage = createStorage();
+  const win = { zoneId: week.zone.id, startedAt: monday - 1000, finishedAt: monday, boostedWaves: 1 };
+  expect(recordTrainingResult(storage, win).newWeekly).toBe(false);
+  const gold = { ...win, perfectCounters: 1 };
+  expect(recordTrainingResult(storage, { ...gold, zoneId: nextWeek.zone.id }).newWeekly).toBe(false);
+  expect(recordTrainingResult(storage, gold).newWeekly).toBe(true);
+  expect(recordTrainingResult(storage, { ...gold, finishedAt: sunday }).newWeekly).toBe(false);
+  expect(recordTrainingResult(storage, { ...gold, zoneId: nextWeek.zone.id, finishedAt: nextMonday }).newWeekly).toBe(true);
+  expect(readTrainingRecords(storage).weeklyCompleted).toBe(nextWeek.week);
 });

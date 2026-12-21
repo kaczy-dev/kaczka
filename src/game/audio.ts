@@ -1,12 +1,12 @@
 // Prosty silnik dźwięku na Web Audio: muzyka tła, efekty walki i dźwięk powiadomień.
 // Każda grupa ma osobną głośność (0–100), zapisywaną w przeglądarce.
 
-export type VolumeChannel = "music" | "sfx" | "notify";
+export type VolumeChannel = "music" | "sfx" | "notify" | "ambient";
 export type Volumes = Record<VolumeChannel, number>;
 
 const KEY = "kaczygang.volumes.v1";
 export const VOLUMES_EVENT = "kaczygang:volumes";
-export const DEFAULT_VOLUMES: Volumes = { music: 40, sfx: 70, notify: 60 };
+export const DEFAULT_VOLUMES: Volumes = { music: 40, sfx: 70, notify: 60, ambient: 0 };
 
 export function clampVolume(v: number): number {
   if (!Number.isFinite(v)) return 0;
@@ -21,6 +21,7 @@ export function loadVolumes(): Volumes {
       music: clampVolume(raw.music ?? DEFAULT_VOLUMES.music),
       sfx: clampVolume(raw.sfx ?? DEFAULT_VOLUMES.sfx),
       notify: clampVolume(raw.notify ?? DEFAULT_VOLUMES.notify),
+      ambient: clampVolume(raw.ambient ?? DEFAULT_VOLUMES.ambient),
     };
   } catch {
     return { ...DEFAULT_VOLUMES };
@@ -41,6 +42,7 @@ export function saveVolume(channel: VolumeChannel, value: number) {
 let ctx: AudioContext | null = null;
 const gains: Partial<Record<VolumeChannel, GainNode>> = {};
 let musicTimer: number | null = null;
+const ambientVoices = new Set<OscillatorNode>();
 
 function ensureCtx(): AudioContext | null {
   if (typeof window === "undefined") return null;
@@ -48,7 +50,7 @@ function ensureCtx(): AudioContext | null {
     const Ctor = window.AudioContext ?? (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
     if (!Ctor) return null;
     ctx = new Ctor();
-    for (const ch of ["music", "sfx", "notify"] as VolumeChannel[]) {
+    for (const ch of ["music", "sfx", "notify", "ambient"] as VolumeChannel[]) {
       const g = ctx.createGain();
       g.connect(ctx.destination);
       gains[ch] = g;
@@ -82,6 +84,10 @@ function tone(ch: VolumeChannel, freq: number, dur: number, type: OscillatorType
   osc.connect(env).connect(out);
   osc.start(t);
   osc.stop(t + dur + 0.02);
+  if (ch === "ambient") {
+    ambientVoices.add(osc);
+    osc.addEventListener("ended", () => ambientVoices.delete(osc), { once: true });
+  }
 }
 
 /** Efekt trafienia (krytyk brzmi wyżej i mocniej). */
@@ -145,4 +151,37 @@ export function playTramBell() {
     tone("sfx", 987, .48, "sine", delay, .36);
     tone("sfx", 1482, .28, "sine", delay, .14);
   }
+}
+
+const ambientNotes: Record<string, readonly number[]> = {
+  "waly-chrobrego": [146, 196],
+  lasztownia: [130, 195],
+  "dworzec-niebuszewo": [659, 988],
+  "park-kasprowicza": [880, 1175],
+  szmaragdowe: [698, 1047],
+  quistorp: [784, 1047],
+  lucznicza: [220, 330],
+  manhattan: [294, 440],
+  "pub-klatka-43": [196, 247],
+  zamek: [392, 523],
+};
+
+let ambientTimer: number | null = null;
+
+export function startAmbient() {
+  if (ambientTimer !== null || document.hidden || !loadVolumes().ambient || !ensureCtx()) return;
+  ambientTimer = window.setInterval(() => {
+    if (document.hidden || !loadVolumes().ambient) return;
+    const scene = document.querySelector<HTMLElement>(".szczecin-scene[data-landmark]:not([data-offscreen])");
+    const notes = scene?.dataset.landmark && ambientNotes[scene.dataset.landmark];
+    if (!notes) return;
+    notes.forEach((note, index) => tone("ambient", note, .45, "sine", index * .13, .22 / (index + 1)));
+  }, 6200);
+}
+
+export function stopAmbient() {
+  if (ambientTimer !== null) window.clearInterval(ambientTimer);
+  ambientTimer = null;
+  for (const voice of ambientVoices) voice.stop();
+  ambientVoices.clear();
 }

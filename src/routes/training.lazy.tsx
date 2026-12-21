@@ -16,7 +16,7 @@ import { SzczecinBackdrop } from "@/components/SzczecinScene";
 import { Button } from "@/components/ui/button";
 import { bossTrainingReducer, createBossTraining, trainingSkills, type TrainingSkill } from "@/game/bossTraining";
 import { MOBS_PER_BOSS, ZONES } from "@/game/data";
-import { trainingDuration, trainingTime, type TrainingResult } from "@/game/trainingRecords";
+import { trainingDuration, trainingMedal, trainingTime, type TrainingResult } from "@/game/trainingRecords";
 import { clickDamage } from "@/game/useGameState";
 import { useAttackButton } from "@/hooks/useCombatInput";
 import { useHotkeys } from "@/hooks/useHotkeys";
@@ -29,12 +29,13 @@ export const Route = createLazyFileRoute("/training")({
 function TrainingPage() {
   const [zoneId, setZoneId] = useState(ZONES[0].id);
   const [attempt, setAttempt] = useState(0);
-  const { records, daily, save } = useTrainingRecords();
+  const { records, daily, weekly, save } = useTrainingRecords();
   const best = records?.best[zoneId];
   const boss = ZONES[zoneId].boss;
   const reaction = bossReaction(zoneId, MOBS_PER_BOSS - 1);
   const wave = goldenWaveWindow({ zoneId, mobIndex: MOBS_PER_BOSS - 1, mobHp: 100, mobMaxHp: 100 });
   const defeatedCount = records?.best.filter(value => value !== null).length ?? 0;
+  const weeklyDone = !!weekly && records?.weeklyCompleted === weekly.week;
   const dailyDone = !!daily && records?.dailyCompleted === daily.day;
 
   return (
@@ -63,6 +64,26 @@ function TrainingPage() {
               setAttempt(value => value + 1);
             }}>
               Wybierz wyzwanie
+            </Button>
+          )}
+        </section>
+      )}
+      {weekly && (
+        <section aria-label="Wyzwanie tygodnia" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
+          <div className="min-w-0">
+            <h2 className="flex items-center gap-2 text-sm font-semibold">
+              <Trophy size={16} aria-hidden /> Wyzwanie tygodnia
+            </h2>
+            <p className="mt-1 text-sm text-muted-foreground">
+              {weeklyDone ? "Ukończone" : <>Zdobądź złoty medal na arenie {weekly.zone.name}.</>}
+            </p>
+          </div>
+          {!weeklyDone && (
+            <Button type="button" variant="outline" className="min-h-11" onClick={() => {
+              setZoneId(weekly.zone.id);
+              setAttempt(value => value + 1);
+            }}>
+              Wybierz wyzwanie tygodnia
             </Button>
           )}
         </section>
@@ -98,6 +119,7 @@ function TrainingPage() {
             </ul>
           )}
           {wave && <p>Złota Fala zadaje podwójne obrażenia {wave.condition}.</p>}
+          <p>Brąz za wygraną. Srebro za wzmocnioną Falę lub idealną kontrę. Złoto za obie techniki w jednej wygranej.</p>
         </div>
       </details>
       <TrainingDuel key={`${zoneId}-${attempt}`} zoneId={zoneId} focusAttack={attempt > 0} onWin={save}
@@ -113,7 +135,7 @@ function TrainingPage() {
               return (
                 <li key={zone.id} className="flex justify-between gap-3 border-t border-border pt-1.5">
                   <span>{zone.name}</span>
-                  <span className="shrink-0 tabular-nums text-muted-foreground">{time == null ? "Do pokonania" : trainingTime(time)}</span>
+                  <span className="shrink-0 tabular-nums text-muted-foreground">{time == null ? "Do pokonania" : [trainingTime(time), records.medals[zone.id]].filter(Boolean).join(" · ")}</span>
                 </li>
               );
             })}
@@ -128,7 +150,7 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
   zoneId: number;
   focusAttack: boolean;
   onRestart: () => void;
-  onWin: (result: TrainingResult) => { newBest: boolean; newDaily: boolean };
+  onWin: (result: TrainingResult) => { newBest: boolean; newDaily: boolean; newMedal: boolean; newWeekly: boolean };
 }) {
   const [session, dispatch] = useReducer(bossTrainingReducer, zoneId, createBossTraining);
   const [mounted, setMounted] = useState(false);
@@ -137,7 +159,7 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
   const attackRef = useRef<HTMLButtonElement>(null);
   const retryRef = useRef<HTMLButtonElement>(null);
   const recorded = useRef(false);
-  const { state, startedAt, finishedAt, lastHit, boostedWaves } = session;
+  const { state, startedAt, finishedAt, lastHit, boostedWaves, perfectCounters } = session;
   const zone = ZONES[state.zoneId];
   const won = finishedAt !== null;
 
@@ -145,8 +167,8 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
   useEffect(() => {
     if (startedAt === null || finishedAt === null || recorded.current) return;
     recorded.current = true;
-    setOutcome(onWin({ zoneId, startedAt, finishedAt, boostedWaves }));
-  }, [startedAt, finishedAt, boostedWaves, onWin, zoneId]);
+    setOutcome(onWin({ zoneId, startedAt, finishedAt, boostedWaves, perfectCounters }));
+  }, [startedAt, finishedAt, boostedWaves, perfectCounters, onWin, zoneId]);
   useEffect(() => {
     if (!lastHit) return;
     const timer = window.setTimeout(() => setExpiredHit(lastHit.sequence), 900);
@@ -193,7 +215,9 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
           <div role="status" className="rounded-lg border border-primary/40 bg-primary/10 px-3 py-2">
             <p className="font-display text-lg">Boss pokonany!</p>
             <p className="text-sm">Czas {trainingTime(trainingDuration(startedAt ?? finishedAt, finishedAt))} · Wzmocnione fale {boostedWaves}</p>
+            <p className="text-sm font-semibold">Medal · {trainingMedal(session)}{outcome?.newMedal ? " · nowy rekord medalu" : ""}</p>
             {outcome?.newBest && <p className="mt-1 flex items-center gap-2 text-sm font-semibold"><Trophy size={15} aria-hidden /> Nowy rekord areny</p>}
+            {outcome?.newWeekly && <p className="mt-1 text-sm font-semibold">Wyzwanie tygodnia ukończone</p>}
             {outcome?.newDaily && <p className="mt-1 text-sm font-semibold">Wyzwanie dnia ukończone</p>}
           </div>
           <Button ref={retryRef} type="button" className="min-h-11 w-full" onClick={onRestart}>

@@ -4,6 +4,8 @@ import type { AnimatedCraneView } from "@/graphics/craneView";
 import { warningWindow } from "@/game/bossReaction";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 
+const combatFrameInterval = 1000 / 30;
+
 export function CraneCombatPilot({ warning }: { warning: boolean }) {
   const [enabled, setEnabled] = useState(false);
   const [ready, setReady] = useState(false);
@@ -63,15 +65,27 @@ export function CraneCombatPilot({ warning }: { warning: boolean }) {
       return;
     }
     let frame = 0;
+    let lastDraw = -Infinity;
     const start = performance.now();
     function draw(now: number) {
       if (!instance || document.hidden) return;
       const progress = Math.min(1, (now - start) / warningWindow);
-      instance.lowerHook(progress);
+      if (progress === 1 || now - lastDraw >= combatFrameInterval - 1) {
+        lastDraw = now;
+        instance.lowerHook(progress);
+      }
       if (progress < 1) frame = requestAnimationFrame(draw);
     }
-    frame = requestAnimationFrame(draw);
-    return () => cancelAnimationFrame(frame);
+    const syncVisibility = () => {
+      cancelAnimationFrame(frame);
+      if (!document.hidden) frame = requestAnimationFrame(draw);
+    };
+    syncVisibility();
+    document.addEventListener("visibilitychange", syncVisibility);
+    return () => {
+      cancelAnimationFrame(frame);
+      document.removeEventListener("visibilitychange", syncVisibility);
+    };
   }, [ready, warning]);
 
   return enabled ? <div ref={host} aria-hidden="true" className="crane-combat-pilot" /> : null;

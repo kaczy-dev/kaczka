@@ -1,5 +1,5 @@
 import { useEffect } from "react";
-import { loadVolumes, playNotify, startMusic, stopMusic, VOLUMES_EVENT } from "@/game/audio";
+import { loadVolumes, playNotify, startAmbient, startMusic, stopAmbient, stopMusic, VOLUMES_EVENT } from "@/game/audio";
 
 /**
  * Uruchamia muzykę po pierwszym kliknięciu (przeglądarki blokują dźwięk wcześniej)
@@ -8,10 +8,13 @@ import { loadVolumes, playNotify, startMusic, stopMusic, VOLUMES_EVENT } from "@
 export function SoundManager() {
   useEffect(() => {
     let activated = false;
-    const syncMusic = () => {
+    const syncBackgroundAudio = () => {
       if (!activated) return;
-      if (loadVolumes().music > 0) startMusic();
+      const volumes = loadVolumes();
+      if (!document.hidden && volumes.music > 0) startMusic();
       else stopMusic();
+      if (!document.hidden && volumes.ambient > 0) startAmbient();
+      else stopAmbient();
     };
     const removeActivationListeners = () => {
       window.removeEventListener("pointerdown", activateOnMouse, true);
@@ -21,7 +24,7 @@ export function SoundManager() {
     const unlock = () => {
       activated = true;
       removeActivationListeners();
-      syncMusic();
+      syncBackgroundAudio();
     };
     const activateOnMouse = (event: PointerEvent) => {
       if (event.isPrimary && event.pointerType === "mouse") unlock();
@@ -33,7 +36,8 @@ export function SoundManager() {
     window.addEventListener("pointerdown", activateOnMouse, true);
     window.addEventListener("pointerup", activateOnTouch, true);
     window.addEventListener("keydown", unlock, true);
-    window.addEventListener(VOLUMES_EVENT, syncMusic);
+    window.addEventListener(VOLUMES_EVENT, syncBackgroundAudio);
+    document.addEventListener("visibilitychange", syncBackgroundAudio);
 
     let last = 0;
     const observer = new MutationObserver((records) => {
@@ -50,8 +54,10 @@ export function SoundManager() {
 
     return () => {
       removeActivationListeners();
-      window.removeEventListener(VOLUMES_EVENT, syncMusic);
+      window.removeEventListener(VOLUMES_EVENT, syncBackgroundAudio);
+      document.removeEventListener("visibilitychange", syncBackgroundAudio);
       observer.disconnect();
+      stopAmbient();
       stopMusic();
     };
   }, []);
