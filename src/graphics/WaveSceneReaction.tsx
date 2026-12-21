@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import type { CombatVisualEvent } from "./scenes";
 
-export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kasprowicza" | "lucznicza" | "zamek" | "szmaragdowe" | "quistorp" }) {
+export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kasprowicza" | "lucznicza" | "zamek" | "szmaragdowe" | "quistorp" | "dworzec-niebuszewo" | "lasztownia" | "pub-klatka-43" | "waly-chrobrego" }) {
   const host = useRef<HTMLDivElement>(null);
   const [gust, setGust] = useState(0);
 
@@ -45,6 +45,18 @@ export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kaspro
       )}
       {gust > 0 && place === "quistorp" && (
         <div key={gust} className="quistorp-wave-leaves"><span /><span /><span /></div>
+      )}
+      {gust > 0 && place === "dworzec-niebuszewo" && (
+        <div key={gust} className="station-wave-tickets"><span /><span /></div>
+      )}
+      {gust > 0 && place === "lasztownia" && (
+        <div key={gust} className="lasztownia-wave-splash"><span /><span /><span /></div>
+      )}
+      {gust > 0 && place === "pub-klatka-43" && (
+        <div key={gust} className="pub-wave-coasters"><span /><span /></div>
+      )}
+      {gust > 0 && place === "waly-chrobrego" && (
+        <div key={gust} className="waly-wave-reflections"><span /><span /></div>
       )}
       {gust > 0 && place === "zamek" && <span key={gust} className="castle-wave-dust" />}
     </div>

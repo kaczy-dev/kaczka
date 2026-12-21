@@ -54,8 +54,9 @@ const lights: Partial<Record<Landmark, Detail[]>> = {
   ],
 };
 export function Details({ id }: { id: Landmark }) {
-  if (id === "lasztownia") return <div className="city-scene-motion"><CraneLights /></div>;
+  if (id === "lasztownia") return <div className="city-scene-motion"><CraneLights /><WaveSceneReaction place={id} /></div>;
   const points = lights[id];
+  if (id === "waly-chrobrego") return <div className="city-scene-motion"><WaveSceneReaction place={id} /></div>;
   if (!points) return null;
   return (
     <div className="city-scene-motion scene-details">
@@ -72,6 +73,7 @@ export function Details({ id }: { id: Landmark }) {
           <span className="pub-neon-glow" />
           <PubGuests />
           <span className="pub-bartender" />
+          <WaveSceneReaction place={id} />
         </>
       )}
       {id === "lucznicza" && (
@@ -81,6 +83,7 @@ export function Details({ id }: { id: Landmark }) {
           <WaveSceneReaction place={id} />
         </>
       )}
+      {id === "dworzec-niebuszewo" && <WaveSceneReaction place={id} />}
       {id === "quistorp" && <>
         <span className="quistorp-shafts" />
         <WaveSceneReaction place={id} />

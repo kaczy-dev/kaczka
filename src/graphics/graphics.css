@@ -435,3 +435,109 @@ html.reduce-motion .emerald-wave-ripples { display: none; }
   .quistorp-wave-leaves { display: none; }
 }
 html.reduce-motion .quistorp-wave-leaves { display: none; }
+
+.station-wave-tickets {
+  position: absolute;
+  inset: auto 17% 12%;
+  height: 22%;
+  pointer-events: none;
+}
+.station-wave-tickets span {
+  position: absolute;
+  inset: auto auto 5% 23%;
+  width: 18px;
+  height: 9px;
+  border: 1px solid #774f32;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #f8dcae 0 4px, #b29a76 4px 5px);
+  animation: station-ticket-gust 740ms ease-out both;
+}
+.station-wave-tickets span + span { left: 58%; animation-delay: 120ms; }
+@keyframes station-ticket-gust {
+  from { transform: translate(0, 0) rotate(-8deg); opacity: 0; }
+  20% { opacity: .95; }
+  to { transform: translate(58px, -38px) rotate(115deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .station-wave-tickets { display: none; }
+}
+html.reduce-motion .station-wave-tickets { display: none; }
+
+.lasztownia-wave-splash {
+  position: absolute;
+  inset: auto 14% 12%;
+  height: 18%;
+  pointer-events: none;
+}
+.lasztownia-wave-splash span {
+  position: absolute;
+  inset: auto 6% 3%;
+  height: 35%;
+  border-top: 2px solid #c7f7ff;
+  border-radius: 50%;
+  box-shadow: 0 -3px 6px #93ebff60;
+  animation: lasztownia-wake 690ms ease-out both;
+}
+.lasztownia-wave-splash span:nth-child(2) { animation-delay: 105ms; }
+.lasztownia-wave-splash span:nth-child(3) { animation-delay: 210ms; }
+@keyframes lasztownia-wake {
+  from { transform: translateX(-8%) scaleX(.24); opacity: 0; }
+  20% { opacity: .85; }
+  to { transform: translateX(9%) translateY(-16px) scaleX(1.1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lasztownia-wave-splash { display: none; }
+}
+html.reduce-motion .lasztownia-wave-splash { display: none; }
+
+.pub-wave-coasters {
+  position: absolute;
+  inset: auto 18% 14%;
+  height: 20%;
+  pointer-events: none;
+}
+.pub-wave-coasters span {
+  position: absolute;
+  inset: auto auto 14% 25%;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #fff0bd;
+  border-radius: 50%;
+  background: radial-gradient(circle, #682842 30%, #e1bb79 34% 64%, #682842 68%);
+  animation: pub-coaster-gust 740ms ease-out both;
+}
+.pub-wave-coasters span + span { left: 62%; animation-delay: 110ms; }
+@keyframes pub-coaster-gust {
+  from { transform: translate(0, 0) rotateY(0) rotateZ(-10deg); opacity: 0; }
+  20% { opacity: .95; }
+  to { transform: translate(46px, -38px) rotateY(315deg) rotateZ(50deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-wave-coasters { display: none; }
+}
+html.reduce-motion .pub-wave-coasters { display: none; }
+
+.waly-wave-reflections {
+  position: absolute;
+  inset: auto 12% 13%;
+  height: 13%;
+  pointer-events: none;
+}
+.waly-wave-reflections span {
+  position: absolute;
+  inset: auto 7% 25%;
+  height: 3px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, #ffe2a3, #bbf2ff, transparent);
+  animation: waly-reflection-spread 720ms ease-out both;
+}
+.waly-wave-reflections span + span { bottom: 60%; animation-delay: 130ms; }
+@keyframes waly-reflection-spread {
+  from { transform: scaleX(.24); opacity: 0; }
+  24% { opacity: .8; }
+  to { transform: scaleX(1.15) translateY(9px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waly-wave-reflections { display: none; }
+}
+html.reduce-motion .waly-wave-reflections { display: none; }
