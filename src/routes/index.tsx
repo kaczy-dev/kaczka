@@ -443,7 +443,7 @@ function KaczygangPage() {
             </div>
           )}
           {zone.landmark === "lucznicza" && <LuczniczaCorner />}
-          <CombatTargetStatus state={state} reactionActive={reaction.phase !== "idle"} name={currentMob.name} boss={isBoss} stats={[
+          <CombatTargetStatus state={state} reactionActive={reaction.phase !== "idle"} counters={reaction.counters} name={currentMob.name} boss={isBoss} stats={[
             { label: "Twój dmg", value: `${clickDmg} / klik`, accent: "primary" },
             { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
             { label: "Szansa krytu", value: `${Math.round(critChance * 100)}% × ${critMult.toFixed(1)}`, accent: "destructive" },

@@ -22,7 +22,7 @@
   gap: .25rem .5rem;
 }
 
-.combat-target-caption:has(.combat-boss-label) > .combat-target-affix {
+.combat-target-status[data-boss] .combat-target-affix {
   grid-column: 1 / -1;
   justify-self: start;
 }
@@ -352,3 +352,11 @@ html:is(.reduce-motion, .high-contrast) .city-weather { display: none; }
 }
 .combat-enemy-trait[data-tone="exposed"] { color: #aaf2d1; }
 html.high-contrast .combat-enemy-trait { color: var(--foreground); }
+
+.combat-counter-progress {
+  color: #b7ffdf;
+  font-size: .75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+html.high-contrast .combat-counter-progress { color: var(--foreground); }

@@ -152,7 +152,7 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
     <section aria-label="Pojedynek treningowy" className="battle-card space-y-3 rounded-xl border border-border bg-card p-2 sm:p-3">
       <div className="battle-target-stage relative isolate flex min-h-56 flex-col items-center overflow-hidden rounded-lg py-2 sm:min-h-72">
         {mounted && <SzczecinBackdrop zone={zone} isBoss />}
-        <CombatTargetStatus state={state} reactionActive={reaction.phase !== "idle"} name={zone.boss.name} boss
+        <CombatTargetStatus state={state} reactionActive={reaction.phase !== "idle"} counters={reaction.counters} name={zone.boss.name} boss
           stats={[{ label: "Bazowy atak", value: String(clickDamage(state)), accent: "primary" }]} />
         {lastHit && expiredHit !== lastHit.sequence && (
           <CombatDamage key={lastHit.sequence} value={lastHit.damage} kind={lastHit.crit ? "crit" : "hit"} count={1} />

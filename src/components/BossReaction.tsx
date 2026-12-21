@@ -35,8 +35,6 @@ export function BossReactionCue({ reaction }: { reaction: Reaction }) {
       data-perfect={reaction.perfect || undefined} data-second-move={reaction.isSecondMove || undefined}>
       {kind === "hook" && reaction.phase === "warning" && <span className="boss-hook" aria-hidden="true" />}
       {text && <span>{text}</span>}
-      {reaction.counters > 0 && reaction.counters < 3 && text &&
-        <small className="boss-reaction-quip">Kontry {reaction.counters}/3</small>}
       {reaction.phase === "warning" && <ReactionTimer />}
       {reaction.phase === "counter" && <ReactionTimer counter />}
       {reaction.phase === "exposed" && <ReactionTimer exposed />}

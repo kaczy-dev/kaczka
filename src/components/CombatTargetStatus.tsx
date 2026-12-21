@@ -11,10 +11,11 @@ type Props = {
   name: string;
   boss: boolean;
   reactionActive: boolean;
+  counters: number;
   stats: NonNullable<ComponentProps<typeof BarTooltip>["extraRows"]>;
 };
 
-export function CombatTargetStatus({ state, name, boss, stats, reactionActive }: Props) {
+export function CombatTargetStatus({ state, name, boss, stats, reactionActive, counters }: Props) {
   const trait = enemyPhase(state);
   const wave = boss && state.mobHp > 0 && state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
   const showWave = !reactionActive && wave && trait?.tone !== "exposed" &&
@@ -26,7 +27,12 @@ export function CombatTargetStatus({ state, name, boss, stats, reactionActive }:
         <h2 className="combat-target-title font-display">
           {name}
         </h2>
-        {boss && <span className="combat-boss-label">Boss</span>}
+        {boss && <div className="flex flex-wrap items-center justify-end gap-1">
+          {counters > 0 && counters < 3 && (
+            <span className="combat-counter-progress" role="status">Kontry {counters}/3</span>
+          )}
+          <span className="combat-boss-label">Boss</span>
+        </div>}
         {state.mobAffix && <div className="combat-target-affix"><MobAffixChip affix={state.mobAffix} /></div>}
         <span className="sr-only" role="status">{boss ? `Do walki wkracza ${name}` : ""}</span>
       </div>
