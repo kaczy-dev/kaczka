@@ -1,3 +1,4 @@
+import { playCounter } from "@/game/audio";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   exposureWindow, gradeDodge, type Counter, bossReaction, counterWindow, masteryMoves, crossedReactionThreshold, dodgeRecovery, warningWindow, type ReactionMove,
@@ -101,6 +102,7 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
   }, [cancel]);
 
   function strikeCounter(grade: Counter) {
+    if (grade) playCounter(grade === "perfect");
     if (grade && !training) {
       counterCount.current += 1;
       setCounters(counterCount.current);

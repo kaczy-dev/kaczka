@@ -91,6 +91,14 @@ export function playHit(crit = false) {
   tone("sfx", crit ? 780 : 140, 0.08, "triangle", 0.02, 0.5);
 }
 
+/** Krótki metaliczny akcent po trafionej kontrze. */
+export function playCounter(perfect: boolean) {
+  if (loadVolumes().sfx === 0) return;
+  tone("sfx", 280, .08, "triangle", 0, .45);
+  tone("sfx", perfect ? 1047 : 784, .13, "sine", .025, .48);
+  if (perfect) tone("sfx", 1319, .16, "sine", .065, .27);
+}
+
 /** Pokonanie przeciwnika. */
 export function playDefeat(boss = false) {
   if (loadVolumes().sfx === 0) return;

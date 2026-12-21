@@ -284,7 +284,7 @@ function KaczygangPage() {
     const { dmg, crit } = performClick(0, counter);
     const animate = !shouldReduceMotion();
     const defeated = dmg >= state.mobHp;
-    playHit(crit);
+    if (!counter || counter === "exposed") playHit(crit);
     if (defeated) playDefeat(isBoss);
     if (animate) {
       if (crit) setCriticalHit(sequence => sequence + 1);
