@@ -1,3 +1,5 @@
+import { ZONES, zoneTier } from "./data";
+
 export const cityFinds = [
   { place: "dworzec-niebuszewo", name: "Bilet dla gołębia", clue: "Sprawdź okolice tramwaju po lewej.", x: 17, y: 58 },
   { place: "lasztownia", name: "Złota zawleczka paprykarza", clue: "Szukaj u podstawy pierwszego żurawia.", x: 24, y: 74 },
@@ -24,6 +26,7 @@ export const cityFinds = [
 ] as const;
 
 const storageKey = "kaczygang.city-hunt.v1";
+const pinKey = "kaczygang.city-hunt.target.v1";
 export const huntRouteGoal = 3;
 
 type HuntProgress = {
@@ -75,6 +78,35 @@ export function readCityHunt(): HuntProgress {
 }
 
 type FindTarget = Pick<ReturnType<typeof dailyCityFind>, "day" | "index">;
+
+export function chooseCityFind(unlockedZone: number, date: Date, pin?: FindTarget) {
+  const daily = dailyCityFind(date);
+  const available = (index: number) => ZONES.some(zone =>
+    zone.landmark === cityFinds[index].place && zoneTier(zone) <= unlockedZone);
+
+  if (pin?.day === daily.day && isFindIndex(pin.index) && available(pin.index)) {
+    return { day: daily.day, index: pin.index, item: cityFinds[pin.index] };
+  }
+  for (let offset = 0; offset < cityFinds.length; offset++) {
+    const index = (daily.index + offset) % cityFinds.length;
+    if (available(index)) return { day: daily.day, index, item: cityFinds[index] };
+  }
+  return daily;
+}
+
+export function readDailyCityHunt(unlockedZone: number, date = new Date()) {
+  let pin: FindTarget | undefined;
+  try { pin = JSON.parse(localStorage.getItem(pinKey) ?? "null") ?? undefined; } catch { /* Optional storage. */ }
+  const progress = readCityHunt();
+  const selected = chooseCityFind(unlockedZone, date, pin);
+  const index = progress.lastDay === selected.day && isFindIndex(progress.lastIndex)
+    ? progress.lastIndex : selected.index;
+  const target = { day: selected.day, index, item: cityFinds[index] };
+  if (pin?.day !== target.day || pin?.index !== target.index) {
+    try { localStorage.setItem(pinKey, JSON.stringify({ day: target.day, index: target.index })); } catch { /* Optional storage. */ }
+  }
+  return { target, progress };
+}
 
 export function recordCityFind(current: HuntProgress, { day, index }: FindTarget): HuntProgress {
   if (!isFindIndex(index) || (current.lastDay !== undefined && day <= current.lastDay)) return current;

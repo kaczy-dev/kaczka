@@ -438,7 +438,7 @@ function KaczygangPage() {
           )}
           {zone.landmark && (
             <div className="city-discovery-trigger">
-              <CityDiscovery key={zone.landmark} landmark={zone.landmark} />
+              <CityDiscovery key={zone.landmark} landmark={zone.landmark} unlockedZone={state.unlockedZone} />
             </div>
           )}
           {zone.landmark === "lucznicza" && <LuczniczaCorner />}

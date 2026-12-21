@@ -1,7 +1,19 @@
 import { describe, expect, it } from "vitest";
-import { huntRouteCount, recordCityFind } from "./cityHunt";
+import { chooseCityFind, dailyCityFind, huntRouteCount, recordCityFind } from "./cityHunt";
 
 describe("Szlak Tropiciela", () => {
+  it("keeps an accessible replacement after unlocking the original map", () => {
+    const date = Array.from({ length: 22 }, (_, day) => new Date(2026, 0, day + 1))
+      .find(candidate => dailyCityFind(candidate).index === 13)!;
+    const original = dailyCityFind(date);
+    const pinned = chooseCityFind(0, date);
+    expect(pinned.item.place).toBe("waly-chrobrego");
+    expect(chooseCityFind(99, date, pinned)).toEqual(pinned);
+    expect(chooseCityFind(99, date)).toEqual(original);
+    date.setDate(date.getDate() + 1);
+    expect(chooseCityFind(99, date, pinned)).toEqual(dailyCityFind(date));
+  });
+
   it("counts distinct locations and awards at most one stamp per week", () => {
     let progress = recordCityFind({ found: [], route: [], stamps: 0 }, { day: 22005, index: 0 });
     progress = recordCityFind(progress, { day: 22006, index: 2 });

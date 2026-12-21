@@ -13,7 +13,7 @@ import { CityGags } from "@/components/CityGags";
 import { CityGuest } from "@/components/CityGuest";
 import { LocalSceneDetail } from "@/components/LocalSceneDetail";
 import { HuntRewards } from "@/components/HuntRewards";
-import { cityFinds, collectCityFind, dailyCityFind, huntRouteCount, huntRouteGoal, readCityHunt } from "@/game/cityHunt";
+import { cityFinds, collectCityFind, huntRouteCount, huntRouteGoal, readDailyCityHunt } from "@/game/cityHunt";
 import { PubGuests } from "@/components/PubGuests";
 import { ZONES, type Zone } from "@/game/data";
 import { cityDiscoveryTotal, cityPostcards, collectCityDiscovery, useHiddenDucks, findHiddenDuck, useCityDiscoveries } from "@/game/cityDiscoveries";
@@ -48,14 +48,14 @@ const panoramaReactions = {
   "pub-klatka-43": "discovery-neon",
 } satisfies Record<Landmark, string | null>;
 
-export function CityDiscovery({ landmark }: { landmark: Landmark }) {
+export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; unlockedZone: number }) {
   const ducks = useHiddenDucks();
   const found = ducks.includes(landmark);
   const collectedLandmarks = useCityDiscoveries();
   const collected = collectedLandmarks.includes(landmark);
   const [action, title, story] = discoveries[landmark];
   const [activation, setActivation] = useState(0);
-  const [hunt, setHunt] = useState<{ target: ReturnType<typeof dailyCityFind>; progress: ReturnType<typeof readCityHunt> }>();
+  const [hunt, setHunt] = useState<ReturnType<typeof readDailyCityHunt>>();
   const [searching, setSearching] = useState(false);
   const huntSpot = useRef<HTMLButtonElement>(null);
   const huntStatus = useRef<HTMLDivElement>(null);
@@ -72,7 +72,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
   return (
     <Dialog onOpenChange={open => {
       if (open) {
-        setHunt({ target: dailyCityFind(), progress: readCityHunt() });
+        setHunt(readDailyCityHunt(unlockedZone));
       }
       if (!open) {
         setActivation(0);
@@ -98,8 +98,9 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
               aria-label="Sprawdź drobny błysk"
               style={{ left: `${hunt.target.item.x}%`, top: `${hunt.target.item.y}%` }}
               onClick={() => {
-                const progress = collectCityFind(hunt.target);
-                setHunt({ ...hunt, progress });
+                const current = readDailyCityHunt(unlockedZone);
+                const fresh = current.target.day === hunt.target.day && current.target.index === hunt.target.index;
+                setHunt(fresh ? { ...current, progress: collectCityFind(current.target) } : current);
                 setSearching(false);
                 huntStatus.current?.focus();
               }}><span aria-hidden="true">✦</span></button>
@@ -206,8 +207,7 @@ export function CityDiscovery({ landmark }: { landmark: Landmark }) {
             {hunt.target.item.place === landmark && hunt.progress.lastDay !== hunt.target.day && (
               <button type="button" className="min-h-11 rounded-md border border-border px-3 font-semibold" aria-expanded={searching} onClick={() => {
                 if (!searching) {
-                  const target = dailyCityFind();
-                  setHunt({ target, progress: readCityHunt() });
+                  setHunt(readDailyCityHunt(unlockedZone));
                 }
                 setSearching(value => !value);
               }}>{searching ? "Zakończ poszukiwanie" : "Szukaj na zdjęciu"}</button>

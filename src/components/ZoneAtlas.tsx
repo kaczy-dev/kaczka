@@ -10,6 +10,7 @@ import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, Dia
 import { ZONES, ZONES_BY_LEVEL, zoneTier } from "@/game/data";
 import { nextPassportZone, PASSPORT_ZONES } from "@/game/cityPassport";
 import { cityDiscoveryTotal, cityPostcards, useCityDiscoveries } from "@/game/cityDiscoveries";
+import { huntRouteCount, huntRouteGoal, readDailyCityHunt } from "@/game/cityHunt";
 import type { GameState } from "@/game/useGameState";
 
 const cityPoints = [
@@ -31,12 +32,15 @@ export const ZoneAtlas = memo(function ZoneAtlas({
 }) {
   const [open, setOpen] = useState(false);
   const [showAlbum, setShowAlbum] = useState(false);
+  const [hunt, setHunt] = useState<ReturnType<typeof readDailyCityHunt>>();
   const [list, setList] = useState<HTMLUListElement | null>(null);
   const discoveries = useCityDiscoveries();
   const currentRowRef = useRef<HTMLLIElement>(null);
   const currentLandmark = ZONES[currentZoneId].landmark;
   const next = currentLandmark && cityStamps.includes(currentLandmark) ? nextPassportZone(cityStamps) : undefined;
   const suggestedZone = next && zoneTier(next) <= unlockedZone ? next : undefined;
+  const huntZone = hunt && ZONES.find(zone => zone.landmark === hunt.target.item.place);
+  const huntDone = hunt && hunt.progress.lastDay === hunt.target.day;
 
   useEffect(() => {
     if (!list) return;
@@ -96,7 +100,10 @@ export const ZoneAtlas = memo(function ZoneAtlas({
 
   return (
     <Dialog open={open} onOpenChange={value => {
-      if (value) setShowAlbum(false);
+      if (value) {
+        setShowAlbum(false);
+        setHunt(readDailyCityHunt(unlockedZone));
+      }
       setOpen(value);
     }}>
       <DialogTrigger asChild>
@@ -129,6 +136,21 @@ export const ZoneAtlas = memo(function ZoneAtlas({
             {showAlbum ? <Map size={17} aria-hidden /> : <BookOpen size={17} aria-hidden />}
             {showAlbum ? "Wróć do atlasu" : "Otwórz album"}
           </Button>
+          {!showAlbum && hunt && huntZone && (
+            <section aria-label="Dzisiejszy trop" className="mt-2 space-y-1 rounded-md border border-border bg-background/70 p-2 text-sm">
+              <p className="font-semibold">Dzisiejszy trop · {huntZone.name}</p>
+              <p className="text-muted-foreground">{huntDone ? "Fant zdobyty. Następny trop jutro." : hunt.target.item.clue}</p>
+              <p>Szlak Tropiciela · {Math.min(huntRouteCount(hunt.progress, hunt.target.day), huntRouteGoal)}/{huntRouteGoal}</p>
+              {!huntDone && huntZone.id !== currentZoneId && zoneTier(huntZone) <= unlockedZone && (
+                <DialogClose asChild>
+                  <Button type="button" variant="outline" className="min-h-11" onClick={() => onSelect(huntZone.id)}>
+                    Idź za tropem <ArrowRight size={16} aria-hidden />
+                  </Button>
+                </DialogClose>
+              )}
+              {!huntDone && huntZone.id === currentZoneId && <p className="text-muted-foreground">Na planszy wybierz „Rozejrzyj się”.</p>}
+            </section>
+          )}
           {!showAlbum && suggestedZone && (
             <DialogClose asChild>
               <Button
