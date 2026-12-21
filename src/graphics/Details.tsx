@@ -113,7 +113,10 @@ export function Details({ id }: { id: Landmark }) {
           <WaveSceneReaction place={id} />
         </>
       )}
-      {id === "szmaragdowe" && <span className="lake-dragonfly" />}
+      {id === "szmaragdowe" && <>
+        <span className="lake-dragonfly" />
+        <WaveSceneReaction place={id} />
+      </>}
     </div>
   );
 }

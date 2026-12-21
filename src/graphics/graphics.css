@@ -383,3 +383,28 @@
 .szczecin-scene[data-boss-scene] .city-weather {
   mask-image: radial-gradient(ellipse at 50% 54%, transparent 13%, #000 68%);
 }
+
+.emerald-wave-ripples {
+  position: absolute;
+  inset: auto 0 16%;
+  height: 19%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.emerald-wave-ripples span {
+  position: absolute;
+  inset: 20% 27%;
+  border: 2px solid #c3ffe3;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #9affda80;
+  animation: emerald-wave-expand 720ms ease-out both;
+}
+.emerald-wave-ripples span + span { animation-delay: 150ms; }
+@keyframes emerald-wave-expand {
+  from { transform: scale(.2, .4); opacity: .8; }
+  to { transform: scale(2.2, 1.15); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .emerald-wave-ripples { display: none; }
+}
+html.reduce-motion .emerald-wave-ripples { display: none; }
