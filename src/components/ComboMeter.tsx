@@ -1,13 +1,14 @@
-import { COMBO_WINDOW_MS, comboBonus } from "@/game/useGameState";
+import { COMBO_WINDOW_MS, canFinishBoss, comboBonus, type GameState } from "@/game/useGameState";
 
-export function ComboMeter({ combo }: { combo: number }) {
+export function ComboMeter({ combo, state }: { combo: number; state: GameState }) {
   const bonus = comboBonus(combo);
+  const finishingRange = combo > 0 && canFinishBoss(state, combo + 1);
   return (
     <div className="combo-meter tabular-nums" data-tier={bonus}
       style={{ visibility: combo ? "visible" : "hidden" }}
-      aria-label={`Combo ${combo}, premia ${bonus * 100}%`}>
+      aria-label={`Combo ${combo}, premia ${bonus * 100}%${finishingRange ? ", możliwy cios kończący" : ""}`}>
       <span className="combo-count">{combo}×</span>
-      <span className="combo-label">{bonus ? `+${bonus * 100}%` : "Combo"}</span>
+      <span className="combo-label">{finishingRange ? "Cios kończący" : bonus ? `+${bonus * 100}%` : "Combo"}</span>
       {combo > 0 && <span key={combo} className="combo-window" aria-hidden
         style={{ animationDuration: `${COMBO_WINDOW_MS}ms` }} />}
     </div>

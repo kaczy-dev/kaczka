@@ -30,6 +30,13 @@ export function goldenWaveMultiplier(state: Parameters<typeof goldenWaveWindow>[
   return 8 * Math.max(bossBonus, enemyPhase(state)?.waveBonus ?? 1);
 }
 
+export function waveDamageMultiplier(
+  state: Parameters<typeof goldenWaveWindow>[0] & { skills: SkillsState },
+  now: number,
+) {
+  return goldenWaveMultiplier(state) * (isActive(state.skills.furia, now) ? 1.25 : 1);
+}
+
 // Aktywne skille z cooldownem. Wartości balansowalne w jednym miejscu.
 export type SkillId = "furia" | "fala" | "wir";
 
@@ -60,7 +67,7 @@ export const SKILL_DEFS: SkillDef[] = [
     name: "Złota Fala",
     icon: "💰",
     hotkey: "W",
-    desc: "Zadaje 8× obrażenia kliku, a odsłoniętemu bossowi 16×. Pokonanie celu Falą daje +50% złota za przeciwnika.",
+    desc: "Zadaje 8× obrażenia kliku, a odsłoniętemu bossowi 16×. Aktywna Furia zwiększa obrażenia Fali o 25%. Pokonanie celu Falą daje +50% złota za przeciwnika.",
     cdMs: 35_000,
     durationMs: 0,
     unlockLevel: 5,

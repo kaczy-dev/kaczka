@@ -114,3 +114,34 @@ describe("trening bossów", () => {
     expect(result.boostedWaves).toBe(1);
   });
 });
+
+it("wzmacnia Falę w Furii i zachowuje zgodność treningu z kampanią", () => {
+  const session = createBossTraining(0);
+  const now = Date.now();
+  const buffed = bossTrainingReducer(
+    { ...session, state: { ...session.state, mobHp: 500, mobMaxHp: 1000 } },
+    { type: "cast", skill: "furia", now },
+  );
+  const cast = { type: "cast", skill: "fala", now } as const;
+  const training = bossTrainingReducer(buffed, cast);
+  const campaign = gameReducer(buffed.state, { type: "castSkill", id: "fala" });
+  expect(training.lastHit?.damage).toBe(clickDamage(buffed.state) * 10);
+  expect(training.state.mobHp).toBe(campaign.mobHp);
+  expect(training.boostedWaves).toBe(0);
+  const expired = bossTrainingReducer(buffed, { ...cast, now: buffed.state.skills.furia.activeUntil });
+  expect(expired.lastHit?.damage).toBe(clickDamage(buffed.state) * 8);
+});
+
+it("zalicza cios kończący tylko w odpowiednim combo i zasięgu obrażeń", () => {
+  const session = createBossTraining(0);
+  const state = { ...session.state, mobMaxHp: 1000, mobHp: 100 };
+  const attack = { type: "attack", now: 1000, roll: .99, combo: 10 } as const;
+  const ordinaryDamage = rollAttack({ ...state, mobMaxHp: 999 }, 10, attack.now, attack.roll).dmg;
+  const hp = ordinaryDamage + 1;
+  const nearDefeat = { ...session, state: { ...state, mobHp: hp } };
+  const result = bossTrainingReducer(nearDefeat, attack);
+  expect(result.lastHit).toMatchObject({ damage: hp, finisher: true });
+  expect(result.state.mobHp).toBe(0);
+  expect(bossTrainingReducer(nearDefeat, { ...attack, combo: 9 }).lastHit?.finisher).toBe(false);
+  expect(bossTrainingReducer({ ...session, state }, attack).lastHit?.finisher).toBe(false);
+});

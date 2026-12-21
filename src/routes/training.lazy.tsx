@@ -158,7 +158,7 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
         <CombatTargetStatus state={state} reactionActive={reaction.phase !== "idle"} counters={reaction.counters} name={zone.boss.name} boss
           stats={[{ label: "Bazowy atak", value: String(clickDamage(state)), accent: "primary" }]} />
         {lastHit && expiredHit !== lastHit.sequence && (
-          <CombatDamage key={lastHit.sequence} value={lastHit.damage} kind={lastHit.crit ? "crit" : "hit"} count={1} />
+          <CombatDamage key={lastHit.sequence} value={lastHit.damage} kind={lastHit.crit ? "crit" : "hit"} count={1} finisher={lastHit.finisher} />
         )}
         <button {...attackInput} type="button" className="relative my-auto min-h-20 touch-manipulation text-7xl disabled:opacity-40 sm:text-8xl"
           aria-label={`Atakuj ${zone.boss.name}`} disabled={won}>
@@ -166,7 +166,7 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
             criticalHit={lastHit?.crit ? lastHit.sequence : 0} manualHit={lastHit?.sequence} manualCounter={lastHit?.counter} />
         </button>
         <BossReactionCue reaction={reaction} />
-        <ComboMeter combo={combo} />
+        <ComboMeter combo={combo} state={state} />
       </div>
       {won ? (
         <div className="space-y-2 px-1 pb-1">

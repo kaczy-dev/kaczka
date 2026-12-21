@@ -198,14 +198,14 @@ function BattlePage() {
   const { burst, showDamage } = useDamageBurst(state.zoneId, state.totals.kills);
 
   function strike(counter: Counter) {
-    const { dmg, crit } = performClick(registerHit(), counter);
+    const { dmg, crit, finisher } = performClick(registerHit(), counter);
     const animate = !shouldReduceMotion();
     if (animate) {
       if (crit) setCriticalHit(sequence => sequence + 1);
       if (isBoss && !bossEffect(zone.id)) restartMobShake(250);
       if (!compactCombat()) setSlashKey(k => k + 1);
     }
-    showDamage(dmg, crit, Boolean(counter && counter !== "exposed"));
+    showDamage(dmg, crit, Boolean(counter && counter !== "exposed"), finisher);
   }
 
 
@@ -342,7 +342,7 @@ function BattlePage() {
                 manualHit={burst?.targetKills === state.totals.kills ? burst.time : undefined}
                 manualCounter={burst?.counter} />
               {burst && <CombatDamage key={burst.time} value={burst.value} kind={burst.crit ? "crit" : "hit"}
-                count={burst.count} counter={burst.counter} />}
+                count={burst.count} counter={burst.counter} finisher={burst.finisher} />}
             </button>
             <BossReactionCue reaction={reaction} />
           </div>
@@ -350,7 +350,7 @@ function BattlePage() {
 
           <div className="battle-controls relative">
             <div className="battle-attack relative px-3 pb-3">
-              <ComboMeter combo={combo} />
+              <ComboMeter combo={combo} state={state} />
               <div className="boss-attack-row">
               <Button
                 id="arena-attack"

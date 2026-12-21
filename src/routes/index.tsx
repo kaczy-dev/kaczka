@@ -284,7 +284,7 @@ function KaczygangPage() {
 
   function strike(counter: Counter) {
     const defeatedMob = currentMob;
-    const { dmg, crit } = performClick(registerHit(), counter);
+    const { dmg, crit, finisher } = performClick(registerHit(), counter);
     const animate = !shouldReduceMotion();
     const defeated = dmg >= state.mobHp;
     if (!counter || counter === "exposed") playHit(crit);
@@ -294,7 +294,7 @@ function KaczygangPage() {
       if (!zone.landmark) restartHeroAttack(460);
       if (!isBoss || !bossEffect(zone.id) || !compactCombat()) restartShake(crit ? 380 : 250);
     }
-    showDamage(dmg, crit, Boolean(counter && counter !== "exposed"));
+    showDamage(dmg, crit, Boolean(counter && counter !== "exposed"), finisher);
     if (animate && defeated && (isBoss ? !bossEffect(zone.id) : !defeatedMob.art)) {
       setDeathFx({ id: Date.now() + Math.random(), emoji: defeatedMob.emoji, boss: isBoss });
     }
@@ -473,12 +473,12 @@ function KaczygangPage() {
                 manualHit={burst?.targetKills === state.totals.kills ? burst.time : undefined}
                 manualCounter={burst?.counter} />
               {burst && <CombatDamage key={burst.time} value={burst.value} kind={burst.crit ? "crit" : "hit"}
-                count={burst.count} counter={burst.counter} />}
+                count={burst.count} counter={burst.counter} finisher={burst.finisher} />}
             </button>
             <div className="mob-floor" aria-hidden />
           </div>
           <BossReactionCue reaction={reaction} />
-          <ComboMeter combo={combo} />
+          <ComboMeter combo={combo} state={state} />
         </div>
 
         <div className="combat-actions mb-2 grid gap-2 lefty-swap">
