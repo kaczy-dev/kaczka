@@ -1,6 +1,7 @@
 import { useCombatCombo } from "@/hooks/useCombatCombo";
 import { ComboMeter } from "@/components/ComboMeter";
-import type { Counter } from "@/game/bossReaction";
+import { bossReaction, masteryMoves, type Counter } from "@/game/bossReaction";
+import { goldenWaveWindow } from "@/game/skills";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, RotateCcw, Swords, Trophy } from "lucide-react";
@@ -14,7 +15,7 @@ import { SkillBar } from "@/components/SkillBar";
 import { SzczecinBackdrop } from "@/components/SzczecinScene";
 import { Button } from "@/components/ui/button";
 import { bossTrainingReducer, createBossTraining, trainingSkills, type TrainingSkill } from "@/game/bossTraining";
-import { ZONES } from "@/game/data";
+import { MOBS_PER_BOSS, ZONES } from "@/game/data";
 import { trainingDuration, trainingTime, type TrainingResult } from "@/game/trainingRecords";
 import { clickDamage } from "@/game/useGameState";
 import { useAttackButton } from "@/hooks/useCombatInput";
@@ -30,6 +31,9 @@ function TrainingPage() {
   const [attempt, setAttempt] = useState(0);
   const { records, daily, save } = useTrainingRecords();
   const best = records?.best[zoneId];
+  const boss = ZONES[zoneId].boss;
+  const reaction = bossReaction(zoneId, MOBS_PER_BOSS - 1);
+  const wave = goldenWaveWindow({ zoneId, mobIndex: MOBS_PER_BOSS - 1, mobHp: 100, mobMaxHp: 100 });
   const defeatedCount = records?.best.filter(value => value !== null).length ?? 0;
   const dailyDone = !!daily && records?.dailyCompleted === daily.day;
 
@@ -80,6 +84,22 @@ function TrainingPage() {
           {ZONES.map(zone => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
         </select>
       </div>
+      <details className="rounded-lg border border-border bg-card px-3 text-sm">
+        <summary className="min-h-11 cursor-pointer py-3 font-semibold">Bestiariusz · {boss.name}</summary>
+        <div className="space-y-2 pb-3">
+          {reaction && (
+            <ul aria-label="Ataki bossa" className="space-y-1">
+              {masteryMoves(reaction).map(move => (
+                <li key={move.threshold}>
+                  <span className="font-semibold">{Math.round(move.threshold * 100)}% HP</span>
+                  {" · "}{move.warning}
+                </li>
+              ))}
+            </ul>
+          )}
+          {wave && <p>Złota Fala zadaje podwójne obrażenia {wave.condition}.</p>}
+        </div>
+      </details>
       <TrainingDuel key={`${zoneId}-${attempt}`} zoneId={zoneId} focusAttack={attempt > 0} onWin={save}
         onRestart={() => setAttempt(value => value + 1)} />
       {records && (
