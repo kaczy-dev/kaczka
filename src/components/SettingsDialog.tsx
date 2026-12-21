@@ -29,7 +29,7 @@ export function SettingsDialog({ campaign }: { campaign?: Campaign }) {
           type="button"
           variant="ghost"
           size="icon"
-          className="size-11 shrink-0"
+          className="size-11 min-h-[44px] min-w-[44px] shrink-0"
           aria-label="Ustawienia"
           title="Ustawienia"
         >

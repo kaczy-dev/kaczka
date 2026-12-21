@@ -3,7 +3,6 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { ChevronDown, Compass, Trophy, X } from "lucide-react";
 import { DropReveal, type DropProps } from "./DropReveal";
-import { bossEffect } from "./CombatTargetArt";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { toast } from "sonner";
 import { firstVictoryDestination, nextPassportZone, PASSPORT_ZONES } from "@/game/cityPassport";
@@ -64,13 +63,7 @@ type Props = Omit<DropProps, "drop" | "showEquipToast"> & { onTravel: (zoneId: n
 
 export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
   const [victory, setVictory] = useState<Victory | null>(null);
-  const [revealed, setRevealed] = useState(false);
   const [resultCard, setResultCard] = useState<HTMLElement | null>(null);
-  useEffect(() => {
-    if (!victory || revealed) return;
-    const timer = window.setTimeout(() => setRevealed(true), 420);
-    return () => window.clearTimeout(timer);
-  }, [victory, revealed]);
   const previous = useRef(state);
   const pendingVictory = useRef<(() => void) | null>(null);
   const mobile = useMobileCombat();
@@ -105,7 +98,6 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
       const newPostcard = state.expeditionPostcards.find(postcard => !before.expeditionPostcards.includes(postcard));
       const postcard = PASSPORT_ZONES.find(zone => zone.landmark === newPostcard)?.name;
       if (mobile) {
-        setRevealed(shouldReduceMotion() || !bossEffect(reward.zoneId));
         const message = equipMessage ?? (drop && !lootUpgrade(state, drop) ? "Łup · " + drop.item.name : null);
         setVictory({ reward, newStamp, next, itemId: drop?.item.id, message, postcard });
         return;
@@ -179,7 +171,6 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
       </>
     );
   }
-  if (!revealed) return null;
   const { reward, newStamp, next, message, postcard } = victory;
   const expedition = nextExpeditionMilestone(state.expedition, state.totals.roundsWon);
   const showExpedition = reward.expeditionGold > 0 || (expedition && (newStamp || expedition.remaining === 1));
@@ -192,7 +183,13 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
     actions.attackButtonRef.current?.focus({ preventScroll: true });
   }
   return (
-    <section key={reward.round} ref={setResultCard} className="round-result" aria-label="Wynik rundy" tabIndex={-1}>
+    <section key={reward.round} ref={setResultCard} className="round-result" aria-label="Wynik rundy" tabIndex={-1}
+      onKeyDown={event => {
+        if (event.key !== "Escape" || event.defaultPrevented) return;
+        event.preventDefault();
+        event.stopPropagation();
+        dismiss();
+      }}>
       {resultCard && <RoundResultShortcut card={resultCard} hasLoot={!!upgrade} />}
       <div role="status">
         <strong><Trophy size={17} aria-hidden /> Runda {reward.round} wygrana</strong>

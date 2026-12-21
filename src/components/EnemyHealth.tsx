@@ -12,6 +12,7 @@ interface Props {
 
 export function EnemyHealth({ current, max, boss, wave }: Props) {
   const percent = max > 0 ? Math.min(100, Math.max(0, current / max * 100)) : 0;
+  const visiblePercent = percent > 0 && percent < 1 ? "<1" : Math.floor(percent);
   const low = percent > 0 && percent < 25;
   const trail = useRef<HTMLSpanElement>(null);
   const previous = useRef(percent);
@@ -26,10 +27,10 @@ export function EnemyHealth({ current, max, boss, wave }: Props) {
     return () => animation?.cancel();
   }, [percent]);
   const label = max >= 100_000
-    ? `${combatNumber(current)} HP · ${percent > 0 && percent < 1 ? "<1" : Math.floor(percent)}%`
+    ? `${combatNumber(current)} HP · ${visiblePercent}%`
     : `${current.toLocaleString("pl-PL")} / ${max.toLocaleString("pl-PL")} HP`;
   return (
-    <span aria-hidden="true" className={`relative block rounded-full overflow-hidden border border-border/80 hp-track ${low ? "hp-alert" : ""}`}>
+    <span aria-hidden="true" data-low={low || undefined} className={`relative block rounded-full overflow-hidden border border-border/80 hp-track ${low ? "hp-alert" : ""}`}>
       <span ref={trail} className="absolute inset-0 origin-left bg-amber-100 opacity-0" />
       <span
         className={`absolute inset-y-0 left-0 rounded-full ${boss ? "hp-bar-boss" : "hp-bar-normal"} ${low ? "hp-bar-low" : ""}`}

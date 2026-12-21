@@ -112,7 +112,7 @@
 }
 
 @media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
-  .mobile-game-shell .glass-header .kaczygang-emblem { display: none; }
+  .mobile-game-shell .glass-header .kaczygang-emblem { width: 30px; }
   .mobile-game-shell .glass-header h1.kaczygang-logo { font-size: clamp(18px, 5.2vw, 25px); }
 
   .arena-diorama[data-city-arena] .arena-stage,
@@ -360,3 +360,18 @@ html.high-contrast .combat-enemy-trait { color: var(--foreground); }
   font-variant-numeric: tabular-nums;
 }
 html.high-contrast .combat-counter-progress { color: var(--foreground); }
+
+@media (max-width: 359px), (orientation: landscape) and (max-height: 480px) {
+  .mobile-game-shell .glass-header .kaczygang-emblem { display: none; }
+}
+
+.combat-target-status .hp-track[data-low] .enemy-hp-value {
+  color: #ffe0dc;
+  background: #441c25;
+  outline: 1px solid #ff9185;
+}
+html.high-contrast .combat-target-status .hp-track[data-low] .enemy-hp-value {
+  color: var(--foreground);
+  background: var(--background);
+  outline-color: currentColor;
+}

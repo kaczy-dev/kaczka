@@ -17,6 +17,7 @@ type Props = {
 
 export function CombatTargetStatus({ state, name, boss, stats, reactionActive, counters }: Props) {
   const trait = enemyPhase(state);
+  const lowHealth = state.mobHp > 0 && state.mobHp < state.mobMaxHp * .25;
   const wave = boss && state.mobHp > 0 && state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
   const showWave = !reactionActive && wave && trait?.tone !== "exposed" &&
     (wave.timing === "active" || (!trait && wave.timing === "upcoming"));
@@ -37,7 +38,8 @@ export function CombatTargetStatus({ state, name, boss, stats, reactionActive, c
         <span className="sr-only" role="status">{boss ? `Do walki wkracza ${name}` : ""}</span>
       </div>
       <BarTooltip
-        title={`HP: ${name}`}
+        title={`Zdrowie: ${name}`}
+        description={lowHealth ? "Mniej niż 25% zdrowia" : undefined}
         current={state.mobHp}
         max={state.mobMaxHp}
         remainingLabel="Do pokonania"

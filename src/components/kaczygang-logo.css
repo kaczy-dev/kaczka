@@ -43,6 +43,9 @@
 }
 
 .kaczygang-emblem {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   display: grid;
   place-items: center;
   flex: 0 0 auto;
@@ -50,7 +53,7 @@
   aspect-ratio: 1;
   border: 1px solid #e6a543;
   border-radius: 40% 40% 47% 47%;
-  background: radial-gradient(circle at 50% 33%, #245e65, #0d243b 72%);
+  background: radial-gradient(ellipse at 38% 18%, #377885, transparent 62%), linear-gradient(155deg, #102b46 38%, #581c36);
   box-shadow: inset 0 0 0 2px #24364e, inset 0 1px 5px #ffe2a34d, 0 3px 8px #030e20;
 }
 
@@ -72,7 +75,7 @@
 
 @media (prefers-reduced-motion: no-preference) {
   html:not(.reduce-motion, .high-contrast) .kaczygang-logo > span {
-    animation: kaczygang-logo-arrive 1.15s ease-out both;
+    animation: kaczygang-logo-arrive .85s cubic-bezier(.15, .75, .25, 1) both;
   }
   html:not(.reduce-motion, .high-contrast) .kaczygang-logo b {
     animation: kaczygang-logo-shine 1.15s ease-out both;
@@ -83,7 +86,7 @@
 }
 
 @keyframes kaczygang-logo-arrive {
-  from { transform: rotateX(-15deg) rotateY(-12deg); }
+  from { transform: rotateX(-22deg) rotateY(-13deg) translateY(.08em); }
   48% { transform: rotateX(5deg) rotateY(3deg); }
   to { transform: none; }
 }
@@ -101,3 +104,24 @@ html.high-contrast .kaczygang-logo b {
   -webkit-text-fill-color: currentColor;
 }
 html.high-contrast .kaczygang-logo > span::before { content: none; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .kaczygang-emblem::after {
+    content: "";
+    position: absolute;
+    inset: -35%;
+    pointer-events: none;
+    background: linear-gradient(110deg, transparent 40%, #ffe6aa88 50%, transparent 60%);
+    animation: emblem-glint .72s .2s ease-out both;
+  }
+}
+@keyframes emblem-glint {
+  from { transform: translateX(-65%); opacity: 0; }
+  24% { opacity: 1; }
+  to { transform: translateX(65%); opacity: 0; }
+}
+html.high-contrast .kaczygang-emblem {
+  background: var(--background);
+  border-color: var(--foreground);
+  box-shadow: none;
+}

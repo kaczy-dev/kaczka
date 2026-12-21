@@ -18,6 +18,7 @@ export function combatEffectDuration(event: CombatVisualEvent) {
   switch (event) {
     case "hit": return .2;
     case "counter": return .38;
+    case "critical": return .42;
     case "furia": return .36;
     case "victory": return 1.1;
     default: return .7;
@@ -40,25 +41,31 @@ export function drawCombatEffects(
   const { halo, ring, leaf, coin } = textures;
   const { event, age, tier, width: w, height: h, centerX, centerY } = frame;
 
-  const impact = event === "hit" || event === "counter";
+  const impact = event === "hit" || event === "counter" || event === "critical";
+  const counter = event === "counter";
+  const critical = event === "critical";
+  const particleCount = counter ? 7 + tier : critical ? 9 + tier : 5;
   const progress = age / combatEffectDuration(event);
   burst.forEach((s, i) => {
-    s.visible = progress < 1 && i < (impact ? (event === "counter" ? 8 : 5) : 12 + 6 * tier);
+    s.visible = progress < 1 && i < (impact ? particleCount : 12 + 6 * tier);
     if (!s.visible) return;
     if (impact) {
-      const counter = event === "counter";
       const size = Math.min(w, h);
       const core = i === 0;
-      const angle = -Math.PI / 5 + i * 2.4;
-      const travel = size * (.025 + .14 * progress);
-      s.texture = core ? halo : leaf;
+      const shockwave = critical && i === 1;
+      const direction = counter ? -.62 : critical ? -2.52 : -.25;
+      const angle = direction + ((i * 13) % 17 / 16 - .5) * 1.65;
+      const travel = size * (.025 + .21 * (1 - (1 - progress) ** 2));
+      const radius = size * (.12 + progress * .24);
+      s.texture = shockwave ? ring : core ? halo : leaf;
       s.tint = colors[event];
-      s.alpha = (1 - progress) ** 2 * (core ? .67 : .9);
-      s.width = core ? size * (counter ? .33 + progress * .23 : .12 + progress * .11) : 4;
-      s.height = core ? size * (counter ? .045 : .095) : 10 - 4 * progress;
-      s.rotation = core ? -Math.PI / 5 : angle + Math.PI / 2;
-      s.position.set(centerX * w + (core ? 0 : Math.cos(angle) * travel),
-        centerY * h + (core ? 0 : Math.sin(angle) * travel * .6));
+      s.alpha = (1 - progress) ** 2 * (shockwave ? .65 : core ? .8 : .9);
+      s.width = shockwave ? radius * 2 : core ? size * (.13 + progress * .22) : 4;
+      s.height = shockwave ? radius * 1.35 : core ? size * (counter ? .045 : .095) : 12 - 6 * progress;
+      s.rotation = shockwave ? 0 : core ? direction : angle + Math.PI / 2;
+      const distance = core || shockwave ? 0 : travel * (.65 + (i % 4) * .17);
+      s.position.set(centerX * w + Math.cos(angle) * distance,
+        centerY * h + Math.sin(angle) * distance);
       return;
     }
     if (event === "guarded" || event === "exposed") {
