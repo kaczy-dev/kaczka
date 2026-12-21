@@ -1,3 +1,5 @@
+import { useCombatCombo } from "@/hooks/useCombatCombo";
+import { ComboMeter } from "@/components/ComboMeter";
 import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
@@ -138,9 +140,10 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
     return () => window.cancelAnimationFrame(frame);
   }, [focusAttack, won]);
 
+  const { combo, registerHit } = useCombatCombo(`${state.zoneId}:${state.mobIndex}:${state.totals.kills}:${state.lastSavedTs}`);
   const reaction = useBossReaction(state, strike);
   function strike(counter: Counter) {
-    dispatch({ type: "attack", now: Date.now(), roll: Math.random(), counter });
+    dispatch({ type: "attack", now: Date.now(), roll: Math.random(), counter, combo: registerHit() });
   }
   function cast(skill: TrainingSkill) {
     dispatch({ type: "cast", skill, now: Date.now() });
@@ -163,6 +166,7 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
             criticalHit={lastHit?.crit ? lastHit.sequence : 0} manualHit={lastHit?.sequence} manualCounter={lastHit?.counter} />
         </button>
         <BossReactionCue reaction={reaction} />
+        <ComboMeter combo={combo} />
       </div>
       {won ? (
         <div className="space-y-2 px-1 pb-1">

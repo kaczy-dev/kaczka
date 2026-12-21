@@ -1,3 +1,5 @@
+import { useCombatCombo } from "@/hooks/useCombatCombo";
+import { ComboMeter } from "@/components/ComboMeter";
 import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { Swords, Castle, Coins } from "lucide-react";
@@ -268,6 +270,7 @@ function KaczygangPage() {
     }
   }, [state.prestige.resets, state.prestige.history]);
 
+  const { combo, registerHit } = useCombatCombo(`${state.zoneId}:${state.mobIndex}:${state.totals.kills}:${state.lastSavedTs}`);
   const reaction = useBossReaction(state, strike);
   const handleClick = reaction.attack;
   const attackInput = useAttackButton(handleClick, reaction.phase === "idle" ? reaction.encounter : undefined);
@@ -281,7 +284,7 @@ function KaczygangPage() {
 
   function strike(counter: Counter) {
     const defeatedMob = currentMob;
-    const { dmg, crit } = performClick(0, counter);
+    const { dmg, crit } = performClick(registerHit(), counter);
     const animate = !shouldReduceMotion();
     const defeated = dmg >= state.mobHp;
     if (!counter || counter === "exposed") playHit(crit);
@@ -475,6 +478,7 @@ function KaczygangPage() {
             <div className="mob-floor" aria-hidden />
           </div>
           <BossReactionCue reaction={reaction} />
+          <ComboMeter combo={combo} />
         </div>
 
         <div className="combat-actions mb-2 grid gap-2 lefty-swap">

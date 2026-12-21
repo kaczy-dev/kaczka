@@ -1,3 +1,5 @@
+import { useCombatCombo } from "@/hooks/useCombatCombo";
+import { ComboMeter } from "@/components/ComboMeter";
 import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { useMobileCombat } from "@/hooks/use-mobile";
@@ -7,7 +9,7 @@ import { Coins, Swords } from "lucide-react";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { COMBO_WINDOW_MS, comboBonus, useGameState } from "@/game/useGameState";
+import { useGameState } from "@/game/useGameState";
 import { ZONES, zoneTier, MOBS_PER_BOSS, xpForLevel } from "@/game/data";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -85,16 +87,8 @@ function BattlePage() {
   const [slashKey, setSlashKey] = useState(0);
   const [screenFlash, setScreenFlash] = useState(false);
   const [popKey, setPopKey] = useState(0);
-  const [combo, setCombo] = useState(0);
   const [reward, setReward] = useState<{ text: string; key: number } | null>(null);
 
-  const streak = useRef({ hits: 0, last: -Infinity });
-  useEffect(() => {
-    if (!combo) return;
-    const remaining = COMBO_WINDOW_MS - (performance.now() - streak.current.last);
-    const timer = window.setTimeout(() => setCombo(0), Math.max(0, remaining));
-    return () => window.clearTimeout(timer);
-  }, [combo]);
   const lastKillsRef = useRef(state.totals.kills);
   const lastBossKillsRef = useRef(state.totals.bossKills);
   const lastLoadRef = useRef(state.lastSavedTs);
@@ -107,13 +101,10 @@ function BattlePage() {
   const isBoss = state.mobIndex === MOBS_PER_BOSS - 1;
   const currentMob = isBoss ? zone.boss : zone.mobs[state.mobIndex % zone.mobs.length];
   const xpNeed = xpForLevel(state.level);
-  const bonus = comboBonus(combo);
   const mobile = useMobileCombat();
 
   useEffect(() => {
     function resetCombat() {
-      streak.current = { hits: 0, last: -Infinity };
-      setCombo(0);
       setReward(null);
       setParticles([]);
       setScreenFlash(false);
@@ -200,17 +191,14 @@ function BattlePage() {
     };
   }, [zone, state.totals.kills, isBoss]);
 
+  const { combo, registerHit } = useCombatCombo(`${state.zoneId}:${state.mobIndex}:${state.totals.kills}:${state.lastSavedTs}`);
   const reaction = useBossReaction(state, strike);
   const attack = reaction.attack;
   const attackInput = useAttackButton(attack, reaction.phase === "idle" ? reaction.encounter : undefined);
   const { burst, showDamage } = useDamageBurst(state.zoneId, state.totals.kills);
 
   function strike(counter: Counter) {
-    const now = performance.now();
-    const newCombo = now - streak.current.last < COMBO_WINDOW_MS ? streak.current.hits + 1 : 1;
-    streak.current = { hits: newCombo, last: now };
-    setCombo(newCombo);
-    const { dmg, crit } = performClick(newCombo, counter);
+    const { dmg, crit } = performClick(registerHit(), counter);
     const animate = !shouldReduceMotion();
     if (animate) {
       if (crit) setCriticalHit(sequence => sequence + 1);
@@ -362,13 +350,7 @@ function BattlePage() {
 
           <div className="battle-controls relative">
             <div className="battle-attack relative px-3 pb-3">
-              <div className="combo-meter tabular-nums" data-tier={bonus} style={{ visibility: combo ? "visible" : "hidden" }}>
-                <span className="combo-count">{combo}×</span>
-                <span className="combo-label">{bonus ? "+" + bonus * 100 + "%" : "Combo"}</span>
-                {combo > 0 && (
-                  <span key={combo} className="combo-window" aria-hidden style={{ animationDuration: COMBO_WINDOW_MS + "ms" }} />
-                )}
-              </div>
+              <ComboMeter combo={combo} />
               <div className="boss-attack-row">
               <Button
                 id="arena-attack"

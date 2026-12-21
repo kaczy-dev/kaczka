@@ -167,8 +167,24 @@ export async function createRenderer(
   const parent = host.parentElement!;
   parent.addEventListener("pointermove", point);
   parent.addEventListener("pointerdown", point);
+  function clearCombatEffects() {
+    effectStartedAt = -Infinity;
+    burstLayer.visible = false;
+    waterRipples.clearDisturbance();
+    delete canvas.dataset.effect;
+  }
+
+  function syncLandmark(id: Landmark) {
+    if (id === currentLandmark) return;
+    clearCombatEffects();
+    currentLandmark = id;
+    waterRipples.resize(host, id, w, h);
+  }
+
   function emit(next: CombatVisualEvent) {
     if (!running || destroyed || document.hidden || host.hasAttribute("data-offscreen")) return;
+    if (host.dataset.panorama !== host.dataset.landmark) return;
+    syncLandmark(host.dataset.panorama as Landmark);
     const now = performance.now();
     if (next === "hit" && event !== "hit" && now - effectStartedAt < 550) return;
     const target = parent.querySelector(".combat-target-art")?.getBoundingClientRect();
@@ -218,10 +234,8 @@ export async function createRenderer(
     if (lightFilter) lightFilter.resources.lightUniforms.uniforms.uTime = clock;
     const id = host.dataset.panorama as Landmark,
       scene = scenes[id];
-    if (id !== currentLandmark) {
-      currentLandmark = id;
-      waterRipples.resize(host, id, w, h);
-    }
+    if (canvas.dataset.effect && id !== host.dataset.landmark) clearCombatEffects();
+    syncLandmark(id);
     const { intensity, storm, wind } = weatherAt(id, Date.now());
     const t = clock,
       age = Math.max(0, now - effectStartedAt) / 1000;
@@ -294,10 +308,7 @@ export async function createRenderer(
     if (running) {
       raf = requestAnimationFrame(draw);
     } else {
-      effectStartedAt = -Infinity;
-      burstLayer.visible = false;
-      waterRipples.clearDisturbance();
-      delete canvas.dataset.effect;
+      clearCombatEffects();
     }
   }
   function fallback() {

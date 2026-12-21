@@ -15,7 +15,7 @@ export interface BossTraining {
 }
 
 type TrainingAction =
-  | { type: "attack"; now: number; roll: number; counter?: Counter }
+  | { type: "attack"; now: number; roll: number; counter?: Counter; combo?: number }
   | { type: "cast"; now: number; skill: TrainingSkill };
 
 export function createBossTraining(zoneId: number): BossTraining {
@@ -54,7 +54,7 @@ export function bossTrainingReducer(session: BossTraining, action: TrainingActio
   if (session.finishedAt !== null) return session;
   const { state } = session;
   if (action.type === "attack") {
-    const { dmg, crit } = rollAttack(state, 1, action.now, action.roll, action.counter);
+    const { dmg, crit } = rollAttack(state, action.combo ?? 1, action.now, action.roll, action.counter);
     return hit(session, dmg, crit, action.now, Boolean(action.counter && action.counter !== "exposed"));
   }
 
