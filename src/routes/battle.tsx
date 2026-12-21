@@ -217,7 +217,7 @@ function BattlePage() {
       if (isBoss && !bossEffect(zone.id)) restartMobShake(250);
       if (!compactCombat()) setSlashKey(k => k + 1);
     }
-    showDamage(dmg, crit, Boolean(counter));
+    showDamage(dmg, crit, Boolean(counter && counter !== "exposed"));
   }
 
 

@@ -3,8 +3,9 @@ import { MOBS_PER_BOSS, ZONES, type Zone } from "./data";
 export const dodgeRecovery = 160;
 export const counterWindow = 2000;
 export const warningWindow = 900;
+export const exposureWindow = 2000;
 export const perfectWindow = 200;
-export type Counter = boolean | "perfect";
+export type Counter = boolean | "perfect" | "exposed";
 
 export function gradeDodge(remaining: number): Counter {
   if (remaining <= 0 || remaining > warningWindow) return false;
@@ -12,7 +13,7 @@ export function gradeDodge(remaining: number): Counter {
 }
 
 export function counterMultiplier(counter: Counter) {
-  return counter === "perfect" ? 1.6 : counter ? 1.35 : 1;
+  return counter === "exposed" ? 1.25 : counter === "perfect" ? 1.6 : counter ? 1.35 : 1;
 }
 
 export type ReactionMove = {
@@ -89,4 +90,9 @@ export function crossedReactionThreshold(before: number, health: number, thresho
 export function crossedBossMove(config: ReactionConfig, before: number, health: number) {
   if (crossedReactionThreshold(before, health, config.threshold)) return config;
   if (config.second && crossedReactionThreshold(before, health, config.second.threshold)) return config.second;
+}
+
+export function masteryMoves(config: ReactionConfig): ReactionMove[] {
+  const followUp = config.second ?? { ...config, threshold: config.threshold * .65 };
+  return [config, followUp, { ...config, threshold: followUp.threshold * .55 }];
 }

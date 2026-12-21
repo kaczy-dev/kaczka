@@ -291,7 +291,7 @@ function KaczygangPage() {
       if (!zone.landmark) restartHeroAttack(460);
       if (!isBoss || !bossEffect(zone.id) || !compactCombat()) restartShake(crit ? 380 : 250);
     }
-    showDamage(dmg, crit, Boolean(counter));
+    showDamage(dmg, crit, Boolean(counter && counter !== "exposed"));
     if (animate && defeated && (isBoss ? !bossEffect(zone.id) : !defeatedMob.art)) {
       setDeathFx({ id: Date.now() + Math.random(), emoji: defeatedMob.emoji, boss: isBoss });
     }

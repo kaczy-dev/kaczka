@@ -1,4 +1,4 @@
-import { gradeDodge, counterMultiplier } from "./bossReaction";
+import { gradeDodge, counterMultiplier, masteryMoves } from "./bossReaction";
 import { describe, expect, it } from "vitest";
 import { bossReaction, crossedBossMove, crossedReactionThreshold } from "./bossReaction";
 import { MOBS_PER_BOSS } from "./data";
@@ -51,4 +51,17 @@ describe("boss reactions", () => {
 it("grades the last 200 ms and rejects expired dodges", () => {
   expect([901, 900, 201, 200, 1, 0, -1].map(ms => counterMultiplier(gradeDodge(ms))))
     .toEqual([1, 1.35, 1.35, 1.6, 1.6, 1, 1]);
+});
+
+it("gives every boss three descending reaction thresholds for mastery", () => {
+  for (let zone = 0; zone < 10; zone++) {
+    const config = bossReaction(zone, MOBS_PER_BOSS - 1)!;
+    const [first, second, third] = masteryMoves(config);
+    expect(first).toBe(config);
+    if (config.second) expect(second).toBe(config.second);
+    expect(second.threshold).toBeLessThan(first.threshold);
+    expect(third.threshold).toBeLessThan(second.threshold);
+    expect(third.threshold).toBeGreaterThan(0);
+  }
+  expect(counterMultiplier("exposed")).toBe(1.25);
 });

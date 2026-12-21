@@ -429,3 +429,9 @@ html.left-handed .home-combat .combat-actions.lefty-swap .boss-dodge { order: -1
 .boss-reaction-cue[data-phase="counter"] .boss-warning-timer::before {
   background: #9de8c2;
 }
+
+.boss-reaction-cue[data-phase="exposed"] {
+  background: #102c25;
+  color: #b7ffdf;
+  outline: 1px solid #9de8c2;
+}

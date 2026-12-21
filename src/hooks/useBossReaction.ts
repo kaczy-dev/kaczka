@@ -1,10 +1,10 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  gradeDodge, type Counter, bossReaction, counterWindow, crossedBossMove, dodgeRecovery, warningWindow, type ReactionMove,
+  exposureWindow, gradeDodge, type Counter, bossReaction, counterWindow, masteryMoves, crossedReactionThreshold, dodgeRecovery, warningWindow, type ReactionMove,
 } from "@/game/bossReaction";
 import type { GameState } from "@/game/useGameState";
 
-type Phase = "idle" | "warning" | "dodged" | "counter" | "missed";
+type Phase = "idle" | "warning" | "dodged" | "counter" | "missed" | "exposed";
 type Runtime = { phase: Phase; until: number; buffered?: boolean; grade?: Counter };
 const idle: Runtime = { phase: "idle", until: 0 };
 const openDialog = '[role="dialog"]:is([data-state="open"], [aria-modal="true"]:not([data-state="closed"]))';
@@ -20,9 +20,11 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
   const health = state.mobMaxHp > 0 ? state.mobHp / state.mobMaxHp : 0;
   const previous = useRef({ encounter, health });
   const runtime = useRef(idle);
-  const pending = useRef<ReactionMove | undefined>(undefined);
+  const pending = useRef<ReactionMove[]>([]);
   const timer = useRef<number | undefined>(undefined);
   const [phase, setPhase] = useState<Phase>("idle");
+  const [counters, setCounters] = useState(0);
+  const counterCount = useRef(0);
   const [move, setMove] = useState<ReactionMove>();
   const attackRef = useRef(perform);
   useLayoutEffect(() => { attackRef.current = perform; }, [perform]);
@@ -34,7 +36,7 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
   }, []);
 
   const cancel = useCallback(() => {
-    pending.current = undefined;
+    pending.current = [];
     change(idle);
   }, [change]);
 
@@ -42,18 +44,21 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
     const before = previous.current;
     previous.current = { encounter, health };
     if (before.encounter !== encounter || health <= 0) {
+      counterCount.current = 0;
+      setCounters(0);
       cancel();
       return;
     }
     if (!config || isInterrupted()) {
-      pending.current = undefined;
+      pending.current = [];
       return;
     }
-    const crossed = crossedBossMove(config, before.health, health);
-    if (crossed) pending.current = crossed;
-    if (runtime.current.phase !== "idle" || !pending.current) return;
-    setMove(pending.current);
-    pending.current = undefined;
+    const moves = training ? [config] : masteryMoves(config);
+    if (health < before.health) {
+      pending.current.push(...moves.filter(move => crossedReactionThreshold(before.health, health, move.threshold)));
+    }
+    if (runtime.current.phase !== "idle" || pending.current.length === 0) return;
+    setMove(pending.current.shift());
     change({ phase: "warning", until: performance.now() + warningWindow });
     timer.current = window.setTimeout(() => {
       if (isInterrupted()) {
@@ -63,7 +68,7 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
       change({ phase: "missed", until: 0 });
       timer.current = window.setTimeout(() => change(idle), 550);
     }, warningWindow);
-  }, [cancel, change, config, encounter, health, isInterrupted, phase]);
+  }, [cancel, change, config, encounter, health, isInterrupted, phase, training]);
 
   useEffect(() => {
     if (phase === "idle") return;
@@ -95,6 +100,18 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
     };
   }, [cancel]);
 
+  function strikeCounter(grade: Counter) {
+    if (grade && !training) {
+      counterCount.current += 1;
+      setCounters(counterCount.current);
+      if (counterCount.current === 3) {
+        change({ phase: "exposed", until: performance.now() + exposureWindow });
+        timer.current = window.setTimeout(() => change(idle), exposureWindow);
+      }
+    }
+    attackRef.current(grade);
+  }
+
   function dodge() {
     const now = performance.now();
     if (runtime.current.phase !== "warning" || now >= runtime.current.until || isInterrupted()) return;
@@ -108,7 +125,7 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
       const { buffered, until } = runtime.current;
       if (buffered) {
         change(idle);
-        attackRef.current(performance.now() < until && grade);
+        strikeCounter(performance.now() < until && grade);
         return;
       }
       change({ phase: "counter", until, grade });
@@ -128,10 +145,14 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
     }
     const counter = Boolean(config && current.phase === "counter" && performance.now() < current.until);
     if (current.phase === "counter") change(idle);
-    attackRef.current(counter && (current.grade ?? true));
+    if (current.phase === "exposed" && performance.now() < current.until) {
+      attackRef.current("exposed");
+      return;
+    }
+    strikeCounter(counter && (current.grade ?? true));
   }
 
   return { config, move: phase === "idle" ? config : move ?? config,
     isSecondMove: phase !== "idle" && !!config?.second && move === config.second,
-    phase, dodge, attack, encounter, perfect: runtime.current.grade === "perfect" };
+    phase, dodge, attack, encounter, counters, perfect: runtime.current.grade === "perfect" };
 }

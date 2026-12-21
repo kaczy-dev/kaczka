@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { perfectWindow, dodgeRecovery, counterWindow, warningWindow } from "@/game/bossReaction";
+import { exposureWindow, perfectWindow, dodgeRecovery, counterWindow, warningWindow } from "@/game/bossReaction";
 import { Button } from "@/components/ui/button";
 import { useAttackButton } from "@/hooks/useCombatInput";
 import type { useBossReaction } from "@/hooks/useBossReaction";
@@ -24,6 +24,7 @@ export function BossReactionCue({ reaction }: { reaction: Reaction }) {
   const text = reaction.phase === "warning" ? reaction.move.warning
     : reaction.phase === "dodged" ? (reaction.perfect ? "Idealny unik!" : "Unik udany")
     : reaction.phase === "counter" ? (reaction.perfect ? "Idealna kontra +60%" : "Kontra +35%")
+    : reaction.phase === "exposed" ? "Boss odsłonięty · ataki +25%"
     : reaction.phase === "missed" ? "Okno uniku minęło" : "";
   const { kind } = reaction.config;
   const quip = reaction.phase === "missed" ? reaction.move.missed
@@ -34,14 +35,17 @@ export function BossReactionCue({ reaction }: { reaction: Reaction }) {
       data-perfect={reaction.perfect || undefined} data-second-move={reaction.isSecondMove || undefined}>
       {kind === "hook" && reaction.phase === "warning" && <span className="boss-hook" aria-hidden="true" />}
       {text && <span>{text}</span>}
+      {reaction.counters > 0 && reaction.counters < 3 && text &&
+        <small className="boss-reaction-quip">Kontry {reaction.counters}/3</small>}
       {reaction.phase === "warning" && <ReactionTimer />}
       {reaction.phase === "counter" && <ReactionTimer counter />}
+      {reaction.phase === "exposed" && <ReactionTimer exposed />}
       {quip && <small className="boss-reaction-quip">{quip}</small>}
     </div>
   </>;
 }
 
-export function ReactionTimer({ counter = false }: { counter?: boolean } = {}) {
+export function ReactionTimer({ counter = false, exposed = false }: { counter?: boolean; exposed?: boolean } = {}) {
   return <span className="boss-warning-timer" aria-hidden="true"
-    style={{ "--perfect-zone": counter ? "0%" : `${100 * perfectWindow / warningWindow}%`, "--warning-window": `${counter ? counterWindow - dodgeRecovery : warningWindow}ms` } as CSSProperties} />;
+    style={{ "--perfect-zone": counter || exposed ? "0%" : `${100 * perfectWindow / warningWindow}%`, "--warning-window": `${exposed ? exposureWindow : counter ? counterWindow - dodgeRecovery : warningWindow}ms` } as CSSProperties} />;
 }
