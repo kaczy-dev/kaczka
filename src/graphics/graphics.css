@@ -541,3 +541,8 @@ html.reduce-motion .pub-wave-coasters { display: none; }
   .waly-wave-reflections { display: none; }
 }
 html.reduce-motion .waly-wave-reflections { display: none; }
+
+/* CSS scenery also runs when the optional Pixi renderer is unavailable. */
+.szczecin-scene[data-document-hidden] :is(*, *::before, *::after) {
+  animation-play-state: paused !important;
+}

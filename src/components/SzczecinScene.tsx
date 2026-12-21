@@ -160,12 +160,17 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss, s
   useEffect(() => {
     const refresh = () => setLight(readSceneLight());
     const timerId = window.setInterval(refresh, 60_000);
-    document.addEventListener("visibilitychange", refresh);
+    const updateVisibility = () => {
+      sceneRef.current?.toggleAttribute("data-document-hidden", document.hidden);
+      if (!document.hidden) refresh();
+    };
+    updateVisibility();
+    document.addEventListener("visibilitychange", updateVisibility);
     return () => {
       window.clearInterval(timerId);
-      document.removeEventListener("visibilitychange", refresh);
+      document.removeEventListener("visibilitychange", updateVisibility);
     };
-  }, []);
+  }, [sceneRef]);
   if (!zone.landmark) return null;
   const layers = shown && shown !== zone.landmark ? [shown, zone.landmark] : [zone.landmark];
   const sceneEffect = shown && szczecinScenes[shown].effect;
