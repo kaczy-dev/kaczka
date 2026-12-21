@@ -196,5 +196,9 @@ export function createWaterRipples(stage: Container, ringTexture: Texture, light
     return true;
   }
 
-  return { resize, disturb, draw };
+  function clearDisturbance() {
+    disturbance = undefined;
+  }
+
+  return { resize, disturb, draw, clearDisturbance };
 }

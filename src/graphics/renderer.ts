@@ -168,7 +168,7 @@ export async function createRenderer(
   parent.addEventListener("pointermove", point);
   parent.addEventListener("pointerdown", point);
   function emit(next: CombatVisualEvent) {
-    if (!running || destroyed) return;
+    if (!running || destroyed || document.hidden || host.hasAttribute("data-offscreen")) return;
     const now = performance.now();
     if (next === "hit" && event !== "hit" && now - effectStartedAt < 550) return;
     const target = parent.querySelector(".combat-target-art")?.getBoundingClientRect();
@@ -296,6 +296,7 @@ export async function createRenderer(
     } else {
       effectStartedAt = -Infinity;
       burstLayer.visible = false;
+      waterRipples.clearDisturbance();
       delete canvas.dataset.effect;
     }
   }
