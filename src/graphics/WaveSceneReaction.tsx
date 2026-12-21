@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import type { CombatVisualEvent } from "./scenes";
 
-export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kasprowicza" | "lucznicza" | "zamek" | "szmaragdowe" }) {
+export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kasprowicza" | "lucznicza" | "zamek" | "szmaragdowe" | "quistorp" }) {
   const host = useRef<HTMLDivElement>(null);
   const [gust, setGust] = useState(0);
 
@@ -42,6 +42,9 @@ export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kaspro
       )}
       {gust > 0 && place === "szmaragdowe" && (
         <div key={gust} className="emerald-wave-ripples"><span /><span /></div>
+      )}
+      {gust > 0 && place === "quistorp" && (
+        <div key={gust} className="quistorp-wave-leaves"><span /><span /><span /></div>
       )}
       {gust > 0 && place === "zamek" && <span key={gust} className="castle-wave-dust" />}
     </div>

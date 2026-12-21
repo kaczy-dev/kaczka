@@ -408,3 +408,30 @@
   .emerald-wave-ripples { display: none; }
 }
 html.reduce-motion .emerald-wave-ripples { display: none; }
+
+.quistorp-wave-leaves {
+  position: absolute;
+  inset: auto 16% 15%;
+  height: 24%;
+  pointer-events: none;
+}
+.quistorp-wave-leaves span {
+  position: absolute;
+  inset: auto auto 12% 18%;
+  width: 9px;
+  height: 6px;
+  border-radius: 80% 10%;
+  background: #d3b15b;
+  animation: quistorp-leaf-lift 780ms ease-out both;
+}
+.quistorp-wave-leaves span:nth-child(2) { left: 44%; animation-delay: 80ms; }
+.quistorp-wave-leaves span:nth-child(3) { left: 65%; animation-delay: 150ms; }
+@keyframes quistorp-leaf-lift {
+  from { transform: translate(0, 0) rotate(0); opacity: 0; }
+  20% { opacity: .9; }
+  to { transform: translate(52px, -34px) rotate(145deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quistorp-wave-leaves { display: none; }
+}
+html.reduce-motion .quistorp-wave-leaves { display: none; }
