@@ -1,6 +1,6 @@
 import { goldenWaveWindow } from "@/game/skills";
 import { enemyPhase } from "@/game/enemyTraits";
-import { emitVisual } from "@/graphics/Graphics";
+import { emitVisual, sceneForArenaControl } from "@/graphics/Graphics";
 import { useEffect, useRef, useState } from "react";
 import { MobPortrait } from "@/components/MobPortrait";
 import { MOBS_PER_BOSS, ZONES, type Mob, type Zone } from "@/game/data";
@@ -98,7 +98,7 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit, ma
     const manualStrike = manualHit != null && manualHit !== before.manualHit;
     const counter = manualStrike && manualCounter;
     const critical = criticalHit && criticalHit !== before.criticalHit;
-    const scene = portrait.current?.closest(".arena-stage, .battle-target-stage")?.querySelector(".szczecin-scene");
+    const scene = sceneForArenaControl(portrait.current);
     if (bossDefeated) emitVisual("victory", scene);
     else if (cast) emitVisual(cast, scene);
     else if (counter) emitVisual("counter", scene);

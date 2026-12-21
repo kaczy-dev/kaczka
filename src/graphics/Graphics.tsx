@@ -85,6 +85,10 @@ export function useGraphics() {
   }, []);
   return ref;
 }
+export function sceneForArenaControl(control: Element | null) {
+  return control?.closest(".arena-stage, .battle-target-stage, .battle-card")?.querySelector(".szczecin-scene");
+}
+
 export function emitVisual(detail: CombatVisualEvent, scene?: Element | null) {
   (scene ?? window).dispatchEvent(new CustomEvent("city-fx", { detail, bubbles: true }));
 }

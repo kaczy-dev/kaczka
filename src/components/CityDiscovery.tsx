@@ -1,6 +1,6 @@
 import { playTramBell } from "@/game/audio";
 import duck from "@/assets/mob-chick.webp";
-import { emitVisual } from "@/graphics/Graphics";
+import { emitVisual, sceneForArenaControl } from "@/graphics/Graphics";
 import { Bookmark, Check, Compass, MapPin } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
@@ -57,6 +57,7 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
   const [activation, setActivation] = useState(0);
   const [hunt, setHunt] = useState<ReturnType<typeof readDailyCityHunt>>();
   const [searching, setSearching] = useState(false);
+  const discoveryTrigger = useRef<HTMLButtonElement>(null);
   const huntSpot = useRef<HTMLButtonElement>(null);
   const huntStatus = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -80,7 +81,7 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
       }
     }}>
       <DialogTrigger asChild>
-        <button type="button" className="city-discovery-button" aria-label="Rozejrzyj się" title="Rozejrzyj się">
+        <button type="button" ref={discoveryTrigger} className="city-discovery-button" aria-label="Rozejrzyj się" title="Rozejrzyj się">
           <Compass size={21} aria-hidden />
         </button>
       </DialogTrigger>
@@ -129,7 +130,7 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
             <button type="button" className="secret-duck" disabled={found}
               style={{ left: postcard.x > 50 ? "18%" : "77%", top: postcard.y > 60 ? "31%" : "72%" }}
               aria-label={found ? "Kaczka znaleziona" : "Znajdź ukrytą kaczkę"}
-              onClick={() => { findHiddenDuck(landmark); emitVisual("discover"); }}>
+              onClick={() => { findHiddenDuck(landmark); emitVisual("discover", sceneForArenaControl(discoveryTrigger.current)); }}>
               <img src={duck} alt="" width={24} height={24} />
             </button>
           )}
@@ -139,7 +140,7 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
               aria-label={collected ? `${action} · odkryte` : `${action} · odkryj`}
               onClick={() => {
                 if (landmark === "dworzec-niebuszewo") playTramBell();
-                emitVisual("discover");
+                emitVisual("discover", sceneForArenaControl(discoveryTrigger.current));
                 if (!collected) collectCityDiscovery(landmark);
                 setActivation(value => value + 1);
               }}>
