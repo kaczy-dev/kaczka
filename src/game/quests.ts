@@ -9,7 +9,8 @@ export type QuestMetric =
   | "critHits"
   | "drops"
   | "skillCasts"
-  | "upgrades";
+  | "upgrades"
+  | "furyWaves";
 
 export interface QuestTemplate {
   metric: QuestMetric;
@@ -19,6 +20,8 @@ export interface QuestTemplate {
   base: number;
   /** Mnożnik nagrody względem trudności. */
   reward: number;
+  minLevel?: number;
+  maxTarget?: number;
 }
 
 export const QUEST_TEMPLATES: QuestTemplate[] = [
@@ -29,6 +32,7 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
   { metric: "critHits",   icon: "💥", base: 25,  reward: 1.3, label: (t) => `Wyprowadź ${t} trafień krytycznych` },
   { metric: "drops",      icon: "🎁", base: 8,   reward: 1.5, label: (t) => `Zdobądź ${t} dropów` },
   { metric: "skillCasts", icon: "✨", base: 6,   reward: 1.4, label: (t) => `Użyj ${t}× umiejętności` },
+  { metric: "furyWaves", icon: "🌊", base: 2, reward: 1.6, minLevel: 5, maxTarget: 3, label: (t) => `Użyj ${t}× Złotej Fali podczas Furii` },
   { metric: "upgrades",   icon: "🔨", base: 4,   reward: 1.4, label: (t) => `Ulepsz ekwipunek ${t}×` },
 ];
 
@@ -84,7 +88,7 @@ function mulberry32(seed: number) {
 /** Losuje zestaw misji na dany dzień. Deterministyczne dla (day, level). */
 export function rollDailyQuests(day: string, level: number): DailyQuest[] {
   const rnd = mulberry32(hashString(`${day}|${Math.max(1, level)}`));
-  const pool = [...QUEST_TEMPLATES];
+  const pool = QUEST_TEMPLATES.filter(template => level >= (template.minLevel ?? 1));
   const picked: DailyQuest[] = [];
   const lvlScale = 1 + Math.max(0, level - 1) * 0.12;
 
@@ -92,7 +96,7 @@ export function rollDailyQuests(day: string, level: number): DailyQuest[] {
     const idx = Math.floor(rnd() * pool.length);
     const tpl = pool.splice(idx, 1)[0];
     const variance = 0.85 + rnd() * 0.45; // 0.85 – 1.30
-    const target = Math.max(1, Math.round(tpl.base * lvlScale * variance));
+    const target = Math.min(tpl.maxTarget ?? Infinity, Math.max(1, Math.round(tpl.base * lvlScale * variance)));
     const difficulty = target / tpl.base;
     picked.push({
       id: `${day}-${tpl.metric}`,

@@ -4,7 +4,7 @@ import { useEffect, useReducer, useRef, useState } from "react";
 import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
-import { SKILL_BY_ID, emptySkills, activeMultipliers, waveDamageMultiplier, goldenWaveWindow, isReady, startSkill, type SkillId, type SkillsState } from "./skills";
+import { SKILL_BY_ID, emptySkills, activeMultipliers, waveDamageMultiplier, goldenWaveWindow, isActive, isReady, startSkill, type SkillId, type SkillsState } from "./skills";
 import { cityCombatEvent, cityFuryBonus } from "./cityCombatEvents";
 import { emptyDaily, rollDailyQuests, todayKey, isQuestComplete, isYesterday, templateFor, type DailyState } from "./quests";
 import { formatDuration, trackEvent } from "./events";
@@ -33,6 +33,7 @@ export interface LifetimeTotals {
   dmgDealt: number;
   playSeconds: number;
   skillCasts: number;
+  furyWaves: number;
   /** v4: liczba zdobytych dropów (do misji dziennych). */
   drops: number;
   /** Wszystkie faktycznie wylosowane legendarne przedmioty, także offline. */
@@ -304,7 +305,7 @@ function applyLevelUps(state: GameState, silent = false): GameState {
 }
 
 function emptyTotals(): LifetimeTotals {
-  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0, drops: 0, legendaryDrops: 0, upgrades: 0, roundsWon: 0 };
+  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0, furyWaves: 0, drops: 0, legendaryDrops: 0, upgrades: 0, roundsWon: 0 };
 }
 
 function initialState(): GameState {
@@ -891,6 +892,7 @@ function baseReducer(state: GameState, action: Action): GameState {
       return { ...state, gold, shop, inventory: inv, log: pushLog(state.log, `🛒 Kupiono ${bought} przedmiot${bought === 1 ? "" : "y"} ze sklepu`) };
     }
     case "castSkill": {
+      state = rolloverDaily(state);
       const def = SKILL_BY_ID[action.id];
       if (!def) return state;
       if (state.level < def.unlockLevel) return state;
@@ -911,6 +913,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         const res = dealDamageEx(next, dmg, { goldMul: 1.5 });
         next = {
           ...res.state,
+          totals: { ...res.state.totals, furyWaves: res.state.totals.furyWaves + Number(isActive(state.skills.furia, now)) },
           log: pushLog(res.state.log, `💰 Złota Fala — ${dmg} dmg`),
         };
       }

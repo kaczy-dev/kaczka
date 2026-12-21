@@ -128,6 +128,8 @@ it("wzmacnia Falę w Furii i zachowuje zgodność treningu z kampanią", () => {
   expect(training.lastHit?.damage).toBe(clickDamage(buffed.state) * 10);
   expect(training.state.mobHp).toBe(campaign.mobHp);
   expect(training.boostedWaves).toBe(0);
+  expect(campaign.totals.furyWaves).toBe(1);
+  expect(gameReducer(buffed.state, { type: "castSkill", id: "furia" }).totals.furyWaves).toBe(0);
   const expired = bossTrainingReducer(buffed, { ...cast, now: buffed.state.skills.furia.activeUntil });
   expect(expired.lastHit?.damage).toBe(clickDamage(buffed.state) * 8);
 });
