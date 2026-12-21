@@ -312,7 +312,7 @@ function BattlePage() {
               </div>
             )}
             {zone.landmark === "lucznicza" && <LuczniczaCorner />}
-            <CombatTargetStatus state={state} name={currentMob.name} boss={isBoss} stats={[
+            <CombatTargetStatus state={state} reactionActive={reaction.phase !== "idle"} name={currentMob.name} boss={isBoss} stats={[
               { label: "Klik", value: `${clickDmg} dmg`, accent: "primary" },
               { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
               { label: "Szansa krytu", value: `${Math.round(critChance * 100)}% × ${critMult.toFixed(1)}`, accent: "destructive" },

@@ -30,12 +30,13 @@
 .combat-target-title {
   font-size: clamp(.85rem, 2.8vw, 1.15rem);
   line-height: 1.2;
+  font-weight: 750;
   overflow-wrap: anywhere;
 }
 
 .combat-target-status[data-boss] {
-  border-color: #db995b;
-  background: linear-gradient(115deg, #332231, #111b2b 68%);
+  border-color: #d7a260;
+  background: linear-gradient(115deg, #3b1b2c, #111b2b 72%);
 }
 
 .combat-boss-label {

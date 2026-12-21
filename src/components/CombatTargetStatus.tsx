@@ -10,12 +10,16 @@ type Props = {
   state: GameState;
   name: string;
   boss: boolean;
+  reactionActive: boolean;
   stats: NonNullable<ComponentProps<typeof BarTooltip>["extraRows"]>;
 };
 
-export function CombatTargetStatus({ state, name, boss, stats }: Props) {
+export function CombatTargetStatus({ state, name, boss, stats, reactionActive }: Props) {
   const trait = enemyPhase(state);
   const wave = boss && state.mobHp > 0 && state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
+  const showWave = !reactionActive && wave && trait?.tone !== "exposed" &&
+    (wave.timing === "active" || (!trait && wave.timing === "upcoming"));
+
   return (
     <div className="combat-target-status" data-boss={boss || undefined} data-wave-timing={wave?.timing}>
       <div className="combat-target-caption">
@@ -41,19 +45,18 @@ export function CombatTargetStatus({ state, name, boss, stats }: Props) {
           wave={wave}
         />
       </BarTooltip>
-      {trait && (
+      {!reactionActive && trait && !showWave && (
         <p className="combat-enemy-trait" data-tone={trait.tone} aria-live="polite">
           <strong>{trait.title}</strong> · {trait.hint}
           {trait.quip && <span className="sr-only"> „{trait.quip}”</span>}
         </p>
       )}
-      {wave && (!trait?.waveBonus || wave.timing === "active") && (
+      {showWave && (
         <p className="combat-wave-label" role="status">
           {wave.timing === "active" && (
             <>Boss odsłonięty · Fala ×2{wave.furyBonus > 0 && ` · Furia +${wave.furyBonus}%`}</>
           )}
           {wave.timing === "upcoming" && `Zachowaj Falę · ${wave.min}–${wave.max}% HP`}
-          {wave.timing === "passed" && "Okno minęło · Fala bez premii"}
         </p>
       )}
     </div>
