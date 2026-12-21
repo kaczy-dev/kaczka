@@ -1,3 +1,4 @@
+import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { useMobileCombat } from "@/hooks/use-mobile";
 import { combatNumber } from "@/game/combatNumber";
@@ -201,10 +202,10 @@ function BattlePage() {
 
   const reaction = useBossReaction(state, strike);
   const attack = reaction.attack;
-  const attackInput = useAttackButton(attack);
+  const attackInput = useAttackButton(attack, reaction.phase === "idle" ? reaction.encounter : undefined);
   const { burst, showDamage } = useDamageBurst(state.zoneId, state.totals.kills);
 
-  function strike(counter: boolean) {
+  function strike(counter: Counter) {
     const now = performance.now();
     const newCombo = now - streak.current.last < COMBO_WINDOW_MS ? streak.current.hits + 1 : 1;
     streak.current = { hits: newCombo, last: now };
@@ -216,7 +217,7 @@ function BattlePage() {
       if (isBoss && !bossEffect(zone.id)) restartMobShake(250);
       if (!compactCombat()) setSlashKey(k => k + 1);
     }
-    showDamage(dmg, crit, counter);
+    showDamage(dmg, crit, Boolean(counter));
   }
 
 

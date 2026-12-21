@@ -1,3 +1,4 @@
+import { gradeDodge, counterMultiplier } from "./bossReaction";
 import { describe, expect, it } from "vitest";
 import { bossReaction, crossedBossMove, crossedReactionThreshold } from "./bossReaction";
 import { MOBS_PER_BOSS } from "./data";
@@ -33,6 +34,7 @@ describe("boss reactions", () => {
     };
     const normal = rollAttack(state, 1, 0, 0.99);
     const counter = rollAttack(state, 1, 0, 0.99, true);
+    expect(rollAttack(state, 1, 0, .99, "perfect").dmg).toBe(Math.round(normal.dmg * 1.6));
     expect(counter).toEqual({ dmg: Math.round(normal.dmg * 1.35), crit: normal.crit });
   });
 
@@ -44,4 +46,9 @@ describe("boss reactions", () => {
     expect(crossedBossMove(config, secondThreshold, secondThreshold - .01)).toBeUndefined();
     expect(crossedBossMove(config, 1, 0)).toBeUndefined();
   });
+});
+
+it("grades the last 200 ms and rejects expired dodges", () => {
+  expect([901, 900, 201, 200, 1, 0, -1].map(ms => counterMultiplier(gradeDodge(ms))))
+    .toEqual([1, 1.35, 1.35, 1.6, 1.6, 1, 1]);
 });

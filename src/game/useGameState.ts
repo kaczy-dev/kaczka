@@ -1,3 +1,4 @@
+import { counterMultiplier, type Counter } from "./bossReaction";
 import { enemyPhase } from "./enemyTraits";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
@@ -242,7 +243,7 @@ export function comboBonus(combo: number) {
   return Math.min(3, Math.floor(combo / 5));
 }
 
-export function rollAttack(state: GameState, combo: number, now: number, roll: number, counter = false) {
+export function rollAttack(state: GameState, combo: number, now: number, roll: number, counter: Counter = false) {
   const mults = activeMultipliers(state.skills, now);
   let localBonus = 0;
   if (state.skills.furia.activeUntil > now) {
@@ -259,7 +260,7 @@ export function rollAttack(state: GameState, combo: number, now: number, roll: n
   const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus + (phase?.criticalChanceBonus ?? 0));
   const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus(combo) * base;
   const damage = applyEnemyTrait(state, dmg, combo, crit, now, phase);
-  return { dmg: counter ? Math.round(damage * 1.35) : damage, crit };
+  return { dmg: counter ? Math.round(damage * counterMultiplier(counter)) : damage, crit };
 }
 
 function applyEnemyTrait(state: GameState, damage: number, combo: number, critical: boolean, now: number, phase = enemyPhase(state)) {
@@ -1153,7 +1154,7 @@ export function useGameState() {
   }, [loaded, state]);
 
   /** Wykonaj klik z rzutem krytycznym — zwraca info dla UI. */
-  function performClick(combo = 0, counter = false): { dmg: number; crit: boolean } {
+  function performClick(combo = 0, counter: Counter = false): { dmg: number; crit: boolean } {
     const { dmg, crit } = rollAttack(state, combo, Date.now(), Math.random(), counter);
     dispatch({ type: "click", dmg, crit });
     return { dmg, crit };

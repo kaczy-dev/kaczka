@@ -1,5 +1,5 @@
 import type { CSSProperties } from "react";
-import { warningWindow } from "@/game/bossReaction";
+import { perfectWindow, dodgeRecovery, counterWindow, warningWindow } from "@/game/bossReaction";
 import { Button } from "@/components/ui/button";
 import { useAttackButton } from "@/hooks/useCombatInput";
 import type { useBossReaction } from "@/hooks/useBossReaction";
@@ -22,8 +22,8 @@ export function BossDodge({ reaction }: { reaction: Reaction }) {
 export function BossReactionCue({ reaction }: { reaction: Reaction }) {
   if (!reaction.config || !reaction.move) return null;
   const text = reaction.phase === "warning" ? reaction.move.warning
-    : reaction.phase === "dodged" ? "Unik udany"
-    : reaction.phase === "counter" ? "Kontra gotowa"
+    : reaction.phase === "dodged" ? (reaction.perfect ? "Idealny unik!" : "Unik udany")
+    : reaction.phase === "counter" ? (reaction.perfect ? "Idealna kontra +60%" : "Kontra +35%")
     : reaction.phase === "missed" ? "Okno uniku minęło" : "";
   const { kind } = reaction.config;
   const quip = reaction.phase === "missed" ? reaction.move.missed
@@ -31,16 +31,17 @@ export function BossReactionCue({ reaction }: { reaction: Reaction }) {
   return <>
     {kind === "hook" && <CraneCombatPilot warning={reaction.phase === "warning"} />}
     <div className="boss-reaction-cue" role="status" data-phase={reaction.phase} data-kind={kind}
-      data-second-move={reaction.isSecondMove || undefined}>
+      data-perfect={reaction.perfect || undefined} data-second-move={reaction.isSecondMove || undefined}>
       {kind === "hook" && reaction.phase === "warning" && <span className="boss-hook" aria-hidden="true" />}
       {text && <span>{text}</span>}
       {reaction.phase === "warning" && <ReactionTimer />}
+      {reaction.phase === "counter" && <ReactionTimer counter />}
       {quip && <small className="boss-reaction-quip">{quip}</small>}
     </div>
   </>;
 }
 
-export function ReactionTimer() {
+export function ReactionTimer({ counter = false }: { counter?: boolean } = {}) {
   return <span className="boss-warning-timer" aria-hidden="true"
-    style={{ "--warning-window": `${warningWindow}ms` } as CSSProperties} />;
+    style={{ "--perfect-zone": counter ? "0%" : `${100 * perfectWindow / warningWindow}%`, "--warning-window": `${counter ? counterWindow - dodgeRecovery : warningWindow}ms` } as CSSProperties} />;
 }

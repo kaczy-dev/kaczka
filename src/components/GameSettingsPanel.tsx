@@ -1,3 +1,4 @@
+import { holdAttackEnabled, holdAttackKey } from "@/hooks/useCombatInput";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
@@ -11,6 +12,8 @@ const CHANNELS: { id: VolumeChannel; label: string; test?: () => void }[] = [
 ];
 
 export function GameSettingsPanel({ round }: { round?: { target: number; onChange: (target: number) => void } }) {
+  const [hold, setHold] = useState(false);
+  useEffect(() => setHold(holdAttackEnabled()), []);
   const [vol, setVol] = useState<Volumes>(DEFAULT_VOLUMES);
   const [target, setTarget] = useState(round?.target);
 
@@ -26,6 +29,17 @@ export function GameSettingsPanel({ round }: { round?: { target: number; onChang
     <Card className="p-3 space-y-4 border-primary/30">
       <h3 className="font-display text-base">{round ? "Dźwięk i rundy" : "Dźwięk"}</h3>
 
+      <label className="flex min-h-11 items-center gap-3 text-sm">
+        <input type="checkbox" className="size-5 shrink-0" checked={hold} onChange={event => {
+          try {
+            localStorage.setItem(holdAttackKey, event.target.checked ? "1" : "0");
+            setHold(event.target.checked);
+          } catch { setHold(false); }
+        }} />
+        <span>Seria po przytrzymaniu
+          <small className="block text-muted-foreground">Przytrzymaj cel lub Atakuj przez 0,35 s. Seria kończy się przy zmianie celu lub ostrzeżeniu bossa.</small>
+        </span>
+      </label>
       {round && <div className="space-y-1.5">
         <div className="flex items-center justify-between text-sm">
           <span className="font-semibold">🎯 Punkty do wygrania rundy</span>

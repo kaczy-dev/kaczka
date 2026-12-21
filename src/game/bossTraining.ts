@@ -1,3 +1,4 @@
+import type { Counter } from "./bossReaction";
 import { MOBS_PER_BOSS, ZONES } from "./data";
 import { goldenWaveMultiplier, SKILL_BY_ID, isReady, startSkill } from "./skills";
 import { clickDamage, createInitialState, rollAttack, type GameState } from "./useGameState";
@@ -14,7 +15,7 @@ export interface BossTraining {
 }
 
 type TrainingAction =
-  | { type: "attack"; now: number; roll: number; counter?: boolean }
+  | { type: "attack"; now: number; roll: number; counter?: Counter }
   | { type: "cast"; now: number; skill: TrainingSkill };
 
 export function createBossTraining(zoneId: number): BossTraining {

@@ -3,6 +3,17 @@ import { MOBS_PER_BOSS, ZONES, type Zone } from "./data";
 export const dodgeRecovery = 160;
 export const counterWindow = 2000;
 export const warningWindow = 900;
+export const perfectWindow = 200;
+export type Counter = boolean | "perfect";
+
+export function gradeDodge(remaining: number): Counter {
+  if (remaining <= 0 || remaining > warningWindow) return false;
+  return remaining <= perfectWindow ? "perfect" : true;
+}
+
+export function counterMultiplier(counter: Counter) {
+  return counter === "perfect" ? 1.6 : counter ? 1.35 : 1;
+}
 
 export type ReactionMove = {
   threshold: number;

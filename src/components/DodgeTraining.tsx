@@ -21,7 +21,7 @@ export function DodgeTraining({ zoneId }: { zoneId: number }) {
       </DialogTrigger>
       <DialogContent data-dodge-training>
         <DialogTitle>Trening uniku · {ZONES[zoneId].name}</DialogTitle>
-        <DialogDescription>Po sygnale dotknij „Unik” lub naciśnij D. Po udanym uniku wykonaj kontrę.</DialogDescription>
+        <DialogDescription>Po sygnale dotknij „Unik” lub naciśnij D. Kontra daje +35% obrażeń. Unik w turkusowej strefie w ostatnich 200 ms daje +60%.</DialogDescription>
         <TrainingSession zoneId={zoneId} threshold={config.threshold} />
       </DialogContent>
     </Dialog>
@@ -45,7 +45,7 @@ function TrainingAttempt({ zoneId, threshold }: { zoneId: number; threshold: num
   const [result, setResult] = useState("");
   const reaction = useBossReaction({
     zoneId, mobIndex: bossIndex, mobMaxHp: 1, mobHp: hp, totals: { kills: 0 }, lastSavedTs: 0,
-  }, counter => { if (counter) setResult("Kontra zaliczona"); }, true);
+  }, counter => { if (counter) setResult(counter === "perfect" ? "Idealna kontra +60%" : "Kontra zaliczona"); }, true);
   const dodgeInput = useAttackButton(reaction.dodge);
   const attackInput = useAttackButton(reaction.attack);
   const previousPhase = useRef(reaction.phase);
@@ -78,8 +78,8 @@ function TrainingAttempt({ zoneId, threshold }: { zoneId: number; threshold: num
 
   const canCounter = reaction.phase === "dodged" || reaction.phase === "counter";
   const message = result || (reaction.phase === "warning" ? reaction.config?.warning
-    : reaction.phase === "dodged" ? "Unik udany"
-    : reaction.phase === "counter" ? "Kontra gotowa"
+    : reaction.phase === "dodged" ? (reaction.perfect ? "Idealny unik!" : "Unik udany")
+    : reaction.phase === "counter" ? (reaction.perfect ? "Idealna kontra +60%" : "Kontra +35%")
     : hp > threshold ? "Przygotuj się…" : "Powtórz próbę, aby spróbować ponownie.");
 
   return (

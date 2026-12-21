@@ -1,3 +1,4 @@
+import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { Swords, Castle, Coins } from "lucide-react";
 import { MobileNavigation } from "@/components/MobileNavigation";
@@ -269,7 +270,7 @@ function KaczygangPage() {
 
   const reaction = useBossReaction(state, strike);
   const handleClick = reaction.attack;
-  const attackInput = useAttackButton(handleClick);
+  const attackInput = useAttackButton(handleClick, reaction.phase === "idle" ? reaction.encounter : undefined);
   const { burst, showDamage } = useDamageBurst(state.zoneId, state.totals.kills);
 
   useEffect(() => {
@@ -278,7 +279,7 @@ function KaczygangPage() {
     return () => window.clearTimeout(timer);
   }, [deathFx]);
 
-  function strike(counter: boolean) {
+  function strike(counter: Counter) {
     const defeatedMob = currentMob;
     const { dmg, crit } = performClick(0, counter);
     const animate = !shouldReduceMotion();
@@ -290,7 +291,7 @@ function KaczygangPage() {
       if (!zone.landmark) restartHeroAttack(460);
       if (!isBoss || !bossEffect(zone.id) || !compactCombat()) restartShake(crit ? 380 : 250);
     }
-    showDamage(dmg, crit, counter);
+    showDamage(dmg, crit, Boolean(counter));
     if (animate && defeated && (isBoss ? !bossEffect(zone.id) : !defeatedMob.art)) {
       setDeathFx({ id: Date.now() + Math.random(), emoji: defeatedMob.emoji, boss: isBoss });
     }

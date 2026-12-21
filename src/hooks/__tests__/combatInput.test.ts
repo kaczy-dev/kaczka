@@ -56,3 +56,14 @@ it("ignoruje ruch drugiego palca przy dotyku przycisku", () => {
   expect(gesture.onPointerUp(first)).toBe(true);
   expect(gesture.acceptClick(1)).toBe(true);
 });
+
+it("nie dolicza dotknięcia po serii i przyjmuje następne stuknięcie", () => {
+  const gesture = createCombatGesture();
+  gesture.onPointerDown(point);
+  gesture.suppressTap();
+  expect(gesture.onPointerUp(point)).toBe(false);
+  expect(gesture.acceptClick(1)).toBe(false);
+  gesture.onPointerDown(point);
+  expect(gesture.onPointerUp(point)).toBe(true);
+  expect(gesture.acceptClick(1)).toBe(true);
+});

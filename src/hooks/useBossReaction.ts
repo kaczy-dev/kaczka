@@ -1,18 +1,18 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  bossReaction, counterWindow, crossedBossMove, dodgeRecovery, warningWindow, type ReactionMove,
+  gradeDodge, type Counter, bossReaction, counterWindow, crossedBossMove, dodgeRecovery, warningWindow, type ReactionMove,
 } from "@/game/bossReaction";
 import type { GameState } from "@/game/useGameState";
 
 type Phase = "idle" | "warning" | "dodged" | "counter" | "missed";
-type Runtime = { phase: Phase; until: number; buffered?: boolean };
+type Runtime = { phase: Phase; until: number; buffered?: boolean; grade?: Counter };
 const idle: Runtime = { phase: "idle", until: 0 };
 const openDialog = '[role="dialog"]:is([data-state="open"], [aria-modal="true"]:not([data-state="closed"]))';
 
 type ReactionState = Pick<GameState, "zoneId" | "mobIndex" | "mobMaxHp" | "mobHp" | "lastSavedTs">
   & { totals: Pick<GameState["totals"], "kills"> };
 
-export function useBossReaction(state: ReactionState, perform: (counter: boolean) => void, training = false) {
+export function useBossReaction(state: ReactionState, perform: (counter: Counter) => void, training = false) {
   const isInterrupted = useCallback(() => document.hidden ||
     Boolean(document.querySelector(training ? `${openDialog}:not([data-dodge-training])` : openDialog)), [training]);
   const config = bossReaction(state.zoneId, state.mobIndex);
@@ -98,7 +98,8 @@ export function useBossReaction(state: ReactionState, perform: (counter: boolean
   function dodge() {
     const now = performance.now();
     if (runtime.current.phase !== "warning" || now >= runtime.current.until || isInterrupted()) return;
-    change({ phase: "dodged", until: now + counterWindow });
+    const grade = gradeDodge(runtime.current.until - now);
+    change({ phase: "dodged", until: now + counterWindow, grade });
     timer.current = window.setTimeout(() => {
       if (isInterrupted()) {
         cancel();
@@ -107,10 +108,10 @@ export function useBossReaction(state: ReactionState, perform: (counter: boolean
       const { buffered, until } = runtime.current;
       if (buffered) {
         change(idle);
-        attackRef.current(performance.now() < until);
+        attackRef.current(performance.now() < until && grade);
         return;
       }
-      change({ phase: "counter", until });
+      change({ phase: "counter", until, grade });
       timer.current = window.setTimeout(() => change(idle), Math.max(0, until - performance.now()));
     }, dodgeRecovery);
   }
@@ -127,10 +128,10 @@ export function useBossReaction(state: ReactionState, perform: (counter: boolean
     }
     const counter = Boolean(config && current.phase === "counter" && performance.now() < current.until);
     if (current.phase === "counter") change(idle);
-    attackRef.current(counter);
+    attackRef.current(counter && (current.grade ?? true));
   }
 
   return { config, move: phase === "idle" ? config : move ?? config,
     isSecondMove: phase !== "idle" && !!config?.second && move === config.second,
-    phase, dodge, attack };
+    phase, dodge, attack, encounter, perfect: runtime.current.grade === "perfect" };
 }

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 
 export function compactCombat() {
@@ -28,6 +28,7 @@ export function createCombatGesture() {
   let ready = false;
   let target: EventTarget | undefined;
   let cancelled = false;
+  let suppress = false;
   function checkMovement(event: Position) {
     const point = start;
     if (point && point.id === event.pointerId && Math.hypot(event.clientX - point.x, event.clientY - point.y) > 10) {
@@ -40,13 +41,15 @@ export function createCombatGesture() {
       start = { x: event.clientX, y: event.clientY, id: event.pointerId, target: event.currentTarget };
       ready = false;
       cancelled = false;
+      suppress = false;
     },
+    suppressTap() { ready = false; suppress = true; },
     onPointerMove: checkMovement,
     onPointerUp(event: Position) {
       if (!start || start.id !== event.pointerId) return false;
       checkMovement(event);
       target = start.target;
-      ready = !cancelled && target === event.currentTarget;
+      ready = !suppress && !cancelled && target === event.currentTarget;
       start = null;
       return ready;
     },
@@ -64,12 +67,31 @@ export function createCombatGesture() {
   };
 }
 
-export function useAttackButton(attack: () => void) {
+export const holdAttackKey = "kaczygang.holdAttack";
+
+export function holdAttackEnabled() {
+  try { return localStorage.getItem(holdAttackKey) === "1"; }
+  catch { return false; }
+}
+
+export function useAttackButton(attack: () => void, repeatTarget?: string) {
+  const latest = useRef(attack);
+  const timer = useRef<number | undefined>(undefined);
+  useLayoutEffect(() => { latest.current = attack; }, [attack]);
   const [gesture] = useState(createCombatGesture);
   const animation = useRef<Animation | null>(null);
   const pressed = useRef<HTMLButtonElement | null>(null);
 
+  useLayoutEffect(() => () => {
+    if (timer.current !== undefined) {
+      gesture.onPointerCancel();
+      clearPress();
+    }
+  }, [gesture, repeatTarget]);
+
   function clearPress() {
+    window.clearTimeout(timer.current);
+    timer.current = undefined;
     pressed.current?.removeAttribute("data-combat-pressed");
     pressed.current = null;
   }
@@ -90,9 +112,24 @@ export function useAttackButton(attack: () => void) {
   return {
     onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
       if (!event.isPrimary || event.button !== 0) return;
-      gesture.onPointerDown(event);
-      if (event.pointerType !== "touch" || event.currentTarget.getAttribute("aria-disabled") === "true") return;
       clearPress();
+      gesture.onPointerDown(event);
+      if (repeatTarget && holdAttackEnabled()) {
+        const button = event.currentTarget;
+        button.setPointerCapture(event.pointerId);
+        const repeat = () => {
+          gesture.suppressTap();
+          if (!button.isConnected || button.disabled || document.hidden ||
+              document.querySelector('[role="dialog"][data-state="open"]')) {
+            clearPress();
+            return;
+          }
+          timer.current = window.setTimeout(repeat, 250);
+          latest.current();
+        };
+        timer.current = window.setTimeout(repeat, 350);
+      }
+      if (event.pointerType !== "touch" || event.currentTarget.getAttribute("aria-disabled") === "true") return;
       pressed.current = event.currentTarget;
       pressed.current.setAttribute("data-combat-pressed", "");
       if (shouldReduceMotion()) return;
@@ -107,6 +144,12 @@ export function useAttackButton(attack: () => void) {
     },
     onPointerMove(event: React.PointerEvent<HTMLButtonElement>) {
       if (event.isPrimary && gesture.onPointerMove(event)) clearPress();
+    },
+    onLostPointerCapture(event: React.PointerEvent<HTMLButtonElement>) {
+      if (event.isPrimary && timer.current !== undefined) {
+        gesture.onPointerCancel();
+        clearPress();
+      }
     },
     onPointerCancel(event: React.PointerEvent<HTMLButtonElement>) {
       if (!event.isPrimary) return;

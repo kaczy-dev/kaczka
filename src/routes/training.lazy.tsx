@@ -1,3 +1,4 @@
+import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, RotateCcw, Swords, Trophy } from "lucide-react";
@@ -138,13 +139,13 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
   }, [focusAttack, won]);
 
   const reaction = useBossReaction(state, strike);
-  function strike(counter: boolean) {
+  function strike(counter: Counter) {
     dispatch({ type: "attack", now: Date.now(), roll: Math.random(), counter });
   }
   function cast(skill: TrainingSkill) {
     dispatch({ type: "cast", skill, now: Date.now() });
   }
-  const attackInput = useAttackButton(reaction.attack);
+  const attackInput = useAttackButton(reaction.attack, reaction.phase === "idle" ? reaction.encounter : undefined);
   useHotkeys({ " ": reaction.attack, enter: reaction.attack, d: reaction.dodge, q: () => cast("furia"), w: () => cast("fala") });
 
   return (
@@ -178,7 +179,7 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
       ) : (
         <div className="space-y-2 px-1">
           <div className="boss-attack-row"><Button ref={attackRef} type="button" {...attackInput} className="min-h-12 w-full font-display text-lg">
-            <Swords size={19} aria-hidden /> Atakuj
+            <Swords size={19} aria-hidden /> {reaction.phase === "dodged" || reaction.phase === "counter" ? "Kontra" : "Atakuj"}
           </Button><BossDodge reaction={reaction} /></div>
           <SkillBar state={state} visibleSkills={trainingSkills}
             onCast={skill => { if (skill === "furia" || skill === "fala") cast(skill); }} />
