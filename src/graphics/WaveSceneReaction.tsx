@@ -11,14 +11,14 @@ export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kaspro
     const scene = host.current?.closest(".szczecin-scene");
     const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
     const blocked = () => document.hidden || shouldReduceMotion() ||
-      scene?.matches('[data-rendering="paused"], [data-quality="low"]');
+      scene?.matches('[data-rendering="paused"], [data-quality="low"], [data-offscreen]');
     function clearIfBlocked() {
       if (!blocked()) return;
       window.clearTimeout(timer);
       setGust(0);
     }
     const observer = new MutationObserver(clearIfBlocked);
-    if (scene) observer.observe(scene, { attributes: true, attributeFilter: ["data-rendering", "data-quality"] });
+    if (scene) observer.observe(scene, { attributes: true, attributeFilter: ["data-rendering", "data-quality", "data-offscreen"] });
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
     document.addEventListener("visibilitychange", clearIfBlocked);
     reducedMotion.addEventListener("change", clearIfBlocked);

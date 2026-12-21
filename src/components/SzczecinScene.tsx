@@ -171,6 +171,15 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss, s
       document.removeEventListener("visibilitychange", updateVisibility);
     };
   }, [sceneRef]);
+  useEffect(() => {
+    const scene = sceneRef.current;
+    if (!scene || typeof IntersectionObserver === "undefined") return;
+    const visibility = new IntersectionObserver(([entry]) => {
+      scene.toggleAttribute("data-offscreen", !entry.isIntersecting);
+    });
+    visibility.observe(scene);
+    return () => visibility.disconnect();
+  }, [sceneRef, zone.landmark]);
   if (!zone.landmark) return null;
   const layers = shown && shown !== zone.landmark ? [shown, zone.landmark] : [zone.landmark];
   const sceneEffect = shown && szczecinScenes[shown].effect;
