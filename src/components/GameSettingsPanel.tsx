@@ -2,12 +2,12 @@ import { holdAttackEnabled, holdAttackKey } from "@/hooks/useCombatInput";
 import { useEffect, useState } from "react";
 import { Card } from "@/components/ui/card";
 import { Slider } from "@/components/ui/slider";
-import { loadVolumes, saveVolume, playHit, playNotify, VOLUMES_EVENT, type VolumeChannel, type Volumes, DEFAULT_VOLUMES } from "@/game/audio";
+import { loadVolumes, saveVolume, previewAmbient, playHit, playNotify, VOLUMES_EVENT, type VolumeChannel, type Volumes, DEFAULT_VOLUMES } from "@/game/audio";
 import { ROUND_TARGET_MIN, ROUND_TARGET_MAX, ROUND_POINTS_PER_MOB } from "@/game/useGameState";
 
 const CHANNELS: { id: VolumeChannel; label: string; test?: () => void }[] = [
   { id: "music", label: "🎵 Muzyka" },
-  { id: "ambient", label: "Dźwięki otoczenia" },
+  { id: "ambient", label: "Dźwięki otoczenia", test: previewAmbient },
   { id: "sfx", label: "⚔️ Efekty walki", test: () => playHit(true) },
   { id: "notify", label: "🔔 Powiadomienia", test: playNotify },
 ];
@@ -71,7 +71,8 @@ export function GameSettingsPanel({ round }: { round?: { target: number; onChang
               <span className="flex items-center gap-2">
                 <span className="tabular-nums text-xs text-muted-foreground">{vol[c.id]}%</span>
                 {c.test && (
-                  <button type="button" className="a11y-preset-chip" onClick={c.test} aria-label={`Odtwórz próbkę: ${c.label}`}>▶</button>
+                  <button type="button" className="a11y-preset-chip min-h-11 min-w-11 disabled:opacity-50" onClick={c.test}
+                    disabled={vol[c.id] === 0} aria-label={`Odtwórz próbkę: ${c.label}`}>▶</button>
                 )}
               </span>
             </div>

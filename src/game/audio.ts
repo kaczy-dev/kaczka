@@ -168,14 +168,24 @@ const ambientNotes: Record<string, readonly number[]> = {
 
 let ambientTimer: number | null = null;
 
+function playAmbientNotes(landmark: string) {
+  ambientNotes[landmark]?.forEach((note, index) =>
+    tone("ambient", note, .45, "sine", index * .13, .22 / (index + 1)),
+  );
+}
+
+export function previewAmbient() {
+  if (document.hidden || !loadVolumes().ambient) return;
+  const scene = document.querySelector<HTMLElement>(".szczecin-scene[data-landmark]");
+  playAmbientNotes(scene?.dataset.landmark ?? "waly-chrobrego");
+}
+
 export function startAmbient() {
   if (ambientTimer !== null || document.hidden || !loadVolumes().ambient || !ensureCtx()) return;
   ambientTimer = window.setInterval(() => {
     if (document.hidden || !loadVolumes().ambient) return;
     const scene = document.querySelector<HTMLElement>(".szczecin-scene[data-landmark]:not([data-offscreen])");
-    const notes = scene?.dataset.landmark && ambientNotes[scene.dataset.landmark];
-    if (!notes) return;
-    notes.forEach((note, index) => tone("ambient", note, .45, "sine", index * .13, .22 / (index + 1)));
+    if (scene?.dataset.landmark) playAmbientNotes(scene.dataset.landmark);
   }, 6200);
 }
 
