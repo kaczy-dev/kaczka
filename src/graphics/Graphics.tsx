@@ -63,7 +63,9 @@ export function useGraphics() {
       quality = e instanceof CustomEvent ? e.detail : readQuality();
       refresh();
     };
-    const fx = (e: Event) => engine?.emit((e as CustomEvent<CombatVisualEvent>).detail);
+    const fx = (e: Event) => {
+      if (e.target === window || e.target === host) engine?.emit((e as CustomEvent<CombatVisualEvent>).detail);
+    };
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const observer = new MutationObserver(refresh);
     observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
@@ -83,6 +85,6 @@ export function useGraphics() {
   }, []);
   return ref;
 }
-export function emitVisual(detail: CombatVisualEvent) {
-  window.dispatchEvent(new CustomEvent("city-fx", { detail }));
+export function emitVisual(detail: CombatVisualEvent, scene?: Element | null) {
+  (scene ?? window).dispatchEvent(new CustomEvent("city-fx", { detail, bubbles: true }));
 }

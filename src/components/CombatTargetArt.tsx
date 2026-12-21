@@ -98,12 +98,13 @@ export function CombatTargetArt({ state, mob, popKey, criticalHit, manualHit, ma
     const manualStrike = manualHit != null && manualHit !== before.manualHit;
     const counter = manualStrike && manualCounter;
     const critical = criticalHit && criticalHit !== before.criticalHit;
-    if (bossDefeated) emitVisual("victory");
-    else if (cast) emitVisual(cast);
-    else if (counter) emitVisual("counter");
-    else if (critical) emitVisual("critical");
-    else if (before.boss && phaseTone && phaseTitle !== before.phaseTitle && mobHp < before.mobHp) emitVisual(phaseTone);
-    else if (manualStrike) emitVisual("hit");
+    const scene = portrait.current?.closest(".arena-stage, .battle-target-stage")?.querySelector(".szczecin-scene");
+    if (bossDefeated) emitVisual("victory", scene);
+    else if (cast) emitVisual(cast, scene);
+    else if (counter) emitVisual("counter", scene);
+    else if (critical) emitVisual("critical", scene);
+    else if (before.boss && phaseTone && phaseTitle !== before.phaseTitle && mobHp < before.mobHp) emitVisual(phaseTone, scene);
+    else if (manualStrike) emitVisual("hit", scene);
 
     if (!bossDefeated && !cast && kills === before.kills && (counter || critical)) {
       const duration = 180;

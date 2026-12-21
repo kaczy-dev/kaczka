@@ -24,6 +24,7 @@ export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kaspro
     reducedMotion.addEventListener("change", clearIfBlocked);
 
     function reactToWave(event: Event) {
+      if (event.target !== scene && event.target !== window) return;
       if ((event as CustomEvent<CombatVisualEvent>).detail !== "fala" || blocked()) return;
       setGust(value => value + 1);
       window.clearTimeout(timer);
