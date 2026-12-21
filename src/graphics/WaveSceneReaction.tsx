@@ -8,10 +8,23 @@ export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kaspro
 
   useEffect(() => {
     let timer: number | undefined;
+    const scene = host.current?.closest(".szczecin-scene");
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const blocked = () => document.hidden || shouldReduceMotion() ||
+      scene?.matches('[data-rendering="paused"], [data-quality="low"]');
+    function clearIfBlocked() {
+      if (!blocked()) return;
+      window.clearTimeout(timer);
+      setGust(0);
+    }
+    const observer = new MutationObserver(clearIfBlocked);
+    if (scene) observer.observe(scene, { attributes: true, attributeFilter: ["data-rendering", "data-quality"] });
+    observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
+    document.addEventListener("visibilitychange", clearIfBlocked);
+    reducedMotion.addEventListener("change", clearIfBlocked);
+
     function reactToWave(event: Event) {
-      if ((event as CustomEvent<CombatVisualEvent>).detail !== "fala" || shouldReduceMotion()) return;
-      const scene = host.current?.closest(".szczecin-scene");
-      if (document.hidden || scene?.matches('[data-rendering="paused"], [data-quality="low"]')) return;
+      if ((event as CustomEvent<CombatVisualEvent>).detail !== "fala" || blocked()) return;
       setGust(value => value + 1);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => setGust(0), 950);
@@ -20,6 +33,9 @@ export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kaspro
     window.addEventListener("city-fx", reactToWave);
     return () => {
       window.removeEventListener("city-fx", reactToWave);
+      document.removeEventListener("visibilitychange", clearIfBlocked);
+      reducedMotion.removeEventListener("change", clearIfBlocked);
+      observer.disconnect();
       window.clearTimeout(timer);
     };
   }, []);
