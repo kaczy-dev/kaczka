@@ -340,6 +340,7 @@ function KaczygangPage() {
             <div>
               <h1 className="kaczygang-logo font-display" aria-label="Kaczygang">
                 <span aria-hidden="true" data-lettering="KACZYGANG"><b>KACZYGANG</b></span>
+                <i className="kaczygang-mug" aria-hidden="true"><i /></i>
               </h1>
               <span className="gang-subtitle">{zone.name}</span>
             </div>
