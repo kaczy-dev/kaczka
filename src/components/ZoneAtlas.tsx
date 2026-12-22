@@ -32,6 +32,12 @@ function LuczniczaMapLinks() {
     <details className="rounded-md bg-muted/50 px-3 text-sm">
       <summary className="min-h-11 cursor-pointer py-3">Mapa ulicy Łuczniczej</summary>
       <div className="grid gap-1 pb-3">
+        <DialogClose asChild>
+          <Link className="flex min-h-[44px] items-center gap-2 font-semibold underline underline-offset-4"
+            to="/training" search={{ walk: "lucznicza" }}>
+            <MapPin size={16} aria-hidden /> Zagraj w spacer po Łuczniczej
+          </Link>
+        </DialogClose>
         <a className="flex min-h-[44px] items-center gap-2 underline underline-offset-4"
           href={googleMapsLink("ulica Łucznicza")} target="_blank" rel="noreferrer">
           <Map size={16} aria-hidden /> Cała ulica w Google Maps

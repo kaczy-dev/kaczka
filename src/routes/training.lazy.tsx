@@ -4,6 +4,8 @@ import { bossReaction, masteryMoves, type Counter } from "@/game/bossReaction";
 import { goldenWaveWindow } from "@/game/skills";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { QuayWalk } from "@/components/QuayWalk";
+import { StreetWalk } from "@/components/StreetWalk";
+import { readStreetProgress, saveStreetProgress, streetStops, type StreetProgress } from "@/game/streetWalk";
 import { firstQuayStop } from "@/graphics/quayStops";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, RotateCcw, Swords, Trophy } from "lucide-react";
@@ -25,8 +27,57 @@ import { useHotkeys } from "@/hooks/useHotkeys";
 import { useTrainingRecords } from "@/hooks/useTrainingRecords";
 
 export const Route = createLazyFileRoute("/training")({
-  component: TrainingPage,
+  component: TrainingRoute,
 });
+
+function TrainingRoute() {
+  const { walk } = Route.useSearch();
+  return walk === "lucznicza" ? <StreetTraining /> : <TrainingPage />;
+}
+
+const streetZone = ZONES.find(zone => zone.landmark === "lucznicza")!;
+
+function StreetTraining() {
+  const [progress, setProgress] = useState<StreetProgress | null>(null);
+  const [fighting, setFighting] = useState(false);
+  const [attempt, setAttempt] = useState(0);
+  const { save } = useTrainingRecords();
+  useEffect(() => setProgress(readStreetProgress()), []);
+  useEffect(() => {
+    if (progress) saveStreetProgress(progress);
+  }, [progress]);
+  function move(step: number) {
+    setProgress(current => {
+      if (!current) return current;
+      const index = streetStops.findIndex(stop => stop.address === current.address);
+      const next = streetStops[Math.min(streetStops.length - 1, Math.max(0, index + step))].address;
+      return next === current.address ? current : { ...current, address: next };
+    });
+  }
+
+  return (
+    <main id="main-content" className="mx-auto max-w-2xl space-y-3 px-3 py-4">
+      <header className="flex flex-wrap items-center justify-between gap-2">
+        <h1 className="font-display text-2xl">Łucznicza 43–39</h1>
+        <Button asChild variant="outline" className="min-h-[44px]">
+          <Link to="/training">Trening bossów</Link>
+        </Button>
+      </header>
+      {fighting ? (
+        <>
+          <Button type="button" variant="outline" className="min-h-[44px]" onClick={() => setFighting(false)}>Wróć na Łuczniczą</Button>
+          <TrainingDuel key={attempt} zoneId={streetZone.id} focusAttack preview3D={false} onWin={save}
+            onRestart={() => setAttempt(current => current + 1)} />
+        </>
+      ) : progress ? (
+        <StreetWalk zone={streetZone} progress={progress} onMove={move}
+          onDiscover={() => setProgress(current => !current || current.found.includes(current.address) ? current :
+            { ...current, found: [...current.found, current.address] })}
+          onFight={() => setFighting(true)} />
+      ) : <p role="status">Wczytywanie spaceru…</p>}
+    </main>
+  );
+}
 
 function TrainingPage() {
   const [zoneId, setZoneId] = useState(ZONES[0].id);
