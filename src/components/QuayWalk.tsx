@@ -1,20 +1,23 @@
 import { useEffect, useRef, useState } from "react";
 import panorama from "@/assets/lasztownia-640.webp";
+import skyline from "@/assets/waly-chrobrego-640.webp";
 import { Button } from "@/components/ui/button";
 import type { QuayView } from "@/graphics/craneView";
-
-const edge = 2.2;
+import { bossQuayStop, firstQuayStop, quayStops } from "@/graphics/quayStops";
 
 export function QuayWalk({ position, onMove, onFight }: {
   position: number;
-  onMove: (position: number) => void;
+  onMove: (stop: number) => void;
   onFight: () => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
+  const section = useRef<HTMLElement>(null);
   const view = useRef<QuayView>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
+  const stop = quayStops[position] ?? quayStops[firstQuayStop];
 
   useEffect(() => {
+    section.current?.focus({ preventScroll: true });
     const target = host.current;
     if (!target) return;
     const controller = new AbortController();
@@ -45,27 +48,43 @@ export function QuayWalk({ position, onMove, onFight }: {
   }, []);
 
   useEffect(() => {
-    if (status === "ready") view.current?.moveAlongQuay(position);
-  }, [position, status]);
+    if (status === "ready") view.current?.moveAlongQuay(stop.x);
+  }, [stop.x, status]);
 
-  const move = (step: number) => onMove(Math.max(-edge, Math.min(edge, position + step)));
+  const move = (step: number) => onMove(Math.max(0, Math.min(bossQuayStop, position + step)));
+  const canFight = position === bossQuayStop || status === "fallback";
 
   return (
-    <section aria-label="Spacer po Łasztowni" className="space-y-2 rounded-lg border border-border bg-card p-3">
+    <section ref={section} aria-label="Spacer po Łasztowni" className="space-y-2 rounded-lg border border-border bg-card p-3"
+      tabIndex={0} onKeyDown={(event) => {
+        if (event.altKey || event.ctrlKey || event.metaKey || status === "loading") return;
+        if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;
+        event.preventDefault();
+        move(event.key === "ArrowLeft" ? -1 : 1);
+      }}>
       <h2 className="font-display text-lg">Spacer po Łasztowni</h2>
       <div className="relative aspect-video overflow-hidden rounded-md bg-[#171f32]">
-        {status !== "ready" && <img src={panorama} alt="Panorama Łasztowni" className="h-full w-full object-cover" />}
+        {status === "ready"
+          ? <img src={skyline} alt="" className="h-full w-full object-cover object-[center_45%] brightness-[.55] saturate-[.7]" />
+          : <img src={panorama} alt="Panorama Łasztowni" className="h-full w-full object-cover" />}
         <div ref={host} className="absolute inset-0 [&>canvas]:block" />
       </div>
       {status !== "ready" && <p role="status" className="text-sm text-muted-foreground">
         {status === "loading" ? "Ładowanie nabrzeża…" : "Spacer 3D jest niedostępny. Pojedynek działa dalej."}
       </p>}
+      <div aria-live="polite">
+        <p className="font-semibold">{stop.name}</p>
+        <p className="text-sm text-muted-foreground">{stop.detail}</p>
+      </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" className="min-h-11" disabled={status !== "ready" || position <= -edge}
-          onClick={() => move(-0.55)}>Idź w lewo</Button>
-        <Button type="button" variant="outline" className="min-h-11" disabled={status !== "ready" || position >= edge}
-          onClick={() => move(0.55)}>Idź w prawo</Button>
-        <Button type="button" className="min-h-11" onClick={onFight}>Stań do walki</Button>
+        <Button type="button" variant="outline" className="min-h-11" disabled={status === "loading" || position === 0}
+          onClick={() => move(-1)}>Idź w lewo</Button>
+        <Button type="button" variant="outline" className="min-h-11" disabled={status === "loading" || position === bossQuayStop}
+          onClick={() => move(1)}>Idź w prawo</Button>
+        <Button type="button" className="min-h-11" disabled={status === "loading"}
+          onClick={canFight ? onFight : () => onMove(bossQuayStop)}>
+          {canFight ? "Stań do walki" : "Podejdź do bossa"}
+        </Button>
       </div>
     </section>
   );

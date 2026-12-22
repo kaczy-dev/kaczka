@@ -105,3 +105,5 @@ Różnica median wyniosła 5,3%. Próby wykonano kolejno na jednym komputerze, a
 Pierwszy kadr pokazuje wodę, szyny i żuraw z poziomu nabrzeża. Gracz może przejść wzdłuż krótkiego odcinka i wybrać starcie z Dźwigozaurem. W pojedynku kamera śledzi opuszczający się hak, a HUD zachowuje ostrzeżenie i przycisk uniku. Powrót na nabrzeże odtwarza pozycję spaceru.
 
 Geometria nabrzeża i obecny GLB służą do sprawdzenia kadru. Kolejna wersja wymaga przygotowania panoramy, materiałów i animacji postaci w Blenderze oraz rozbudowy odcinka zwiedzania. Wyniki pilota haka z poprzednich prób są punktem odniesienia. Pomiar całego spaceru i pojedynku na iPhonie oraz słabszym Androidzie pozostaje częścią odbioru.
+
+Spacer obejmuje trzy przystanki inspirowane Nabrzeżem Starówka, Starą Rzeźnią i Dźwigozaurami. Pod żurawiami zaczyna się pojedynek. Między przystankami można poruszać się przyciskami lub strzałkami. W tle pokazujemy istniejącą panoramę Wałów Chrobrego. Układ jest skróconą interpretacją miejsca. [Visit Szczecin](https://visitszczecin.eu/pl/rekreacja/372-lasztownia-i-dzwigozaury)

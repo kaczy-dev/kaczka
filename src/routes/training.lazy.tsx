@@ -4,6 +4,7 @@ import { bossReaction, masteryMoves, type Counter } from "@/game/bossReaction";
 import { goldenWaveWindow } from "@/game/skills";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { QuayWalk } from "@/components/QuayWalk";
+import { firstQuayStop } from "@/graphics/quayStops";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, RotateCcw, Swords, Trophy } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
@@ -32,7 +33,7 @@ function TrainingPage() {
   const [attempt, setAttempt] = useState(0);
   const [showQuay, setShowQuay] = useState(false);
   const [quayDuel, setQuayDuel] = useState(false);
-  const [quayPosition, setQuayPosition] = useState(0);
+  const [quayPosition, setQuayPosition] = useState(firstQuayStop);
   const isQuay = ZONES[zoneId].landmark === "lasztownia";
   const { records, daily, weekly, save } = useTrainingRecords();
   const best = records?.best[zoneId];

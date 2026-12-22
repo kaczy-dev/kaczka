@@ -1,12 +1,13 @@
 import {
   BoxGeometry, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial,
-  PerspectiveCamera, Scene, WebGPURenderer,
+  PerspectiveCamera, Scene, WebGPURenderer, type Material,
 } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import modelUrl from "@/assets/dzwigozaur-pilot.glb?url";
 import { craneCamera, craneFieldOfView, craneTarget, initialCraneAngle, type QuayView } from "./craneView";
+import { quayStops } from "./quayStops";
 
-function createQuay() {
+function createQuay(explore: boolean) {
   const quay = new Group();
   const concrete = new MeshStandardMaterial({ color: 0x4c5664, roughness: 0.93 });
   const steel = new MeshStandardMaterial({ color: 0x2d303a, metalness: 0.45, roughness: 0.5 });
@@ -14,20 +15,49 @@ function createQuay() {
 
   const block = (
     material: MeshStandardMaterial, width: number, height: number, depth: number,
-    x: number, y: number, z: number,
+    x: number, y: number, z: number, tilt = 0,
   ) => {
     const mesh = new Mesh(new BoxGeometry(width, height, depth), material);
     mesh.position.set(x, y, z);
+    mesh.rotation.x = tilt;
     quay.add(mesh);
   };
-  block(concrete, 4.9, 0.37, 2.2, 0.2, -0.19, -0.12);
-  block(water, 4.9, 0.045, 1.15, 0.2, -0.33, 1.55);
+  const length = explore ? 15 : 4.9;
+  block(concrete, length, 0.37, 2.2, 0.2, -0.19, -0.12);
+  block(water, length, 0.045, explore ? 3.6 : 1.15, 0.2, -0.33, explore ? 2.77 : 1.55);
   for (const z of [-0.62, 0.62]) {
-    block(steel, 4.6, 0.025, 0.055, 0.2, 0.006, z);
+    block(steel, length - 0.3, 0.025, 0.055, 0.2, 0.006, z);
   }
   for (const x of [-1.85, 2.15]) {
     block(steel, 0.12, 0.25, 0.12, x, 0.12, 0.83);
     block(steel, 0.22, 0.07, 0.15, x, 0.25, 0.83);
+  }
+  if (explore) {
+    const brick = new MeshStandardMaterial({ color: 0x843d33, roughness: 0.95 });
+    const trim = new MeshStandardMaterial({ color: 0xac6151, roughness: 0.9 });
+    const roof = new MeshStandardMaterial({ color: 0x433941, roughness: 0.85 });
+    const glass = new MeshStandardMaterial({ color: 0x894c23, emissive: 0xff9f46, emissiveIntensity: 0.65 });
+    const lamp = new MeshStandardMaterial({ color: 0xe9a64e, emissive: 0xff951e, emissiveIntensity: 1.3 });
+    const hall = quayStops[0].x;
+    block(brick, 3.5, 1.75, 1.5, hall, 0.87, -1.25);
+    block(roof, 3.67, 0.09, 0.92, hall, 1.97, -0.83, 0.46);
+    block(roof, 3.67, 0.09, 0.92, hall, 1.97, -1.67, -0.46);
+    block(concrete, 3.58, 0.17, 0.1, hall, 0.09, -0.48);
+    block(trim, 3.55, 0.08, 0.085, hall, 1.62, -0.47);
+    for (const x of [-1.59, -0.8, 0.8, 1.59]) {
+      block(trim, 0.1, 1.46, 0.09, hall + x, 0.87, -0.46);
+    }
+    for (const x of [-1.19, -0.43, 0.43, 1.19]) {
+      block(glass, 0.30, 0.69, 0.042, hall + x, 1, -0.48);
+      block(brick, 0.033, 0.69, 0.06, hall + x, 1, -0.45);
+      block(concrete, 0.38, 0.045, 0.12, hall + x, 0.64, -0.45);
+      block(trim, 0.37, 0.085, 0.09, hall + x, 1.36, -0.46);
+    }
+    block(steel, 0.48, 0.95, 0.07, hall, 0.48, -0.47);
+    for (const x of [-2.4, 0, 2.4, 5.85]) {
+      block(steel, 0.055, 1.63, 0.055, x, 0.82, 0.83);
+      block(lamp, 0.17, 0.09, 0.12, x, 1.64, 0.83);
+    }
   }
   return quay;
 }
@@ -36,9 +66,9 @@ export async function createCraneView(
   host: HTMLElement, signal: AbortSignal, mode: "gallery" | "combat" | "explore" = "gallery",
 ): Promise<QuayView> {
   const transparent = mode === "combat";
-  const renderer = new WebGPURenderer({ antialias: true, forceWebGL: true, alpha: transparent });
+  const renderer = new WebGPURenderer({ antialias: true, forceWebGL: true, alpha: mode !== "gallery" });
   const scene = new Scene();
-  if (!transparent) scene.background = new Color(0x171f32);
+  if (mode === "gallery") scene.background = new Color(0x171f32);
   const camera = new PerspectiveCamera(craneFieldOfView, 1, 0.1, 50);
   let angle = initialCraneAngle;
   let hookProgress = 0;
@@ -51,13 +81,17 @@ export async function createCraneView(
     if (destroyed) return;
     destroyed = true;
     size?.disconnect();
+    const geometries = new Set<Mesh["geometry"]>();
+    const materials = new Set<Material>();
     scene.traverse((node) => {
       if (!(node instanceof Mesh)) return;
-      node.geometry.dispose();
+      geometries.add(node.geometry);
       for (const material of Array.isArray(node.material) ? node.material : [node.material]) {
-        material.dispose();
+        materials.add(material);
       }
     });
+    for (const geometry of geometries) geometry.dispose();
+    for (const material of materials) material.dispose();
     canvas.remove();
     renderer.dispose();
   }
@@ -65,8 +99,8 @@ export async function createCraneView(
   function draw() {
     if (destroyed) return;
     if (mode === "explore") {
-      camera.position.set(quayPosition, 1.65, 3.2);
-      camera.lookAt(quayPosition * 0.55, 1.25, 0);
+      camera.position.set(quayPosition + 0.45, 1.7, 5.2);
+      camera.lookAt(quayPosition, 1.58, -0.45);
     } else {
       const position = craneCamera(angle + (transparent ? 0.12 * hookProgress : 0), camera.aspect);
       camera.position.set(position.x, position.y, position.z);
@@ -91,7 +125,17 @@ export async function createCraneView(
     const model = await new GLTFLoader().parseAsync(await response.arrayBuffer(), "");
     scene.add(model.scene);
     signal.throwIfAborted();
-    if (mode !== "gallery") scene.add(createQuay());
+    if (mode !== "gallery") scene.add(createQuay(mode === "explore"));
+    if (mode === "explore") {
+      const craneStop = quayStops[2].x;
+      model.scene.position.set(craneStop, 0, -0.65);
+      for (const offset of [-1.75, 1.65]) {
+        const crane = model.scene.clone();
+        crane.position.set(craneStop + offset, 0, -1.5);
+        crane.scale.setScalar(0.78);
+        scene.add(crane);
+      }
+    }
     const sun = new DirectionalLight(0xffe6c6, 2.9);
     sun.position.set(-3, 5, 4);
     scene.add(sun, new HemisphereLight(0xdce9ff, 0x705568, 2.1));
