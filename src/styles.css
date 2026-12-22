@@ -1842,8 +1842,8 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   display: flex;
   align-items: center;
   justify-content: space-around;
-  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
-  block-size: calc(58px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 4px calc(6px + var(--mobile-safe-bottom));
+  block-size: var(--mobile-nav-height);
   background: linear-gradient(180deg,
     oklch(0.24 0.05 62 / 0.85) 0%,
     oklch(0.18 0.035 62 / 0.95) 100%);
@@ -1944,7 +1944,7 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   .mobile-game-shell {
     /* A perspective ancestor confines position: fixed to the game's content. */
     perspective: none;
-    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--mobile-nav-height) + 10px);
   }
 
   .mobile-game-shell,
@@ -1953,7 +1953,7 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   }
 
   .mobile-battle-shell {
-    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(1rem, var(--mobile-safe-bottom));
   }
 
   .inventory-item-actions > button {

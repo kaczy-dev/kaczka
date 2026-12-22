@@ -223,12 +223,6 @@ html.high-contrast .combat-level-notice {
   }
 }
 
-@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
-  html:has(.mobile-game-shell .mobile-bottom-nav) {
-    scroll-padding-block-end: calc(64px + env(safe-area-inset-bottom, 0px));
-  }
-}
-
 :is(html.large-text, html.high-contrast) .combat-target-title { font-size: 1.15rem; }
 
 html.high-contrast .combat-target-status {

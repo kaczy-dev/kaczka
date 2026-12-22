@@ -57,7 +57,7 @@ function StreetTraining({ from }: { from?: "campaign" | "arena" | "training" }) 
   }
 
   return (
-    <main id="main-content" className="mx-auto max-w-2xl space-y-3 px-3 py-4">
+    <main id="main-content" className="training-street-page mx-auto max-w-2xl space-y-3 px-3 py-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-display text-2xl">Łucznicza 43–39</h1>
         <Button asChild variant="outline" className="min-h-[44px]">

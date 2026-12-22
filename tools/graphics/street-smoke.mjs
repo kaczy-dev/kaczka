@@ -59,6 +59,34 @@ try {
     console.log(`${width} × ${height}: Łucznicza 43, 41, 39, reload and duel OK`);
     await page.close();
   }
+  for (const [route, from, label] of [
+    ["/", "campaign", "Wróć do kampanii"],
+    ["/battle", "arena", "Wróć na Arenę"],
+    ["/training", "training", "Trening bossów"],
+  ]) {
+    const page = await browser.newPage({ viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: "reduce" });
+    await page.addInitScript(() => {
+      if (!localStorage.getItem("kaczygang.save.v1")) {
+        localStorage.setItem("kaczygang.save.v1", JSON.stringify({
+          version: 7, level: 12, zoneId: 2, mobIndex: 9, mobHp: 10000, mobMaxHp: 10000, lastSavedTs: Date.now(),
+        }));
+      }
+    });
+    await page.goto(base + route, { waitUntil: "domcontentloaded" });
+    await page.locator(".szczecin-scene").waitFor();
+    if (from === "training") await page.locator("#training-arena").selectOption("2");
+    const shortcut = page.getByRole("link", { name: "Spacer po Łuczniczej", exact: true });
+    await shortcut.waitFor();
+    assert.ok((await shortcut.boundingBox()).height >= 44);
+    await shortcut.tap();
+    await page.waitForURL(url => url.searchParams.get("walk") === "lucznicza" && url.searchParams.get("from") === from);
+    await page.getByRole("heading", { name: "Łucznicza 43", exact: true }).waitFor();
+    await page.getByRole("link", { name: label, exact: true }).tap();
+    await page.waitForURL(url => url.pathname === route && !url.search);
+    if (from !== "training") await page.locator('.szczecin-scene[data-landmark="lucznicza"]').waitFor();
+    console.log(`${from}: direct walk entry and return OK`);
+    await page.close();
+  }
 } finally {
   await browser.close();
 }

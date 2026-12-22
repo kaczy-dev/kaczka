@@ -1,5 +1,12 @@
 .combat-strategy { margin-top: .5rem; }
 
+:root {
+  --mobile-safe-left: env(safe-area-inset-left, 0px);
+  --mobile-safe-right: env(safe-area-inset-right, 0px);
+  --mobile-safe-bottom: env(safe-area-inset-bottom, 0px);
+  --mobile-nav-height: calc(58px + var(--mobile-safe-bottom));
+}
+
 @media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
   :is(.mobile-game-shell,.mobile-battle-shell) {
     --sea: #0a1624;
@@ -9,7 +16,13 @@
     --sun: #ffce52;
     background: radial-gradient(ellipse at 30% 0, #183752, var(--sea) 36rem);
     color: #f3f8ff;
-    padding-inline: 8px;
+    padding-left: calc(8px + var(--mobile-safe-left));
+    padding-right: calc(8px + var(--mobile-safe-right));
+  }
+  :is(.training-page, .training-street-page) {
+    padding-left: calc(.75rem + var(--mobile-safe-left));
+    padding-right: calc(.75rem + var(--mobile-safe-right));
+    padding-bottom: max(1rem, var(--mobile-safe-bottom));
   }
   .mobile-game-shell .glass-header,
   .mobile-battle-shell .battle-header {
@@ -132,7 +145,10 @@
     background: none; border-radius: 0; margin-top: 9px;
   }
   .mobile-game-shell .mobile-bottom-nav {
-    background: #0d1d2f; border-top: 1px solid #30475f; padding-inline: 0;
+    background: #0d1d2f;
+    border-top: 1px solid #30475f;
+    padding-left: var(--mobile-safe-left);
+    padding-right: var(--mobile-safe-right);
   }
   .mobile-bottom-nav .mobile-nav-btn {
     color: #a6bdd2; gap: 3px; font-size: .79rem; font-weight: 650;
@@ -291,7 +307,8 @@ button[data-combat-pressed] {
   max-height: 92dvh;
   overflow: auto;
   overscroll-behavior: contain;
-  padding: 10px 18px calc(14px + env(safe-area-inset-bottom));
+  padding: 10px calc(18px + var(--mobile-safe-right)) calc(14px + var(--mobile-safe-bottom))
+    calc(18px + var(--mobile-safe-left));
   border-radius: 24px 24px 0 0;
   border: 1px solid #385169;
   background: #122338;
@@ -549,7 +566,7 @@ html.high-contrast .first-victory-goal { background: var(--background); color: v
 .round-result-shortcut {
   position: fixed;
   inset-inline: 8px;
-  bottom: calc(12px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(12px + var(--mobile-safe-bottom));
   z-index: 45;
   width: max-content;
   max-width: calc(100% - 16px);
@@ -569,7 +586,7 @@ html.high-contrast .first-victory-goal { background: var(--background); color: v
   font-weight: 700;
 }
 body:has(.mobile-game-shell) .round-result-shortcut {
-  bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+  bottom: calc(var(--mobile-nav-height) + 6px);
 }
 .round-result-shortcut[data-visible="false"] { visibility: hidden; }
 body:has([aria-modal="true"]) .round-result-shortcut { visibility: hidden; }
@@ -581,7 +598,7 @@ body:has([aria-modal="true"]) .round-result-shortcut { visibility: hidden; }
 
 @media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
   html:has(.mobile-game-shell) {
-    scroll-padding-bottom: calc(64px + env(safe-area-inset-bottom, 0px));
+    scroll-padding-block-end: calc(var(--mobile-nav-height) + 6px);
   }
   .mobile-game-shell #game-combat { scroll-margin-top: 8px; }
 }
