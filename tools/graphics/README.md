@@ -21,6 +21,7 @@ node tools/graphics/smoke.mjs webkit
 node tools/graphics/mobile-smoke.mjs
 node tools/graphics/street-smoke.mjs
 node tools/graphics/mobile-safe-area-smoke.mjs
+node tools/graphics/mobile-navigation-smoke.mjs
 ```
 
 Skrypt używa nowego profilu i lokalnego adresu. Wymaga WebGL. Sprawdza 30 portretów, zmianę stref, ukryte kaczki, Furię oraz ograniczenie ruchu. W Chromium wymusza też utratę kontekstu WebGL i sprawdza ponowną inicjalizację. Zmienna `GRAPHICS_BROWSER_PATH` pozwala wskazać lokalną przeglądarkę, np. Edge. Przy braku WebGL wykonaj osobną próbę gry z nieruchomą panoramą.

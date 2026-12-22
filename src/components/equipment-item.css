@@ -56,6 +56,39 @@
   text-align: end;
 }
 
+.shop-offer-impact {
+  grid-column: 1 / -1;
+  border-top: 1px solid var(--border);
+  padding-block-start: .35rem;
+  overflow-wrap: anywhere;
+}
+
+.inventory-shop-shortcut { display: none; }
+.inventory-comparison-summary { display: none; }
+
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  .inventory-shop-shortcut { display: inline-flex; }
+  .inventory-comparison-summary {
+    display: grid;
+    gap: .35rem;
+    min-width: 0;
+    margin-block: .25rem .4rem;
+    padding: .5rem;
+    border: 1px solid var(--border);
+    border-radius: .6rem;
+    background: var(--background);
+    font-size: .85rem;
+    overflow-wrap: anywhere;
+  }
+  .inventory-comparison-summary dl {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: .5rem;
+  }
+  .inventory-comparison-summary dt { color: var(--muted-foreground); }
+  .inventory-comparison-summary dd { font-weight: 750; font-variant-numeric: tabular-nums; }
+}
+
 .equipped-slots { display: grid; gap: .5rem; }
 
 @media (min-width: 390px) {

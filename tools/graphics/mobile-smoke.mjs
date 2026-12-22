@@ -171,6 +171,12 @@ try {
     const item = panel.locator(".tier-row").filter({ hasText: "Pióropuszna Klinga" });
     await item.getByRole("button", { name: "Rozwiń porównanie" }).tap();
     await panel.getByText("Statystyka", { exact: true }).waitFor();
+    const comparison = panel.getByRole("region", { name: "Wynik porównania" });
+    await comparison.getByText("Obecnie", { exact: true }).waitFor();
+    await comparison.getByText("Po założeniu", { exact: true }).waitFor();
+    const [before, after] = await comparison.locator("dd").allTextContents();
+    assert.ok(Number(after) > Number(before));
+    await comparison.getByText(`Wzrost o ${Number(after) - Number(before)}`, { exact: true }).waitFor();
     await assertFits(page, "item comparison");
     await item.getByRole("button", { name: "Załóż", exact: true }).tap();
     assert.ok(await attack.evaluate(button => button === document.activeElement));

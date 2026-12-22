@@ -2,7 +2,7 @@ import { useCombatCombo } from "@/hooks/useCombatCombo";
 import { ComboMeter } from "@/components/ComboMeter";
 import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
-import { Swords, Castle, Coins, RefreshCw, X } from "lucide-react";
+import { Swords, Castle, Coins, RefreshCw, Store, X } from "lucide-react";
 import { EquipmentItem } from "@/components/EquipmentItem";
 import { MobileNavigation } from "@/components/MobileNavigation";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
@@ -13,7 +13,7 @@ import { hasPublicSupabaseConfig } from "@/integrations/supabase/publicConfig";
 import { useGameState, equipmentImpact, lootUpgrade, type GameState } from "@/game/useGameState";
 import { useAutoRankSubmit } from "@/hooks/useAutoRankSubmit";
 import { StrategyHud } from "@/components/StrategyHud";
-import { ZONES, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
+import { ZONES, MAX_UPGRADE, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
 import { ACHIEVEMENTS } from "@/game/achievements";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -226,6 +226,7 @@ function KaczygangPage() {
         ?.scrollIntoView({ block: "nearest" });
     }
   }, []);
+  const openShop = useCallback(() => openMobilePanel("shop"), [openMobilePanel]);
 
   const zone = ZONES[state.zoneId];
   const selectZone = useCallback((zoneId: number) => dispatch({ type: "selectZone", zoneId }), [dispatch]);
@@ -540,6 +541,7 @@ function KaczygangPage() {
                 prestige={state.prestige}
                 dispatch={dispatch}
                 returnToCombat={returnToCombat}
+                onOpenShop={openShop}
               />
             </TabsContent>
             <TabsContent value="shop"><ShopPanel state={state} dispatch={dispatch} /></TabsContent>
@@ -605,12 +607,22 @@ function KaczygangPage() {
 
 const INVENTORY_BATCH_SIZE = 24;
 
+function inventoryUpgrade(item: Item, gold: number) {
+  const cost = upgradeCost(item);
+  const maxed = item.level >= MAX_UPGRADE;
+  const missing = Math.max(0, cost - gold);
+  const reason = maxed ? "Osiągnięto maksymalny poziom." :
+    missing > 0 ? `Brakuje ${missing.toLocaleString("pl-PL")} złota.` : null;
+  return { cost, maxed, reason };
+}
+
 type InventoryProps = Pick<GameState, "inventory" | "equipped" | "gold" | "stats" | "prestige"> & {
   dispatch: ReturnType<typeof useGameState>["dispatch"];
   returnToCombat: () => void;
+  onOpenShop: () => void;
 };
 
-const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, ...state }: InventoryProps) {
+const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, onOpenShop, ...state }: InventoryProps) {
   function onEquip(item: Item) {
     const { label, before, after } = equipmentImpact(state, item);
     dispatch({ type: "equip", itemId: item.id });
@@ -662,28 +674,37 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
       <div>
-        <h3 className="font-display text-base mb-2">Założone</h3>
+        <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+          <h3 className="font-display text-base">Założone</h3>
+          <Button type="button" size="sm" variant="outline" className="inventory-shop-shortcut min-h-[44px]" onClick={onOpenShop}>
+            <Store aria-hidden /> Przejdź do sklepu
+          </Button>
+        </div>
         <div className="equipped-slots">
           {(["weapon","helmet","armor","amulet"] as Slot[]).map(slot => {
             const it = state.equipped[slot];
             const tierClass = it ? `tier-${it.tier}` : "";
+            const upgrade = it && inventoryUpgrade(it, state.gold);
+            const reasonId = `${comparisonId}-slot-${slot}`;
             return (
               <div key={slot} className={`slot-card text-sm ${tierClass} ${!it ? "slot-empty" : ""}`}>
-                {it ? (
+                {it && upgrade ? (
                   <>
                     <EquipmentItem item={it} />
                     <div className="mt-1.5 flex flex-wrap gap-1">
                       <Button size="sm" variant="outline" className="min-h-[44px] flex-1 whitespace-normal px-2 text-xs sm:min-h-8"
-                        aria-label={`Ulepsz ${it.name} za ${upgradeCost(it)} złota`}
+                        aria-label={upgrade.maxed ? `${it.name} ma maksymalny poziom` : `Ulepsz ${it.name} za ${upgrade.cost} złota`}
+                        aria-describedby={upgrade.reason ? reasonId : undefined}
                         onClick={() => dispatch({ type: "upgrade", itemId: it.id })}
-                        disabled={it.level >= 10 || state.gold < upgradeCost(it)}>
-                        {it.level >= 10 ? "Maks. poziom" : `Ulepsz · ${upgradeCost(it)} złota`}
+                        disabled={!!upgrade.reason}>
+                        {upgrade.maxed ? "Maks. poziom" : `Ulepsz · ${upgrade.cost} złota`}
                       </Button>
                       <Button size="sm" variant="ghost" className="h-[44px] w-[44px] p-0 sm:h-8 sm:w-8"
                         aria-label={`Zdejmij ${it.name}`} onClick={() => dispatch({ type: "unequip", slot })}>
                         <X aria-hidden />
                       </Button>
                     </div>
+                    {upgrade.reason && <p id={reasonId} className="mt-1 text-xs text-muted-foreground">{upgrade.reason}</p>}
                   </>
                 ) : (
                   <EquipmentItem slot={slot} />
@@ -802,10 +823,12 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
             const cur = itemStat(it);
             const eqStat = equipped ? itemStat(equipped) : 0;
             const delta = cur - eqStat;
-            const upCost = upgradeCost(it);
-            const canUpgrade = it.level < 10 && state.gold >= upCost;
+            const upgrade = inventoryUpgrade(it, state.gold);
+            const upCost = upgrade.cost;
+            const canUpgrade = !upgrade.reason;
+            const reasonId = `${comparisonId}-bag-${it.id}`;
             // Simulate +1 upgrade stat
-            const nextStat = it.level < 10 ? itemStat({ ...it, level: it.level + 1 }) : cur;
+            const nextStat = !upgrade.maxed ? itemStat({ ...it, level: it.level + 1 }) : cur;
             const isEquipped = equipped?.id === it.id;
             let rec: { label: string; cls: string; tip: string } | null = null;
             if (isEquipped) {
@@ -824,7 +847,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
             const deltaCls = delta > 0 ? "stat-cmp-better" : delta < 0 ? "stat-cmp-worse" : "stat-cmp-same";
             const isExpanded = expandedId === it.id;
             const { label: impactLabel, before: baseTotal, after: newTotal, delta: impactDelta } = equipmentImpact(state, it);
-            const upgradedTotal = it.level < 10
+            const upgradedTotal = !upgrade.maxed
               ? equipmentImpact(state, { ...it, level: it.level + 1 }).after
               : newTotal;
             const impactClass = impactDelta > 0 ? "stat-cmp-better" : impactDelta < 0 ? "stat-cmp-worse" : "stat-cmp-same";
@@ -848,7 +871,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
               <div className={`tier-row tier-${it.tier} flex flex-col sm:flex-row items-start sm:items-center gap-2 lefty-row`}>
                 <div className="flex-1 min-w-0">
                   <EquipmentItem item={it} />
-                  {!isEquipped && (
+                  {!isEquipped && !isExpanded && (
                     <div className="inventory-impact text-xs mt-1 flex flex-wrap items-center gap-1.5" title={rec?.tip}>
                       <span className="text-muted-foreground">{impactLabel}</span>
                       <span className="font-mono">{baseTotal}</span>
@@ -860,7 +883,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                       {rec && <span className={`stat-rec ${rec.cls}`} title={rec.tip}>{rec.label}</span>}
                     </div>
                   )}
-                  {it.level < 10 && (
+                  {!upgrade.maxed && (
                     <p className="inventory-upgrade-preview text-xs mt-1">
                       <span>{isEquipped ? "Po ulepszeniu" : "Po ulepszeniu i założeniu"}</span>
                       <strong>{isEquipped ? newTotal : baseTotal} → {upgradedTotal} {it.slot === "weapon" ? "obr./klik" : "DPS"}</strong>
@@ -876,6 +899,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                       )}
                     </div>
                   )}
+                  {upgrade.reason && <p id={reasonId} className="mt-1 text-xs text-muted-foreground">{upgrade.reason}</p>}
                 </div>
                 <div className="inventory-item-actions grid w-full grid-cols-[auto_1fr_1fr_auto] items-center gap-1.5 sm:flex sm:w-auto">
                   <Button size="sm" variant="ghost" className="h-11 w-11 sm:h-8 sm:w-8 p-0 text-xs"
@@ -890,10 +914,11 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                     disabled={isEquipped}
                     onClick={() => onEquip(it)}>Załóż</Button>
                   <Button size="sm" variant="outline" className="h-11 sm:h-8 px-2 text-xs"
-                    aria-label={`Ulepsz ${it.name} za ${upCost} złota`}
+                    aria-label={upgrade.maxed ? `${it.name} ma maksymalny poziom` : `Ulepsz ${it.name} za ${upCost} złota`}
+                    aria-describedby={upgrade.reason ? reasonId : undefined}
                     onClick={() => dispatch({ type: "upgrade", itemId: it.id })}
-                    disabled={it.level >= 10 || state.gold < upCost}>
-                    🔨{it.level >= 10 ? "MAX" : upCost}
+                    disabled={!canUpgrade}>
+                    {upgrade.maxed ? "Maks." : `Ulepsz · ${upCost}`}
                   </Button>
                   <Button size="sm" variant="ghost" className="h-11 min-w-11 sm:h-8 sm:min-w-0 px-2 text-xs text-destructive"
                     aria-label={`Sprzedaj ${it.name}`}
@@ -902,22 +927,33 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
               </div>
               <div id={isExpanded ? comparisonId : undefined} className={`cmp-panel tier-${it.tier} ${isExpanded ? "cmp-panel-open" : ""}`}>
                 {isExpanded && <div className="cmp-panel-inner">
+                  <section className="inventory-comparison-summary" aria-label="Wynik porównania">
+                    <strong>{impactLabel}</strong>
+                    <dl>
+                      <div><dt>Obecnie</dt><dd>{baseTotal}</dd></div>
+                      <div><dt>Po założeniu</dt><dd>{newTotal}</dd></div>
+                    </dl>
+                    <p className={impactClass}>
+                      {impactDelta > 0 ? `Wzrost o ${impactDelta}`
+                        : impactDelta < 0 ? `Spadek o ${Math.abs(impactDelta)}` : "Bez zmian"}
+                    </p>
+                  </section>
                   <div className="cmp-head">
                     <span className="cmp-label">Statystyka</span>
                     <span className="cmp-val text-muted-foreground">
-                      {equipped ? `${equipped.name}${equipped.level ? ` +${equipped.level}` : ""}` : "— pusty —"}
+                      {equipped ? `${equipped.name}${equipped.level ? ` +${equipped.level}` : ""}` : "Pusty slot"}
                     </span>
                     <span className="cmp-arrow" />
                     <span className="cmp-val">{it.name}{it.level ? ` +${it.level}` : ""}</span>
                     <span className="cmp-delta text-muted-foreground">Δ</span>
                   </div>
-                  {row("Tier",
+                  {row("Rzadkość",
                     equipped ? TIER_INFO[equipped.tier].label : "—",
                     TIER_INFO[it.tier].label,
                     equipped ? (tierMul === eqTierMul ? "=" : tierMul > eqTierMul ? `▲ ×${(tierMul/eqTierMul).toFixed(2)}` : `▼ ×${(tierMul/eqTierMul).toFixed(2)}`) : "nowy",
                     equipped ? (tierMul > eqTierMul ? "stat-cmp-better" : tierMul < eqTierMul ? "stat-cmp-worse" : "stat-cmp-same") : "stat-cmp-better"
                   )}
-                  {row("iLvl",
+                  {row("Poziom",
                     equipped ? String(equipped.itemLevel) : "—",
                     String(it.itemLevel),
                     equipped ? (it.itemLevel === equipped.itemLevel ? "=" : it.itemLevel > equipped.itemLevel ? `▲ +${it.itemLevel - equipped.itemLevel}` : `▼ ${it.itemLevel - equipped.itemLevel}`) : "nowy",
@@ -929,7 +965,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                     equipped ? (it.baseStat === equipped.baseStat ? "=" : `${it.baseStat > equipped.baseStat ? "▲ +" : "▼ "}${it.baseStat - equipped.baseStat}`) : "nowy",
                     equipped ? (it.baseStat > equipped.baseStat ? "stat-cmp-better" : it.baseStat < equipped.baseStat ? "stat-cmp-worse" : "stat-cmp-same") : ""
                   )}
-                  {row("Mnożnik tieru",
+                  {row("Mnożnik rzadkości",
                     equipped ? `×${eqTierMul.toFixed(1)}` : "—",
                     `×${tierMul.toFixed(1)}`,
                     equipped ? (tierMul === eqTierMul ? "=" : `${tierMul > eqTierMul ? "▲ +" : "▼ "}${(tierMul - eqTierMul).toFixed(1)}`) : "",
@@ -942,7 +978,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                     equipped ? (it.level > equipped.level ? "stat-cmp-better" : it.level < equipped.level ? "stat-cmp-worse" : "stat-cmp-same") : ""
                   )}
                   <div className="cmp-divider" />
-                  {row("Moc itemu",
+                  {row("Moc przedmiotu",
                     equipped ? `+${eqStat}` : "0",
                     `+${cur}`,
                     delta === 0 ? "=" : `${delta > 0 ? "▲ +" : "▼ "}${delta} (${pctDelta > 0 ? "+" : ""}${pctDelta.toFixed(0)}%)`,
@@ -954,7 +990,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                     impactDelta === 0 ? "=" : `${impactDelta > 0 ? "▲ +" : "▼ "}${impactDelta} (${impactPct > 0 ? "+" : ""}${impactPct.toFixed(1)}%)`,
                     impactDelta > 0 ? "stat-cmp-better" : impactDelta < 0 ? "stat-cmp-worse" : "stat-cmp-same"
                   )}
-                  {it.level < 10 && (
+                  {!upgrade.maxed && (
                     <div className="cmp-foot text-xs">
                       <span className="text-muted-foreground">Po 🔨 +1:</span>
                       <span className="font-mono font-semibold stat-cmp-better">+{nextStat}</span>
@@ -987,15 +1023,34 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
 });
 
 function ShopPanel({ state, dispatch }: {
-  state: Pick<GameState, "gold" | "shop" | "shopRefreshIn">;
+  state: Pick<GameState, "gold" | "shop" | "shopRefreshIn" | "equipped" | "stats" | "prestige" | "inventory">;
   dispatch: InventoryProps["dispatch"];
 }) {
+  const [pending, setPending] = useState<{ offerId: string; itemId: string; index: number } | null>(null);
+  const [purchaseNotice, setPurchaseNotice] = useState("");
+  const titleRef = useRef<HTMLHeadingElement>(null);
+  const offersRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!pending) return;
+    const purchased = state.inventory.find(item => item.id === pending.itemId);
+    setPending(null);
+    if (!purchased || state.shop.some(offer => offer.id === pending.offerId)) return;
+    setPurchaseNotice(`Kupiono ${purchased.name}. Przedmiot jest w plecaku.`);
+    const buttons = Array.from(offersRef.current?.querySelectorAll<HTMLButtonElement>("[data-shop-buy]") ?? []);
+    const next = buttons.slice(pending.index).find(button => !button.disabled)
+      ?? buttons.slice(0, pending.index).reverse().find(button => !button.disabled)
+      ?? titleRef.current;
+    next?.focus();
+  }, [pending, state.inventory, state.shop]);
+
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-2">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
-          <h3 className="font-display text-base">Bagienny Sklep</h3>
+          <h3 ref={titleRef} tabIndex={-1} className="font-display text-base">Bagienny Sklep</h3>
           <p className="text-xs text-muted-foreground">Masz {state.gold.toLocaleString("pl-PL")} złota</p>
+          <p role="status" aria-atomic="true" className="text-xs text-muted-foreground">{purchaseNotice}</p>
         </div>
         <Button size="sm" variant="outline" className="min-h-[44px]" onClick={() => dispatch({ type: "refreshShop" })} disabled={state.gold < 25}>
           <RefreshCw aria-hidden /> Odśwież · 25 złota
@@ -1003,25 +1058,34 @@ function ShopPanel({ state, dispatch }: {
       </div>
       <p className="text-xs text-muted-foreground">Auto-odświeżenie za {state.shopRefreshIn} pokonanych przeciwników</p>
       {state.shop.length === 0 && <p className="text-sm italic">Pusto — wykupiłeś wszystko!</p>}
-      {state.shop.map(({ id, item, price }) => {
+      <div ref={offersRef} className="space-y-2">
+      {state.shop.map(({ id, item, price }, index) => {
         const missingGold = price - state.gold;
         const displayPrice = price.toLocaleString("pl-PL");
+        const { label, before, after } = equipmentImpact(state, item);
         return (
           <div key={id} className={`tier-row tier-${item.tier} shop-offer`}>
             <EquipmentItem item={item} />
             <div className="shop-offer-action">
-              <Button size="sm" className="min-h-[44px] whitespace-normal"
+              <Button size="sm" data-shop-buy="" className="min-h-[44px] whitespace-normal"
                 aria-label={`Kup ${item.name} za ${displayPrice} złota`}
-                disabled={missingGold > 0} onClick={() => dispatch({ type: "buy", offerId: id })}>
+                disabled={missingGold > 0} onClick={() => {
+                  setPending({ offerId: id, itemId: item.id, index });
+                  dispatch({ type: "buy", offerId: id });
+                }}>
                 Kup · {displayPrice} złota
               </Button>
               {missingGold > 0 && <span className="text-xs text-muted-foreground">
                 Brakuje {missingGold.toLocaleString("pl-PL")} złota
               </span>}
             </div>
+            <p className="shop-offer-impact text-xs text-muted-foreground">
+              Po założeniu · {label} <strong className="tabular-nums">{before} → {after}</strong>
+            </p>
           </div>
         );
       })}
+      </div>
     </Card>
   );
 }
