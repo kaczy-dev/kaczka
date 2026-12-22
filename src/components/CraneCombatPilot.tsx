@@ -6,14 +6,14 @@ import { shouldReduceMotion } from "@/lib/reducedMotion";
 
 const combatFrameInterval = 1000 / 30;
 
-export function CraneCombatPilot({ warning }: { warning: boolean }) {
+export function CraneCombatPilot({ warningEndsAt, preview = false }: { warningEndsAt: number | null; preview?: boolean }) {
   const [enabled, setEnabled] = useState(false);
   const [ready, setReady] = useState(false);
   const host = useRef<HTMLDivElement>(null);
   const view = useRef<AnimatedCraneView>(null);
 
   useEffect(() => {
-    if (new URLSearchParams(location.search).get("crane") !== "3d") return;
+    if (!preview && new URLSearchParams(location.search).get("crane") !== "3d") return;
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setEnabled(readQuality() === "ultra" && !shouldReduceMotion() &&
       !document.documentElement.classList.contains("high-contrast"));
@@ -29,7 +29,7 @@ export function CraneCombatPilot({ warning }: { warning: boolean }) {
       window.removeEventListener(qualityKey, update);
       window.removeEventListener("storage", update);
     };
-  }, []);
+  }, [preview]);
 
   useEffect(() => {
     const target = host.current;
@@ -40,7 +40,7 @@ export function CraneCombatPilot({ warning }: { warning: boolean }) {
     target.addEventListener("webglcontextlost", lostContext, true);
     void import("@/graphics/craneThree").then(async ({ createCraneView }) => {
       if (signal.aborted) return;
-      const instance = await createCraneView(target, signal, true);
+      const instance = await createCraneView(target, signal, "combat");
       if (signal.aborted) {
         instance.destroy();
         return;
@@ -60,22 +60,21 @@ export function CraneCombatPilot({ warning }: { warning: boolean }) {
   useEffect(() => {
     const instance = view.current;
     if (!ready || !instance) return;
-    if (!warning) {
+    if (warningEndsAt === null) {
       instance.lowerHook(0);
       return;
     }
     let frame = 0;
     let lastDraw = -Infinity;
-    const start = performance.now();
-    function draw(now: number) {
-      if (!instance || document.hidden) return;
-      const progress = Math.min(1, (now - start) / warningWindow);
+    const draw = (now: number) => {
+      if (document.hidden) return;
+      const progress = 1 - Math.min(1, Math.max(0, (warningEndsAt - now) / warningWindow));
       if (progress === 1 || now - lastDraw >= combatFrameInterval - 1) {
         lastDraw = now;
         instance.lowerHook(progress);
       }
       if (progress < 1) frame = requestAnimationFrame(draw);
-    }
+    };
     const syncVisibility = () => {
       cancelAnimationFrame(frame);
       if (!document.hidden) frame = requestAnimationFrame(draw);
@@ -86,7 +85,7 @@ export function CraneCombatPilot({ warning }: { warning: boolean }) {
       cancelAnimationFrame(frame);
       document.removeEventListener("visibilitychange", syncVisibility);
     };
-  }, [ready, warning]);
+  }, [ready, warningEndsAt]);
 
   return enabled ? <div ref={host} aria-hidden="true" className="crane-combat-pilot" /> : null;
 }

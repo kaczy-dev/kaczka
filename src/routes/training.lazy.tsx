@@ -3,6 +3,7 @@ import { ComboMeter } from "@/components/ComboMeter";
 import { bossReaction, masteryMoves, type Counter } from "@/game/bossReaction";
 import { goldenWaveWindow } from "@/game/skills";
 import { SettingsDialog } from "@/components/SettingsDialog";
+import { QuayWalk } from "@/components/QuayWalk";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
 import { CalendarDays, RotateCcw, Swords, Trophy } from "lucide-react";
 import { useEffect, useReducer, useRef, useState } from "react";
@@ -29,6 +30,10 @@ export const Route = createLazyFileRoute("/training")({
 function TrainingPage() {
   const [zoneId, setZoneId] = useState(ZONES[0].id);
   const [attempt, setAttempt] = useState(0);
+  const [showQuay, setShowQuay] = useState(false);
+  const [quayDuel, setQuayDuel] = useState(false);
+  const [quayPosition, setQuayPosition] = useState(0);
+  const isQuay = ZONES[zoneId].landmark === "lasztownia";
   const { records, daily, weekly, save } = useTrainingRecords();
   const best = records?.best[zoneId];
   const boss = ZONES[zoneId].boss;
@@ -122,8 +127,15 @@ function TrainingPage() {
           <p>Brąz za wygraną. Srebro za wzmocnioną Falę lub idealną kontrę. Złoto za obie techniki w jednej wygranej.</p>
         </div>
       </details>
-      <TrainingDuel key={`${zoneId}-${attempt}`} zoneId={zoneId} focusAttack={attempt > 0} onWin={save}
-        onRestart={() => setAttempt(value => value + 1)} />
+      {isQuay && !showQuay && <Button type="button" variant="outline" className="min-h-11" onClick={() => setShowQuay(true)}>
+        {quayDuel ? "Wróć na nabrzeże" : "Zwiedź Łasztownię w 3D"}
+      </Button>}
+      {isQuay && showQuay ? <QuayWalk position={quayPosition} onMove={setQuayPosition} onFight={() => {
+        setQuayDuel(true);
+        setShowQuay(false);
+        setAttempt(value => value + 1);
+      }} /> : <TrainingDuel key={`${zoneId}-${attempt}`} zoneId={zoneId} focusAttack={attempt > 0} preview3D={isQuay && quayDuel} onWin={save}
+        onRestart={() => setAttempt(value => value + 1)} />}
       {records && (
         <details className="rounded-lg border border-border bg-card px-3 text-sm">
           <summary className="min-h-11 cursor-pointer py-3 font-semibold">
@@ -146,9 +158,10 @@ function TrainingPage() {
   );
 }
 
-function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
+function TrainingDuel({ zoneId, focusAttack, preview3D, onRestart, onWin }: {
   zoneId: number;
   focusAttack: boolean;
+  preview3D: boolean;
   onRestart: () => void;
   onWin: (result: TrainingResult) => { newBest: boolean; newDaily: boolean; newMedal: boolean; newWeekly: boolean };
 }) {
@@ -207,7 +220,7 @@ function TrainingDuel({ zoneId, focusAttack, onRestart, onWin }: {
           <CombatTargetArt state={state} mob={zone.boss} popKey={lastHit?.sequence ?? 0}
             criticalHit={lastHit?.crit ? lastHit.sequence : 0} manualHit={lastHit?.sequence} manualCounter={lastHit?.counter} />
         </button>
-        <BossReactionCue reaction={reaction} />
+        <BossReactionCue reaction={reaction} preview3D={preview3D} />
         <ComboMeter combo={combo} state={state} />
       </div>
       {won ? (

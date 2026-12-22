@@ -99,3 +99,9 @@ Lokalny build produkcyjny. Pięć nowych kontekstów Edge na wariant przy 390 ×
 | Pilot 3D | 850,2 ms | 858,9 ms | 1 na wejście |
 
 Różnica median wyniosła 5,3%. Próby wykonano kolejno na jednym komputerze, a pierwszy wynik 2,5D wyniósł 3561 ms. Wynik nie określa wydajności na fizycznych telefonach ani przy wolnym łączu.
+
+## Filmowe 3D i spacer po Łasztowni
+
+Pierwszy kadr pokazuje wodę, szyny i żuraw z poziomu nabrzeża. Gracz może przejść wzdłuż krótkiego odcinka i wybrać starcie z Dźwigozaurem. W pojedynku kamera śledzi opuszczający się hak, a HUD zachowuje ostrzeżenie i przycisk uniku. Powrót na nabrzeże odtwarza pozycję spaceru.
+
+Geometria nabrzeża i obecny GLB służą do sprawdzenia kadru. Kolejna wersja wymaga przygotowania panoramy, materiałów i animacji postaci w Blenderze oraz rozbudowy odcinka zwiedzania. Wyniki pilota haka z poprzednich prób są punktem odniesienia. Pomiar całego spaceru i pojedynku na iPhonie oraz słabszym Androidzie pozostaje częścią odbioru.

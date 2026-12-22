@@ -19,7 +19,7 @@ export function BossDodge({ reaction }: { reaction: Reaction }) {
   );
 }
 
-export function BossReactionCue({ reaction }: { reaction: Reaction }) {
+export function BossReactionCue({ reaction, preview3D = false }: { reaction: Reaction; preview3D?: boolean }) {
   if (!reaction.config || !reaction.move) return null;
   const text = reaction.phase === "warning" ? reaction.move.warning
     : reaction.phase === "dodged" ? (reaction.perfect ? "Idealny unik!" : "Unik udany")
@@ -30,7 +30,7 @@ export function BossReactionCue({ reaction }: { reaction: Reaction }) {
   const quip = reaction.phase === "missed" ? reaction.move.missed
     : reaction.phase === "counter" ? reaction.move.counter : undefined;
   return <>
-    {kind === "hook" && <CraneCombatPilot warning={reaction.phase === "warning"} />}
+    {kind === "hook" && <CraneCombatPilot warningEndsAt={reaction.warningEndsAt} preview={preview3D} />}
     <div className="boss-reaction-cue" role="status" data-phase={reaction.phase} data-kind={kind}
       data-perfect={reaction.perfect || undefined} data-second-move={reaction.isSecondMove || undefined}>
       {kind === "hook" && reaction.phase === "warning" && <span className="boss-hook" aria-hidden="true" />}

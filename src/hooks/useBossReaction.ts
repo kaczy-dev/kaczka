@@ -23,7 +23,8 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
   const runtime = useRef(idle);
   const pending = useRef<ReactionMove[]>([]);
   const timer = useRef<number | undefined>(undefined);
-  const [phase, setPhase] = useState<Phase>("idle");
+  const [reaction, setReaction] = useState<Runtime>(idle);
+  const { phase, until } = reaction;
   const [counters, setCounters] = useState(0);
   const counterCount = useRef(0);
   const [move, setMove] = useState<ReactionMove>();
@@ -33,7 +34,7 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
   const change = useCallback((next: Runtime) => {
     window.clearTimeout(timer.current);
     runtime.current = next;
-    setPhase(next.phase);
+    setReaction(next);
   }, []);
 
   const cancel = useCallback(() => {
@@ -142,7 +143,7 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
     }
     const current = runtime.current;
     if (current.phase === "dodged" && config) {
-      current.buffered = true;
+      runtime.current = { ...current, buffered: true };
       return;
     }
     const counter = Boolean(config && current.phase === "counter" && performance.now() < current.until);
@@ -156,5 +157,6 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
 
   return { config, move: phase === "idle" ? config : move ?? config,
     isSecondMove: phase !== "idle" && !!config?.second && move === config.second,
-    phase, dodge, attack, encounter, counters, perfect: runtime.current.grade === "perfect" };
+    phase, warningEndsAt: phase === "warning" ? until : null,
+    dodge, attack, encounter, counters, perfect: reaction.grade === "perfect" };
 }
