@@ -162,7 +162,7 @@
     :is(.mob-stage,.battle-target-stage > .battle-target-button) {
     margin-inline-start: 14%;
   }
-  html:not(.large-text) :is([data-city-arena="szmaragdowe"], [data-city-arena="dworzec-niebuszewo"])
+  html:not(.large-text) :is([data-city-arena="szmaragdowe"], [data-city-arena="dworzec-niebuszewo"], [data-city-arena="zamek"])
     :is(.mob-stage,.battle-target-stage > .battle-target-button) {
     margin-inline-end: 14%;
   }

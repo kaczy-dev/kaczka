@@ -501,7 +501,10 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
     --mobile-scene-x: 30%;
     --mobile-scene-y: 20%;
   }
-  .szczecin-scene[data-landmark="zamek"] { --mobile-scene-y: 28%; }
+  .szczecin-scene[data-landmark="zamek"] {
+    --mobile-scene-x: 68%;
+    --mobile-scene-y: 22%;
+  }
   .szczecin-scene[data-landmark="szmaragdowe"] {
     --mobile-scene-x: 54%;
     --mobile-scene-y: 72%;
@@ -808,7 +811,7 @@ html.left-handed .combo-meter { order: 1; }
   .szczecin-scene[data-landmark="lucznicza"] { --mobile-scene-x: 50%; --mobile-scene-y: 56%; }
   .szczecin-scene[data-landmark="dworzec-niebuszewo"] { --mobile-scene-x: 50%; --mobile-scene-y: 49%; }
   .szczecin-scene[data-landmark="lasztownia"] { --mobile-scene-x: 50%; --mobile-scene-y: 32%; }
-  .szczecin-scene[data-landmark="zamek"] { --mobile-scene-y: 36%; }
+  .szczecin-scene[data-landmark="zamek"] { --mobile-scene-x: 50%; --mobile-scene-y: 36%; }
   .szczecin-scene[data-landmark="szmaragdowe"] { --mobile-scene-x: 50%; --mobile-scene-y: 58%; }
   .szczecin-scene[data-landmark="quistorp"] { --mobile-scene-x: 50%; --mobile-scene-y: 44%; }
 }

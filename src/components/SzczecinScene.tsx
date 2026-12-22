@@ -193,7 +193,7 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss, s
       {shown === zone.landmark && (shown === "lucznicza" || shown === "dworzec-niebuszewo" ||
         shown === "manhattan" || shown === "pub-klatka-43") && (
         <div className="city-guest-layer">
-          {(shown === "lucznicza" || shown === "dworzec-niebuszewo") && <CityGuest place={shown} />}
+          <CityGuest place={shown} />
           <LocalSceneDetail place={shown} departing={departure} />
         </div>
       )}

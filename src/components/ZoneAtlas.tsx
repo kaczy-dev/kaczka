@@ -17,7 +17,38 @@ const cityPoints = [
   { title: "Stadion im. Floriana Krygiera", text: "Dom Pogoni Szczecin. Włącz doping, żeby rozświetlić stadion i zobaczyć szaliki na trybunach.", stadium: true },
   { title: "Jasne Błonia", text: "Spacer między platanami prowadzi w stronę Parku Kasprowicza i Rusałki." },
   { title: "Filharmonia Szczecińska", text: "Jasną bryłę przy Małopolskiej rozpoznasz po stromych dachach. Punkt na trasie z Zamku w stronę Wałów Chrobrego." },
+  { title: "Brama Portowa", text: "Barokowa brama zachowana z dawnych fortyfikacji Szczecina." },
+  { title: "Morskie Centrum Nauki", text: "Na Łasztowni budynek przypomina statek, a w środku mieści się planetarium." },
+  { title: "Rynek Sienny", text: "Kolorowe kamienice i dawny plac targowy obok Ratusza Staromiejskiego." },
 ] as const;
+
+function googleMapsLink(place: string) {
+  const query = encodeURIComponent(`${place}, Szczecin`);
+  return `https://www.google.com/maps/search/?api=1&query=${query}`;
+}
+
+function LuczniczaMapLinks() {
+  return (
+    <details className="rounded-md bg-muted/50 px-3 text-sm">
+      <summary className="min-h-11 cursor-pointer py-3">Mapa ulicy Łuczniczej</summary>
+      <div className="grid gap-1 pb-3">
+        <a className="flex min-h-[44px] items-center gap-2 underline underline-offset-4"
+          href={googleMapsLink("ulica Łucznicza")} target="_blank" rel="noreferrer">
+          <Map size={16} aria-hidden /> Cała ulica w Google Maps
+        </a>
+        <ul className="grid grid-cols-3 gap-1" aria-label="Adresy przy Łuczniczej">
+          {[43, 41, 39].map(number => (
+            <li key={number}>
+              <a className="flex min-h-[44px] items-center justify-center rounded-md border border-border px-1"
+                href={googleMapsLink(`Łucznicza ${number}`)} target="_blank" rel="noreferrer"
+                aria-label={`Łucznicza ${number} w Google Maps`}>{number}</a>
+            </li>
+          ))}
+        </ul>
+      </div>
+    </details>
+  );
+}
 
 export const ZoneAtlas = memo(function ZoneAtlas({
   currentZoneId,
@@ -212,6 +243,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
                   </button>
                 </DialogClose>
                 {zone.landmark === "lasztownia" && <CranePilot />}
+                {zone.landmark === "lucznicza" && <LuczniczaMapLinks />}
               </li>
             );
           })}
@@ -228,6 +260,10 @@ export const ZoneAtlas = memo(function ZoneAtlas({
               <details key={point.title} className="rounded-md bg-muted/50 px-3 text-sm">
                 <summary className="min-h-11 cursor-pointer py-3">{point.title}</summary>
                 <p className="pb-3 text-muted-foreground">{point.text}</p>
+                <a className="flex min-h-[44px] items-center gap-2 underline underline-offset-4"
+                  href={googleMapsLink(point.title)} target="_blank" rel="noreferrer">
+                  <MapPin size={16} aria-hidden /> Otwórz w Google Maps
+                </a>
                 {"stadium" in point && (
                   <div className="space-y-3 pb-3">
                     <StadiumPanorama />

@@ -17,13 +17,22 @@
   width: 4.1%;
   height: auto;
   pointer-events: none;
-  filter: brightness(.91) saturate(.83) drop-shadow(2px 3px 1px #23201c70);
+  transform-origin: 50% 96%;
 }
+.city-local-guest img { display: block; width: 100%; filter: brightness(.91) saturate(.83) drop-shadow(2px 3px 1px #23201c70); }
 .city-local-guest[data-place="lucznicza"] { left: 67%; bottom: 12%; }
 .city-local-guest[data-place="dworzec-niebuszewo"] { left: 67%; bottom: 39%; width: 3%; }
+.city-local-guest[data-place="manhattan"] { left: 38%; bottom: 17%; width: 6%; }
+.city-local-guest[data-place="pub-klatka-43"] { left: 65%; bottom: 29%; width: 7%; }
 .city-local-guest[data-guest="polo"][data-place="lucznicza"] { left: 61%; bottom: 11%; width: 4.7%; }
 .city-local-guest[data-guest="polo"][data-place="dworzec-niebuszewo"] { left: 61%; bottom: 38%; width: 3.5%; }
-.szczecin-scene[data-light="night"] .city-local-guest { filter: brightness(.65) saturate(.73); }
+.szczecin-scene[data-light="night"] .city-local-guest img { filter: brightness(.65) saturate(.73); }
+.city-guest-prop {
+  position: absolute;
+  inset: 18% auto auto 70%;
+  font-size: clamp(11px, 2cqw, 18px);
+  opacity: 0;
+}
 
 .street-paving-reflections,
 .street-wave-ripples {
@@ -97,11 +106,30 @@
   html:not(.reduce-motion) .szczecin-scene:has(.castle-wave-dust) .castle-pennant {
     animation: castle-pennant-sway .23s ease-in-out infinite alternate;
   }
-  html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-place="lucznicza"] {
-    transform-origin: 50% 96%;
-    animation: street-guest-sway 7s ease-in-out infinite alternate;
+  html:not(.reduce-motion) .szczecin-scene .city-local-guest {
+    animation: city-guest-stroll 12s ease-in-out infinite;
   }
-  html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-guest="polo"] { animation-delay: -2.6s; }
+  html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-guest="polo"] { animation-delay: -5s; }
+  html:not(.reduce-motion) .szczecin-scene .city-guest-prop { animation: city-guest-gag 12s ease-in-out infinite; }
+  html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-action="tomato"] .city-guest-prop {
+    --prop-drop: 42px;
+    --prop-turn: 100deg;
+  }
+}
+
+@keyframes city-guest-stroll {
+  0%, 100% { transform: translateX(0); }
+  10% { transform: translate(35%, -3%) rotate(-2deg); }
+  19% { transform: translate(72%, 0) rotate(2deg); }
+  28%, 65% { transform: translateX(105%); }
+  75% { transform: translate(75%, -3%) rotate(2deg); }
+  86% { transform: translate(38%, 0) rotate(-2deg); }
+}
+
+@keyframes city-guest-gag {
+  0%, 32%, 64%, 100% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  40%, 49% { opacity: 1; transform: translate(5px, -7px) rotate(-12deg); }
+  62% { opacity: 0; transform: translate(12px, var(--prop-drop, -20px)) rotate(var(--prop-turn, 24deg)); }
 }
 
 @keyframes castle-pennant-sway {

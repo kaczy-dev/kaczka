@@ -37,6 +37,7 @@ try {
     [360, 720, false, 2],
     [390, 844, false, 5],
     [390, 844, false, 6],
+    [390, 844, false, 7],
     [393, 852, false, 1],
     [412, 915, false, 3],
     [430, 932, false, 4],
@@ -73,6 +74,19 @@ try {
       const plaque = await page.locator(".lucznicza-plaque").boundingBox();
       const portrait = await page.locator(".combat-target-pose .boss-portrait").boundingBox();
       assert.ok(plaque && portrait && plaque.x + plaque.width <= portrait.x);
+      await page.getByRole("button", { name: /^Atlas stref/ }).tap();
+      const atlas = page.getByRole("dialog", { name: "Atlas stref" });
+      await atlas.getByText("Mapa ulicy Łuczniczej", { exact: true }).tap();
+      for (const number of [43, 41, 39]) {
+        const link = atlas.getByRole("link", { name: `Łucznicza ${number} w Google Maps` });
+        const url = new URL(await link.getAttribute("href"));
+        assert.equal(url.hostname, "www.google.com");
+        assert.equal(url.searchParams.get("query"), `Łucznicza ${number}, Szczecin`);
+      }
+      await atlas.getByText("Brama Portowa", { exact: true }).tap();
+      await atlas.getByRole("link", { name: "Otwórz w Google Maps" }).waitFor();
+      await page.keyboard.press("Escape");
+      await atlas.waitFor({ state: "hidden" });
     }
     if (zoneId === 3) {
       const scene = page.locator('.szczecin-scene[data-landmark="szmaragdowe"]');
@@ -112,6 +126,16 @@ try {
       const portrait = await page.locator(".combat-target-pose .boss-portrait").boundingBox();
       assert.ok(board && portrait && portrait.x + portrait.width / 2 > board.x + board.width / 2);
       assert.ok(portrait.x + portrait.width <= board.x + board.width);
+    }
+    if (zoneId === 7) {
+      const scene = page.locator('.szczecin-scene[data-landmark="zamek"]');
+      await scene.waitFor();
+      const position = await scene.locator("picture img").evaluate(img => getComputedStyle(img).objectPosition);
+      assert.equal(position, "68% 22%");
+      const board = await scene.boundingBox();
+      const portrait = await page.locator(".combat-target-pose .boss-portrait").boundingBox();
+      assert.ok(board && portrait && portrait.x >= board.x);
+      assert.ok(portrait.x + portrait.width / 2 < board.x + board.width / 2);
     }
     if (largeText) await page.locator("html.large-text").waitFor({ state: "attached" });
     const attack = page.locator(".btn-attack");

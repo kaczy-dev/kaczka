@@ -5,7 +5,10 @@ import bystanderCompact from "@/assets/sasiad-z-luczniczej-192.webp";
 export const LuczniczaCorner = memo(function LuczniczaCorner() {
   return (
     <figure className="lucznicza-corner">
-      <figcaption className="lucznicza-plaque">Łucznicza <b>43</b></figcaption>
+      <figcaption className="lucznicza-plaque">
+        Łucznicza <b>43</b>
+        <small className="block text-center">41 · 39</small>
+      </figcaption>
       <img
         src={bystander}
         srcSet={`${bystanderCompact} 192w, ${bystander} 360w`}
