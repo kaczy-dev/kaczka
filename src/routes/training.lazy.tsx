@@ -5,6 +5,7 @@ import { goldenWaveWindow } from "@/game/skills";
 import { SettingsDialog } from "@/components/SettingsDialog";
 import { QuayWalk } from "@/components/QuayWalk";
 import { StreetWalk } from "@/components/StreetWalk";
+import { StreetWalkLink } from "@/components/StreetWalkLink";
 import { readStreetProgress, saveStreetProgress, streetStops, type StreetProgress } from "@/game/streetWalk";
 import { firstQuayStop } from "@/graphics/quayStops";
 import { createLazyFileRoute, Link } from "@tanstack/react-router";
@@ -31,13 +32,13 @@ export const Route = createLazyFileRoute("/training")({
 });
 
 function TrainingRoute() {
-  const { walk } = Route.useSearch();
-  return walk === "lucznicza" ? <StreetTraining /> : <TrainingPage />;
+  const { walk, from } = Route.useSearch();
+  return walk === "lucznicza" ? <StreetTraining from={from} /> : <TrainingPage />;
 }
 
 const streetZone = ZONES.find(zone => zone.landmark === "lucznicza")!;
 
-function StreetTraining() {
+function StreetTraining({ from }: { from?: "campaign" | "arena" | "training" }) {
   const [progress, setProgress] = useState<StreetProgress | null>(null);
   const [fighting, setFighting] = useState(false);
   const [attempt, setAttempt] = useState(0);
@@ -60,7 +61,9 @@ function StreetTraining() {
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-display text-2xl">Łucznicza 43–39</h1>
         <Button asChild variant="outline" className="min-h-[44px]">
-          <Link to="/training">Trening bossów</Link>
+          <Link to={from === "arena" ? "/battle" : from === "campaign" ? "/" : "/training"} search={{}}>
+            {from === "arena" ? "Wróć na Arenę" : from === "campaign" ? "Wróć do kampanii" : "Trening bossów"}
+          </Link>
         </Button>
       </header>
       {fighting ? (
@@ -143,6 +146,7 @@ function TrainingPage() {
         {isQuay && !showQuay && <Button type="button" variant="outline" className="min-h-11" onClick={() => setShowQuay(true)}>
           {quayDuel ? "Wróć na nabrzeże" : "Zwiedź Łasztownię w 3D"}
         </Button>}
+        {zoneId === streetZone.id && <StreetWalkLink from="training" />}
       </div>
       <div className="training-activity min-w-0">
         {isQuay && showQuay ? <QuayWalk position={quayPosition} onMove={setQuayPosition} onFight={() => {

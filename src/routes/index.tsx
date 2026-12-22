@@ -36,6 +36,7 @@ import { CombatTargetStatus } from "@/components/CombatTargetStatus";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
 import { BossDodge, BossReactionCue } from "@/components/BossReaction";
 import { DodgeTraining } from "@/components/DodgeTraining";
+import { StreetWalkLink } from "@/components/StreetWalkLink";
 import { useBossReaction } from "@/hooks/useBossReaction";
 import { combatNumber } from "@/game/combatNumber";
 import { portowcyDopingActive } from "@/game/cityCombatEvents";
@@ -483,6 +484,7 @@ function KaczygangPage() {
         </div>
         <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
         <DodgeTraining zoneId={state.zoneId} />
+        {zone.landmark === "lucznicza" && <StreetWalkLink from="campaign" />}
         <CombatRewardFeedback
           onTravel={zoneId => {
             dispatch({ type: "selectZone", zoneId });

@@ -30,6 +30,7 @@ import { CombatTargetStatus } from "@/components/CombatTargetStatus";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
 import { BossDodge, BossReactionCue } from "@/components/BossReaction";
 import { DodgeTraining } from "@/components/DodgeTraining";
+import { StreetWalkLink } from "@/components/StreetWalkLink";
 import { useBossReaction } from "@/hooks/useBossReaction";
 import { ZoneAtlas } from "@/components/ZoneAtlas";
 import { CombatDamage } from "@/components/CombatDamage";
@@ -374,6 +375,7 @@ function BattlePage() {
             <div className="battle-skills px-3">
               <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
               <DodgeTraining zoneId={state.zoneId} />
+              {zone.landmark === "lucznicza" && <StreetWalkLink from="arena" />}
             </div>
           </div>
         </div>
