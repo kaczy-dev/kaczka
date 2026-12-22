@@ -150,7 +150,7 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
         </div>
         <div className="grid grow grid-cols-2 gap-2">
           <Button className="min-h-11 px-2" variant="outline" onClick={closeAndResume}>Do plecaka</Button>
-          <Button className="min-h-11 px-2" aria-describedby={impactId} onClick={equip}>Załóż</Button>
+          <Button className="min-h-11 px-2" data-equip-loot="" aria-describedby={impactId} onClick={equip}>Załóż</Button>
         </div>
       </section>
     );

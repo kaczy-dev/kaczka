@@ -535,6 +535,7 @@ html.high-contrast .first-victory-goal { background: var(--background); color: v
 body:has(.mobile-game-shell) .round-result-shortcut {
   bottom: calc(64px + env(safe-area-inset-bottom, 0px));
 }
+.round-result-shortcut[data-visible="false"] { visibility: hidden; }
 body:has([aria-modal="true"]) .round-result-shortcut { visibility: hidden; }
 .round-result:focus-visible, .round-result-shortcut:focus-visible {
   outline: 2px solid #ffe193;

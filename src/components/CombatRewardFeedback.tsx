@@ -22,26 +22,59 @@ function pubVictoryLine(reward: GameState["roundHistory"][number]) {
   return pubVictoryLines[(reward.round - 1) % pubVictoryLines.length];
 }
 
+function revealRoundResult(card: HTMLElement, openLoot: boolean) {
+  const equip = openLoot ? card.querySelector<HTMLButtonElement>("[data-equip-loot]") : null;
+  const target = equip ?? card;
+  target.scrollIntoView({ block: "center", behavior: shouldReduceMotion() ? "instant" : "smooth" });
+  target.focus({ preventScroll: true });
+}
+
 function RoundResultShortcut({ card, hasLoot }: {
   card: HTMLElement;
   hasLoot: boolean;
 }) {
-  const [belowScreen, setBelowScreen] = useState(false);
+  const shortcutRef = useRef<HTMLButtonElement>(null);
+  const [visible, setVisible] = useState(false);
   useEffect(() => {
+    const shortcut = shortcutRef.current;
+    if (!shortcut) return;
     const nav = document.querySelector(".mobile-bottom-nav");
-    const observer = new IntersectionObserver(([entry]) => {
-      setBelowScreen(!entry.isIntersecting && entry.boundingClientRect.top >= (entry.rootBounds?.bottom ?? innerHeight));
-    }, { rootMargin: `0px 0px -${Math.max(52, nav?.getBoundingClientRect().height ?? 0)}px 0px` });
-    observer.observe(card);
-    return () => observer.disconnect();
+    const combat = card.closest(".arena-diorama, .battle-card");
+    const controls = Array.from(combat?.querySelectorAll(".combat-actions, .battle-attack, .skill-bar, .combat-level-notice") ?? []);
+    let frame = 0;
+    function measure() {
+      frame = 0;
+      if (!shortcut) return;
+      const bounds = shortcut.getBoundingClientRect();
+      const visibleBottom = nav?.getBoundingClientRect().top ?? innerHeight;
+      const overlapsControls = controls.some(control => {
+        const rect = control.getBoundingClientRect();
+        return rect.bottom > bounds.top - 4 && rect.top < bounds.bottom + 4 &&
+          rect.right > bounds.left && rect.left < bounds.right;
+      });
+      setVisible(card.getBoundingClientRect().top >= visibleBottom &&
+        bounds.bottom <= visibleBottom && !overlapsControls);
+    }
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    const observer = new ResizeObserver(schedule);
+    for (const element of [card, shortcut, ...controls]) observer.observe(element);
+    if (nav) observer.observe(nav);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
   }, [card]);
 
-  if (!belowScreen) return null;
   return createPortal(
-    <button className="round-result-shortcut" type="button" onClick={() => {
-      card.scrollIntoView({ block: "center", behavior: shouldReduceMotion() ? "instant" : "smooth" });
-      card.focus({ preventScroll: true });
-    }}>
+    <button ref={shortcutRef} className="round-result-shortcut" data-visible={visible} type="button"
+      tabIndex={visible ? 0 : -1} onClick={() => revealRoundResult(card, hasLoot)}>
       <Trophy size={17} aria-hidden />
       {hasLoot ? "Otwórz łup z rundy" : "Zobacz wynik rundy"}
       <ChevronDown size={16} aria-hidden />
@@ -180,7 +213,9 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
   function dismiss() {
     setVictory(null);
     if (upgrade) actions.onClose();
-    actions.attackButtonRef.current?.focus({ preventScroll: true });
+    const attack = actions.attackButtonRef.current;
+    attack?.scrollIntoView({ block: "nearest", behavior: "instant" });
+    attack?.focus({ preventScroll: true });
   }
   return (
     <section key={reward.round} ref={setResultCard} className="round-result" aria-label="Wynik rundy" tabIndex={-1}
@@ -214,10 +249,8 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
       )}
       {pubComment && <p className="rounded-md border border-border px-2 py-1 text-xs text-muted-foreground">{pubComment}</p>}
       {upgrade && (
-        <button className="result-loot" onClick={event => {
-          const card = event.currentTarget.closest(".round-result");
-          card?.scrollIntoView({ block: "center", behavior: shouldReduceMotion() ? "instant" : "smooth" });
-          card?.querySelector<HTMLButtonElement>("section button")?.focus({ preventScroll: true });
+        <button type="button" className="result-loot" onClick={() => {
+          if (resultCard) revealRoundResult(resultCard, true);
         }}>
           Łup <ChevronDown size={16} aria-hidden />
         </button>
