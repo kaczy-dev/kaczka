@@ -17,6 +17,13 @@ function fmtSec(ms: number) {
   return Number.isInteger(s) ? `${s}s` : `${s.toFixed(1)}s`;
 }
 
+const decimalSeconds = new Intl.NumberFormat("pl-PL", { minimumFractionDigits: 1, maximumFractionDigits: 1 });
+
+function countdown(ms: number, precision: 100 | 1000) {
+  const seconds = Math.ceil(ms / precision) * precision / 1000;
+  return precision === 100 ? decimalSeconds.format(seconds) : String(seconds);
+}
+
 function SkillTooltipBody({
   def,
   locked,
@@ -24,7 +31,7 @@ function SkillTooltipBody({
   cd,
   cdSec,
   readyPct,
-  activeLeft,
+  activeSec,
 }: {
   def: SkillDef;
   locked: boolean;
@@ -32,7 +39,7 @@ function SkillTooltipBody({
   cd: boolean;
   cdSec: string;
   readyPct: number;
-  activeLeft: number;
+  activeSec: string;
 }) {
   return (
     <div className="skill-tip">
@@ -48,26 +55,26 @@ function SkillTooltipBody({
           <dd>{def.durationMs > 0 ? fmtSec(def.durationMs) : "Natychmiastowy"}</dd>
         </div>
         <div>
-          <dt>Cooldown</dt>
+          <dt>Odnowienie</dt>
           <dd>{fmtSec(def.cdMs)}</dd>
         </div>
         <div>
           <dt>Koszt</dt>
-          <dd>Brak — tylko cooldown</dd>
+          <dd>Brak</dd>
         </div>
         <div>
           <dt>Wymagany poziom</dt>
-          <dd>Lvl {def.unlockLevel}</dd>
+          <dd>{def.unlockLevel}</dd>
         </div>
         <div>
           <dt>Status</dt>
           <dd className={locked ? "is-locked" : active ? "is-active" : cd ? "is-cd" : "is-ready"}>
             {locked
-              ? `🔒 Zablokowany do Lvl ${def.unlockLevel}`
+              ? `🔒 Zablokowana do poziomu ${def.unlockLevel}`
               : active
-              ? `✨ Aktywny — ${activeLeft.toFixed(1)}s do końca`
+              ? `✨ Pozostało ${activeSec} s`
               : cd
-              ? `⏳ ${cdSec}s (${readyPct}% gotowości)`
+              ? `⏳ Za ${cdSec} s (${readyPct}% gotowości)`
               : "✅ Gotowy do użycia"}
           </dd>
         </div>
@@ -183,13 +190,13 @@ export function SkillBar({ state, onCast, visibleSkills }: Props) {
           const active = !locked && now < rt.activeUntil;
           const cd = !locked && now < rt.cdUntil;
           const cdLeft = Math.max(0, rt.cdUntil - now);
-          const cdPct = cd ? cdLeft / def.cdMs : 0;
+          const cdPct = cd ? Math.min(1, cdLeft / def.cdMs) : 0;
           const readyPct = Math.round((1 - cdPct) * 100);
-          const activeLeft = active ? (rt.activeUntil - now) / 1000 : 0;
           const activePct = active && def.durationMs > 0
             ? Math.round(((rt.activeUntil - now) / def.durationMs) * 100)
             : 0;
-          const cdSec = (cdLeft / 1000).toFixed(cdLeft < 3000 ? 1 : 0);
+          const cdSec = countdown(cdLeft, cdLeft < 3000 ? 100 : 1000);
+          const activeSec = countdown(Math.max(0, rt.activeUntil - now), 100);
 
           const Icon = locked ? LockKeyhole : { furia: Zap, fala: Waves, wir: Tornado }[def.id];
           const waveReady = def.id === "fala" && terrainWaveBonus === 2 && !locked && !cd;
@@ -202,12 +209,12 @@ export function SkillBar({ state, onCast, visibleSkills }: Props) {
             (!locked && !cd && !active ? "skill-ready " : "");
 
           const aria = locked
-            ? `${def.name} zablokowany do poziomu ${def.unlockLevel}. ${def.desc} Cooldown ${fmtSec(def.cdMs)}.`
+            ? `${def.name}. Wymagany poziom ${def.unlockLevel}. ${def.desc} Odnowienie ${fmtSec(def.cdMs)}.`
             : active
-            ? `${def.name} aktywny, ${activeLeft.toFixed(1)} sekundy. ${def.desc}`
+            ? `${def.name}. Pozostały czas działania ${activeSec} s. ${def.desc}`
             : cd
-            ? `${def.name}, cooldown ${cdSec} sekund, gotowość ${readyPct} procent. ${def.desc}`
-            : `${def.name} gotowy. ${def.desc} Czas trwania ${def.durationMs > 0 ? fmtSec(def.durationMs) : "natychmiastowy"}, cooldown ${fmtSec(def.cdMs)}.`;
+            ? `${def.name}. Odnowienie za ${cdSec} s, gotowość ${readyPct} procent. ${def.desc}`
+            : `${def.name}. Gotowe do użycia. ${def.desc} Czas trwania ${def.durationMs > 0 ? fmtSec(def.durationMs) : "natychmiastowy"}, odnowienie ${fmtSec(def.cdMs)}.`;
 
           return (
             <Tooltip
@@ -260,11 +267,11 @@ export function SkillBar({ state, onCast, visibleSkills }: Props) {
                     <span className="skill-name"><span className="sm:hidden">{{ furia: "Furia", fala: "Fala", wir: "Wir" }[def.id]}</span><span className="hidden sm:inline">{def.name}</span></span>
                     <span className="skill-sub">
                       {locked
-                        ? `Lvl ${def.unlockLevel}`
+                        ? `Poz. ${def.unlockLevel}`
                         : active
-                        ? <><span className="skill-active-label">AKTYWNY </span>{activeLeft.toFixed(1)}s</>
+                        ? <>Trwa {activeSec} s</>
                         : cd
-                        ? <>{cdSec}s<span className="hidden sm:inline"> · {readyPct}%</span></>
+                        ? <>Za {cdSec} s<span className="skill-cd-percent hidden sm:inline"> · {readyPct}%</span></>
                         : def.id === "fala" && waveBonus > 1 ? `Gotowe ×${waveBonus.toLocaleString("pl-PL")}` : "Gotowe"}
                     </span>
                   </span>
@@ -294,7 +301,7 @@ export function SkillBar({ state, onCast, visibleSkills }: Props) {
                   cd={cd}
                   cdSec={cdSec}
                   readyPct={readyPct}
-                  activeLeft={activeLeft}
+                  activeSec={activeSec}
                 />
               </TooltipContent>
             </Tooltip>

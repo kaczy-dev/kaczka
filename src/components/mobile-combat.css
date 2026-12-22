@@ -84,21 +84,49 @@
   }
   .home-combat .combat-actions a { padding-inline: 14px; }
   .battle-card .combo-meter[data-tier]:not([data-tier="0"]) { color: var(--sun); border-color: var(--sun); }
-  :is(.home-combat,.battle-controls) .skill-bar { margin: 0; gap: 8px; }
-  :is(.home-combat,.battle-controls) .skill-bar .skill-btn {
-    color: #f1f8ff; background: #1d344c; border-color: #3a5369;
-    border-radius: 13px; padding: 5px 7px; gap: 7px; min-height: 52px;
+  :is(.home-combat,.battle-controls,.training-duel) .skill-bar { margin: 0; gap: 8px; }
+  :is(.home-combat,.battle-controls,.training-duel) .skill-bar .skill-btn {
+    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-rows: auto auto;
+    align-content: center;
+    border-radius: 13px;
+    min-height: 52px;
+    min-width: 0;
+    padding: 4px 6px 6px;
+    gap: 0 4px;
+    text-align: start;
   }
+  .skill-bar .skill-meta { display: contents; }
+  .skill-bar .skill-btn .skill-icon { grid-area: 1 / 1; }
+  .skill-bar .skill-icon svg { width: 15px; height: 15px; }
+  .skill-bar .skill-btn .skill-name { grid-area: 1 / 2; font-size: .88rem; line-height: 1.15; }
   .skill-bar .skill-name > span:first-child { display: inline; }
   .skill-bar .skill-name > span:last-child { display: none; }
-  .skill-bar .skill-btn .skill-name { font-size: .94rem; line-height: 1.15; }
-  .skill-bar .skill-btn .skill-sub { font-size: .75rem; color: #b5cbe1; }
-  .skill-bar .skill-ready .skill-icon { color: var(--sun); }
-  .skill-bar .skill-ready[data-skill=fala] .skill-icon { color: #56dbff; }
-  .skill-bar .skill-ready[data-skill=wir] .skill-icon { color: #d4aeff; }
-  .skill-bar .skill-ready .skill-sub { color: var(--foam); }
-  .skill-bar .skill-btn.skill-locked { opacity: 1; background: #112338; color: #9eb4ca; border-color: #2a4056; }
-  .skill-bar .skill-btn.skill-active { background: #134840; border-color: var(--foam); }
+  .skill-bar .skill-btn .skill-sub {
+    grid-area: 2 / 1 / 3 / -1;
+    font-size: .75rem;
+    line-height: 1.13;
+    white-space: normal;
+    overflow: visible;
+    color: inherit;
+    opacity: 1;
+  }
+  .skill-hotkey, .skill-tip-key, .skill-tip-hint, .skill-cd-percent, .skill-cd-ring { display: none; }
+  .skill-bar .skill-btn { opacity: 1; }
+  .skill-bar .skill-ready { animation: none; }
+  html:not(.high-contrast) :is(.home-combat,.battle-controls,.training-duel) .skill-bar .skill-btn {
+    color: #f1f8ff; background: #1d344c; border-color: #3a5369;
+  }
+  html:not(.high-contrast) .skill-bar .skill-ready .skill-icon { color: #ffce52; }
+  html:not(.high-contrast) .skill-bar .skill-ready[data-skill=fala] .skill-icon { color: #56dbff; }
+  html:not(.high-contrast) .skill-bar .skill-ready[data-skill=wir] .skill-icon { color: #d4aeff; }
+  html:not(.high-contrast) .skill-bar .skill-ready .skill-sub { color: #70efd1; }
+  html:not(.high-contrast) :is(.home-combat,.battle-controls,.training-duel) .skill-bar .skill-btn.skill-locked {
+    background: #112338; color: #9eb4ca; border-color: #2a4056;
+  }
+  html:not(.high-contrast) :is(.home-combat,.battle-controls,.training-duel) .skill-bar .skill-btn.skill-active {
+    background: #134840; border-color: #70efd1;
+  }
   .home-combat .expedition-link, .battle-expedition a {
     color: #cce2f7; border: 0; border-top: 1px solid var(--edge);
     background: none; border-radius: 0; margin-top: 9px;
@@ -195,7 +223,7 @@
   [data-city-arena] .affix-chip { background-color: #122338; }
   .home-combat .combat-actions a { padding-inline: 8px; }
   .arena-diorama .combat-actions > :is(button,a), .battle-card .battle-attack .attack-btn,
-  :is(.home-combat,.battle-controls) .skill-bar .skill-btn { min-height: 44px; }
+  :is(.home-combat,.battle-controls,.training-duel) .skill-bar .skill-btn { min-height: 44px; }
   .arena-stage .mob-stage, .battle-target-stage > button { margin-block: auto; }
   .arena-heading .zone-atlas-trigger { font-size: .82rem; }
 }
