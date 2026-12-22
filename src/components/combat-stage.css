@@ -69,6 +69,16 @@
   --combat-portrait-size: clamp(110px, 18svh, 184px);
 }
 
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 661px) {
+  html:not(.large-text) [data-city-arena] .combat-target-art {
+    --combat-portrait-size: clamp(112px, 39vw, 166px);
+  }
+
+  html:not(.large-text) [data-city-arena] .combat-target-art[data-boss-id] {
+    --combat-portrait-size: clamp(136px, 48vw, 198px);
+  }
+}
+
 @media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
   [data-city-arena] .combat-target-art {
     --combat-portrait-size: clamp(78px, 17svh, 128px);
@@ -94,6 +104,33 @@
 
 .battle-target-stage .reward-banner {
   inset-block: auto .35rem;
+}
+
+.combat-level-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .5rem;
+  padding: .25rem .45rem .25rem .75rem;
+  margin-block: .5rem;
+  border: 1px solid #aa8047;
+  border-radius: .75rem;
+  background: #101f31;
+  color: #ffe2a3;
+}
+
+.combat-level-notice > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+}
+
+html.high-contrast .combat-level-notice {
+  color: #fff;
+  background: #000;
+  border-color: #fff;
 }
 
 @media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
@@ -179,7 +216,7 @@
 
   .home-combat .combat-actions,
   .battle-card .battle-attack {
-    margin-block: 5px;
+    margin-block: 2px;
   }
 
   .battle-card .battle-attack .attack-btn {

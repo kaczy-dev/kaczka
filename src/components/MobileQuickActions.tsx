@@ -49,7 +49,6 @@ export function MobileQuickActions({ tab, state, dispatch, setTab }: Props) {
   } else if (tab === "shop") {
     const canAfford = state.shop.some(offer => state.gold >= offer.price);
     actions = [
-      { label: "Odśwież", detail: "25 złota", icon: "🔄", onClick: () => dispatch({ type: "refreshShop" }), disabled: state.gold < 25 },
       { label: "Kup co się da", icon: "🛒", onClick: () => dispatch({ type: "buyAll" }), disabled: !canAfford },
       { label: "Autozakładanie", icon: "🪄", onClick: () => dispatch({ type: "toggleAutoEquipBetter" }), active: state.autoEquipBetter },
       { label: "Sprzęt", icon: "🎒", onClick: () => setTab("inv") },

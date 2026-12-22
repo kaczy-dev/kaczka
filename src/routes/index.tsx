@@ -2,7 +2,8 @@ import { useCombatCombo } from "@/hooks/useCombatCombo";
 import { ComboMeter } from "@/components/ComboMeter";
 import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
-import { Swords, Castle, Coins } from "lucide-react";
+import { Swords, Castle, Coins, RefreshCw, X } from "lucide-react";
+import { EquipmentItem } from "@/components/EquipmentItem";
 import { MobileNavigation } from "@/components/MobileNavigation";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
@@ -61,7 +62,8 @@ const StatsPanel = lazy(() => import("@/components/StatsPanel"));
 const QuestsPanel = lazy(() => import("@/components/QuestsPanel"));
 
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { panel?: "quests"; section?: "expedition" } => {
+  validateSearch: (search: Record<string, unknown>): { panel?: "quests" | "stats"; section?: "expedition" } => {
+    if (search.panel === "stats") return { panel: "stats" };
     if (search.panel !== "quests") return {};
     return search.section === "expedition" ? { panel: "quests", section: "expedition" } : { panel: "quests" };
   },
@@ -79,20 +81,6 @@ export const Route = createFileRoute("/")({
   }),
   component: KaczygangPage,
 });
-
-function tierColor(tier: keyof typeof TIER_INFO) {
-  return TIER_INFO[tier].color;
-}
-
-function ItemBadge({ item }: { item: Item }) {
-  const info = TIER_INFO[item.tier];
-  return (
-    <span className={`font-semibold ${info.color} ${info.glow}`}>
-      {SLOT_INFO[item.slot].emoji} {item.name} {item.level > 0 && `+${item.level}`}
-    </span>
-  );
-}
-
 
 const TAB_ORDER = ["inv", "shop", "quests", "stats", "ach", "rank", "log"] as const;
 
@@ -223,7 +211,7 @@ function KaczygangPage() {
   }, []);
 
   useEffect(() => {
-    if (panel === "quests") openMobilePanel(panel, section);
+    if (panel) openMobilePanel(panel, section);
   }, [panel, section, openMobilePanel]);
 
   const returnToCombat = useCallback(() => {
@@ -673,31 +661,30 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
       <div>
         <h3 className="font-display text-base mb-2">Założone</h3>
-        <div className="grid grid-cols-2 gap-2">
+        <div className="equipped-slots">
           {(["weapon","helmet","armor","amulet"] as Slot[]).map(slot => {
             const it = state.equipped[slot];
             const tierClass = it ? `tier-${it.tier}` : "";
             return (
               <div key={slot} className={`slot-card text-sm ${tierClass} ${!it ? "slot-empty" : ""}`}>
-                <div className="text-xs text-muted-foreground flex items-center gap-1">
-                  <span>{SLOT_INFO[slot].emoji}</span>{SLOT_INFO[slot].label}
-                </div>
                 {it ? (
                   <>
-                    <div className={`${tierColor(it.tier)} font-semibold truncate mt-0.5`}>{it.name} {it.level > 0 && `+${it.level}`}</div>
-                    <div className="text-xs text-foreground/80">+{itemStat(it)} {slot === "weapon" ? "obr." : "dps"}</div>
-                    <div className="flex flex-wrap gap-1 mt-1.5">
-                      <Button size="sm" variant="outline" className="h-7 px-2 text-xs flex-1"
+                    <EquipmentItem item={it} />
+                    <div className="mt-1.5 flex flex-wrap gap-1">
+                      <Button size="sm" variant="outline" className="min-h-[44px] flex-1 whitespace-normal px-2 text-xs sm:min-h-8"
+                        aria-label={`Ulepsz ${it.name} za ${upgradeCost(it)} złota`}
                         onClick={() => dispatch({ type: "upgrade", itemId: it.id })}
                         disabled={it.level >= 10 || state.gold < upgradeCost(it)}>
-                        🔨 +{it.level + 1} ({it.level >= 10 ? "MAX" : `${upgradeCost(it)}🪙`})
+                        {it.level >= 10 ? "Maks. poziom" : `Ulepsz · ${upgradeCost(it)} złota`}
                       </Button>
-                      <Button size="sm" variant="ghost" className="h-7 px-2 text-xs"
-                        onClick={() => dispatch({ type: "unequip", slot })}>✕</Button>
+                      <Button size="sm" variant="ghost" className="h-[44px] w-[44px] p-0 sm:h-8 sm:w-8"
+                        aria-label={`Zdejmij ${it.name}`} onClick={() => dispatch({ type: "unequip", slot })}>
+                        <X aria-hidden />
+                      </Button>
                     </div>
                   </>
                 ) : (
-                  <div className="text-xs text-muted-foreground italic mt-1">— pusty —</div>
+                  <EquipmentItem slot={slot} />
                 )}
               </div>
             );
@@ -858,10 +845,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
               <div key={it.id} className="space-y-0">
               <div className={`tier-row tier-${it.tier} flex flex-col sm:flex-row items-start sm:items-center gap-2 lefty-row`}>
                 <div className="flex-1 min-w-0">
-                  <ItemBadge item={it} />
-                  <div className="text-xs text-muted-foreground">
-                    {SLOT_INFO[it.slot].label} · iLvl {it.itemLevel} · +{cur}
-                  </div>
+                  <EquipmentItem item={it} />
                   {!isEquipped && (
                     <div className="inventory-impact text-xs mt-1 flex flex-wrap items-center gap-1.5" title={rec?.tip}>
                       <span className="text-muted-foreground">{impactLabel}</span>
@@ -1000,30 +984,42 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   );
 });
 
-function ShopPanel({ state, dispatch }: any) {
+function ShopPanel({ state, dispatch }: {
+  state: Pick<GameState, "gold" | "shop" | "shopRefreshIn">;
+  dispatch: InventoryProps["dispatch"];
+}) {
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-2">
-      <div className="flex items-center justify-between">
-        <h3 className="font-display text-base">Bagienny Sklep</h3>
-        <Button size="sm" variant="outline" onClick={() => dispatch({ type: "refreshShop" })} disabled={state.gold < 25}>
-          🔄 Odśwież (25🪙)
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div>
+          <h3 className="font-display text-base">Bagienny Sklep</h3>
+          <p className="text-xs text-muted-foreground">Masz {state.gold.toLocaleString("pl-PL")} złota</p>
+        </div>
+        <Button size="sm" variant="outline" className="min-h-[44px]" onClick={() => dispatch({ type: "refreshShop" })} disabled={state.gold < 25}>
+          <RefreshCw aria-hidden /> Odśwież · 25 złota
         </Button>
       </div>
-      <p className="text-xs text-muted-foreground">Auto-odświeżenie za {state.shopRefreshIn} mobów</p>
+      <p className="text-xs text-muted-foreground">Auto-odświeżenie za {state.shopRefreshIn} pokonanych przeciwników</p>
       {state.shop.length === 0 && <p className="text-sm italic">Pusto — wykupiłeś wszystko!</p>}
-      {state.shop.map((o: any) => (
-        <div key={o.id} className={`tier-row tier-${o.item.tier} flex flex-col sm:flex-row items-start sm:items-center gap-2 lefty-row`}>
-          <div className="flex-1 min-w-0">
-            <ItemBadge item={o.item} />
-            <div className="text-xs text-muted-foreground">
-              {SLOT_INFO[o.item.slot as Slot].label} · iLvl {o.item.itemLevel} · +{itemStat(o.item)}
+      {state.shop.map(({ id, item, price }) => {
+        const missingGold = price - state.gold;
+        const displayPrice = price.toLocaleString("pl-PL");
+        return (
+          <div key={id} className={`tier-row tier-${item.tier} shop-offer`}>
+            <EquipmentItem item={item} />
+            <div className="shop-offer-action">
+              <Button size="sm" className="min-h-[44px] whitespace-normal"
+                aria-label={`Kup ${item.name} za ${displayPrice} złota`}
+                disabled={missingGold > 0} onClick={() => dispatch({ type: "buy", offerId: id })}>
+                Kup · {displayPrice} złota
+              </Button>
+              {missingGold > 0 && <span className="text-xs text-muted-foreground">
+                Brakuje {missingGold.toLocaleString("pl-PL")} złota
+              </span>}
             </div>
           </div>
-          <Button size="sm" onClick={() => dispatch({ type: "buy", offerId: o.id })} disabled={state.gold < o.price} className="w-full sm:w-auto">
-            🪙 {o.price}
-          </Button>
-        </div>
-      ))}
+        );
+      })}
     </Card>
   );
 }

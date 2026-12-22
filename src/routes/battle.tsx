@@ -5,7 +5,7 @@ import { SettingsDialog } from "@/components/SettingsDialog";
 import { useMobileCombat } from "@/hooks/use-mobile";
 import { combatNumber } from "@/game/combatNumber";
 import { portowcyDopingActive } from "@/game/cityCombatEvents";
-import { Coins, Swords } from "lucide-react";
+import { ArrowUp, Coins, Swords, X } from "lucide-react";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
@@ -87,7 +87,7 @@ function BattlePage() {
   const [slashKey, setSlashKey] = useState(0);
   const [screenFlash, setScreenFlash] = useState(false);
   const [popKey, setPopKey] = useState(0);
-  const [reward, setReward] = useState<{ text: string; key: number } | null>(null);
+  const [reward, setReward] = useState<{ level: number; points: number; key: number } | null>(null);
 
   const lastKillsRef = useRef(state.totals.kills);
   const lastBossKillsRef = useRef(state.totals.bossKills);
@@ -155,15 +155,15 @@ function BattlePage() {
     lastLevelRef.current = { level: state.level, savedAt: state.lastSavedTs };
     if (state.lastSavedTs === before.savedAt && state.level > before.level) {
       const key = Date.now();
-      setReward({ text: `⬆️ Poziom ${state.level} (+${state.level - before.level} pkt)`, key });
+      setReward({ level: state.level, points: state.level - before.level, key });
     }
   }, [state.lastSavedTs, state.level]);
 
   useEffect(() => {
-    if (!reward) return;
+    if (!reward || mobile) return;
     const timer = window.setTimeout(() => setReward(null), 2000);
     return () => window.clearTimeout(timer);
-  }, [reward]);
+  }, [reward, mobile]);
 
   // Mob counter-attack visual every ~3s
   useEffect(() => {
@@ -327,9 +327,9 @@ function BattlePage() {
             </div>
 
             {/* Reward banner */}
-            {reward && (
+            {reward && !mobile && (
               <div key={reward.key} role="status" className="reward-banner pointer-events-none absolute inset-x-2 top-3 z-10 mx-auto w-fit rounded-md px-4 py-2 text-center font-display text-base">
-                {reward.text}
+                ⬆️ Poziom {reward.level} (+{reward.points} pkt)
               </div>
             )}
 
@@ -372,6 +372,25 @@ function BattlePage() {
             </div>
           </div>
         </div>
+        {reward && mobile && (
+          <div className="combat-level-notice">
+            <p role="status" className="flex items-center gap-1.5 text-sm font-semibold">
+              <ArrowUp size={16} aria-hidden /> Poziom {reward.level} · +{reward.points} pkt
+            </p>
+            <div>
+              <Button asChild size="sm" variant="outline" className="min-h-11">
+                <Link to="/" search={{ panel: "stats" }}>Rozdaj punkty</Link>
+              </Button>
+              <Button type="button" size="icon" variant="ghost" className="min-h-11 min-w-11"
+                aria-label="Zamknij komunikat o poziomie" onClick={() => {
+                  setReward(null);
+                  attackBtnRef.current?.focus({ preventScroll: true });
+                }}>
+                <X size={16} aria-hidden />
+              </Button>
+            </div>
+          </div>
+        )}
         <CombatRewardFeedback
           onTravel={zoneId => {
             dispatch({ type: "selectZone", zoneId });
