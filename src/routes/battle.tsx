@@ -349,6 +349,11 @@ function BattlePage() {
 
 
           <div className="battle-controls relative">
+            <dl className="arena-player-stats" aria-label="Statystyki walki">
+              <div><dt>Atak</dt><dd>{clickDmg} <span>obr./klik</span></dd></div>
+              <div><dt>Auto DPS</dt><dd>{dps} <span>obr./s</span></dd></div>
+              <div><dt>Krytyk</dt><dd>{Math.round(critChance * 100)}% <span>×{critMult.toFixed(1)}</span></dd></div>
+            </dl>
             <div className="battle-attack relative px-3 pb-3">
               <ComboMeter combo={combo} state={state} />
               <div className="boss-attack-row">

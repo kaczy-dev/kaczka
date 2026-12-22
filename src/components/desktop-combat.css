@@ -1,3 +1,5 @@
+.arena-player-stats { display: none; }
+
 @media (min-width: 768px) and (min-height: 481px) {
   html:not(.high-contrast) body:has(.mobile-game-shell, .mobile-battle-shell) {
     background: radial-gradient(ellipse at 30% 0, #183952, #091522 75%) fixed;
@@ -61,7 +63,7 @@
   [data-city-arena] .mob-stage, [data-city-arena] .battle-target-stage > button { margin-block: auto 8px; }
   .battle-card :is(.battle-attack,.battle-skills,.battle-expedition) { padding-inline: 0; }
   .home-combat .combat-actions { margin-top: 12px; }
-  .home-combat .btn-attack, .battle-attack .attack-btn {
+  .home-combat .btn-attack, .battle-attack .attack-btn, .training-duel .training-attack {
     background: linear-gradient(110deg,#ffb52e,#ffdc6b) !important;
     color: #241a0c !important;
     border-radius: 14px;
@@ -81,15 +83,19 @@
   }
   .game-panels [role="tab"] { flex: 1 1 auto; min-height: 38px; padding-inline: 8px; color: #bcd1e6; }
   .game-panels [role="tab"][data-state="active"] { background: #254760; color: #ffda7c; }
+  .game-panels [role="tab"]:focus-visible {
+    outline: 2px solid currentColor;
+    outline-offset: -2px;
+  }
 }
 @media (min-width: 1120px) and (min-height: 481px) {
   .mobile-game-shell {
     display: grid;
-    grid-template-columns: minmax(0, 1.15fr) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
     gap: 18px;
     align-items: start;
     align-content: start;
-    max-width: 1540px;
+    max-width: 1600px;
   }
   .mobile-game-shell .glass-header { grid-column: 1 / -1; margin: 0; }
   .mobile-game-shell .game-panels { min-width: 0; }
@@ -107,4 +113,49 @@
   .battle-controls .skill-bar { grid-template-columns: 1fr; }
   .battle-controls .skill-btn { padding: 12px 18px; }
   .battle-card .battle-expedition { padding: 12px 0 0; }
+
+  .arena-player-stats {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 8px;
+    margin: 0 0 .75rem;
+  }
+  .arena-player-stats > div {
+    border: 1px solid var(--border);
+    border-radius: .65rem;
+    padding: .5rem;
+    background: var(--background);
+  }
+  .arena-player-stats dt { font-size: .75rem; color: var(--muted-foreground); }
+  .arena-player-stats dd { font-weight: 750; font-variant-numeric: tabular-nums; overflow-wrap: anywhere; }
+  .arena-player-stats dd span { font-size: .75rem; font-weight: 500; color: var(--muted-foreground); }
+
+  .training-page {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(0, 2fr);
+    grid-template-areas:
+      "header header"
+      "intro intro"
+      "activity setup"
+      "activity challenges"
+      "activity records";
+    gap: 12px 18px;
+    align-items: start;
+    align-content: start;
+    max-width: 1320px;
+    padding-inline: 24px;
+  }
+  .training-page > * { margin-block: 0; }
+  .training-page > header { grid-area: header; }
+  .training-intro { grid-area: intro; }
+  .training-activity { grid-area: activity; }
+  .training-setup { grid-area: setup; }
+  .training-challenges { grid-area: challenges; }
+  .training-records { grid-area: records; }
+  .training-duel .battle-target-stage {
+    min-height: clamp(300px, 43vh, 500px);
+  }
+  .training-duel .combat-target-art[data-boss-id] {
+    font-size: clamp(6.5rem, 11vh, 9rem);
+  }
 }

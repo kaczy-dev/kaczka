@@ -45,7 +45,7 @@ function TrainingPage() {
   const dailyDone = !!daily && records?.dailyCompleted === daily.day;
 
   return (
-    <main id="main-content" className="mx-auto max-w-2xl space-y-3 px-3 py-4">
+    <main id="main-content" className="training-page mx-auto max-w-2xl space-y-3 px-3 py-4">
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-display text-2xl">Trening bossów</h1>
         <div className="flex items-center gap-1"><SettingsDialog />
@@ -53,92 +53,98 @@ function TrainingPage() {
           <Link to="/battle">← Arena</Link>
         </Button></div>
       </header>
-      <p className="text-sm text-muted-foreground">Ćwicz Furię i Złotą Falę. Postęp z treningu jest oddzielony od kampanii.</p>
-      {daily && (
-        <section aria-label="Wyzwanie dnia" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
-          <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <CalendarDays size={16} aria-hidden /> Wyzwanie dnia
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {dailyDone ? "Ukończone" : `Pokonaj bossa w strefie ${daily.zone.name} i traf wzmocnioną Falą.`}
-            </p>
+      <p className="training-intro text-sm text-muted-foreground">Ćwicz Furię i Złotą Falę. Postęp z treningu jest oddzielony od kampanii.</p>
+      <div className="training-setup space-y-3">
+        <div className="grid gap-1 text-sm font-medium">
+          <div className="flex flex-wrap items-center justify-between gap-1">
+            <label htmlFor="training-arena">Wybierz arenę</label>
+            {best != null && <span className="text-muted-foreground tabular-nums">Rekord areny {trainingTime(best)}</span>}
           </div>
-          {!dailyDone && (
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => {
-              setZoneId(daily.zone.id);
-              setAttempt(value => value + 1);
-            }}>
-              Wybierz wyzwanie
-            </Button>
-          )}
-        </section>
-      )}
-      {weekly && (
-        <section aria-label="Wyzwanie tygodnia" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
-          <div className="min-w-0">
-            <h2 className="flex items-center gap-2 text-sm font-semibold">
-              <Trophy size={16} aria-hidden /> Wyzwanie tygodnia
-            </h2>
-            <p className="mt-1 text-sm text-muted-foreground">
-              {weeklyDone ? "Ukończone" : <>Zdobądź złoty medal na arenie {weekly.zone.name}.</>}
-            </p>
-          </div>
-          {!weeklyDone && (
-            <Button type="button" variant="outline" className="min-h-11" onClick={() => {
-              setZoneId(weekly.zone.id);
-              setAttempt(value => value + 1);
-            }}>
-              Wybierz wyzwanie tygodnia
-            </Button>
-          )}
-        </section>
-      )}
-      <div className="grid gap-1 text-sm font-medium">
-        <div className="flex flex-wrap items-center justify-between gap-1">
-          <label htmlFor="training-arena">Wybierz arenę</label>
-          {best != null && <span className="text-muted-foreground tabular-nums">Rekord areny {trainingTime(best)}</span>}
+          <select
+            id="training-arena"
+            value={zoneId}
+            className="min-h-11 w-full rounded-md border border-border bg-card px-3 text-foreground"
+            onChange={event => {
+              setZoneId(Number(event.currentTarget.value));
+              setAttempt(0);
+            }}
+          >
+            {ZONES.map(zone => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
+          </select>
         </div>
-        <select
-          id="training-arena"
-          value={zoneId}
-          className="min-h-11 w-full rounded-md border border-border bg-card px-3 text-foreground"
-          onChange={event => {
-            setZoneId(Number(event.currentTarget.value));
-            setAttempt(0);
-          }}
-        >
-          {ZONES.map(zone => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
-        </select>
-      </div>
-      <details className="rounded-lg border border-border bg-card px-3 text-sm">
-        <summary className="min-h-11 cursor-pointer py-3 font-semibold">Bestiariusz · {boss.name}</summary>
-        <div className="space-y-2 pb-3">
-          {reaction && (
-            <ul aria-label="Ataki bossa" className="space-y-1">
-              {masteryMoves(reaction).map(move => (
-                <li key={move.threshold}>
-                  <span className="font-semibold">{Math.round(move.threshold * 100)}% HP</span>
-                  {" · "}{move.warning}
-                </li>
-              ))}
-            </ul>
-          )}
-          {wave && <p>Złota Fala zadaje podwójne obrażenia {wave.condition}.</p>}
-          <p>Brąz za wygraną. Srebro za wzmocnioną Falę lub idealną kontrę. Złoto za obie techniki w jednej wygranej.</p>
-        </div>
-      </details>
-      {isQuay && !showQuay && <Button type="button" variant="outline" className="min-h-11" onClick={() => setShowQuay(true)}>
-        {quayDuel ? "Wróć na nabrzeże" : "Zwiedź Łasztownię w 3D"}
-      </Button>}
-      {isQuay && showQuay ? <QuayWalk position={quayPosition} onMove={setQuayPosition} onFight={() => {
-        setQuayDuel(true);
-        setShowQuay(false);
-        setAttempt(value => value + 1);
-      }} /> : <TrainingDuel key={`${zoneId}-${attempt}`} zoneId={zoneId} focusAttack={attempt > 0} preview3D={isQuay && quayDuel} onWin={save}
-        onRestart={() => setAttempt(value => value + 1)} />}
-      {records && (
         <details className="rounded-lg border border-border bg-card px-3 text-sm">
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold">Bestiariusz · {boss.name}</summary>
+          <div className="space-y-2 pb-3">
+            {reaction && (
+              <ul aria-label="Ataki bossa" className="space-y-1">
+                {masteryMoves(reaction).map(move => (
+                  <li key={move.threshold}>
+                    <span className="font-semibold">{Math.round(move.threshold * 100)}% HP</span>
+                    {" · "}{move.warning}
+                  </li>
+                ))}
+              </ul>
+            )}
+            {wave && <p>Złota Fala zadaje podwójne obrażenia {wave.condition}.</p>}
+            <p>Brąz za wygraną. Srebro za wzmocnioną Falę lub idealną kontrę. Złoto za obie techniki w jednej wygranej.</p>
+          </div>
+        </details>
+        {isQuay && !showQuay && <Button type="button" variant="outline" className="min-h-11" onClick={() => setShowQuay(true)}>
+          {quayDuel ? "Wróć na nabrzeże" : "Zwiedź Łasztownię w 3D"}
+        </Button>}
+      </div>
+      <div className="training-activity min-w-0">
+        {isQuay && showQuay ? <QuayWalk position={quayPosition} onMove={setQuayPosition} onFight={() => {
+          setQuayDuel(true);
+          setShowQuay(false);
+          setAttempt(value => value + 1);
+        }} /> : <TrainingDuel key={`${zoneId}-${attempt}`} zoneId={zoneId} focusAttack={attempt > 0} preview3D={isQuay && quayDuel} onWin={save}
+          onRestart={() => setAttempt(value => value + 1)} />}
+      </div>
+      <div className="training-challenges space-y-3">
+        {daily && (
+          <section aria-label="Wyzwanie dnia" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
+            <div className="min-w-0">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
+                <CalendarDays size={16} aria-hidden /> Wyzwanie dnia
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {dailyDone ? "Ukończone" : `Pokonaj bossa w strefie ${daily.zone.name} i traf wzmocnioną Falą.`}
+              </p>
+            </div>
+            {!dailyDone && (
+              <Button type="button" variant="outline" className="min-h-11" onClick={() => {
+                setZoneId(daily.zone.id);
+                setAttempt(value => value + 1);
+              }}>
+                Wybierz wyzwanie
+              </Button>
+            )}
+          </section>
+        )}
+        {weekly && (
+          <section aria-label="Wyzwanie tygodnia" className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-border bg-card p-3">
+            <div className="min-w-0">
+              <h2 className="flex items-center gap-2 text-sm font-semibold">
+                <Trophy size={16} aria-hidden /> Wyzwanie tygodnia
+              </h2>
+              <p className="mt-1 text-sm text-muted-foreground">
+                {weeklyDone ? "Ukończone" : <>Zdobądź złoty medal na arenie {weekly.zone.name}.</>}
+              </p>
+            </div>
+            {!weeklyDone && (
+              <Button type="button" variant="outline" className="min-h-11" onClick={() => {
+                setZoneId(weekly.zone.id);
+                setAttempt(value => value + 1);
+              }}>
+                Wybierz wyzwanie tygodnia
+              </Button>
+            )}
+          </section>
+        )}
+      </div>
+      {records && (
+        <details className="training-records rounded-lg border border-border bg-card px-3 text-sm">
           <summary className="min-h-11 cursor-pointer py-3 font-semibold">
             Rekordy osobiste · Bossowie {defeatedCount}/{ZONES.length}
           </summary>
@@ -208,7 +214,7 @@ function TrainingDuel({ zoneId, focusAttack, preview3D, onRestart, onWin }: {
   useHotkeys({ " ": reaction.attack, enter: reaction.attack, d: reaction.dodge, q: () => cast("furia"), w: () => cast("fala") });
 
   return (
-    <section aria-label="Pojedynek treningowy" className="battle-card space-y-3 rounded-xl border border-border bg-card p-2 sm:p-3">
+    <section aria-label="Pojedynek treningowy" className="training-duel battle-card space-y-3 rounded-xl border border-border bg-card p-2 sm:p-3">
       <div className="battle-target-stage relative isolate flex min-h-56 flex-col items-center overflow-hidden rounded-lg py-2 sm:min-h-72">
         {mounted && <SzczecinBackdrop zone={zone} isBoss />}
         <CombatTargetStatus state={state} reactionActive={reaction.phase !== "idle"} counters={reaction.counters} name={zone.boss.name} boss
@@ -240,7 +246,9 @@ function TrainingDuel({ zoneId, focusAttack, preview3D, onRestart, onWin }: {
         </div>
       ) : (
         <div className="space-y-2 px-1">
-          <div className="boss-attack-row"><Button ref={attackRef} type="button" {...attackInput} className="min-h-12 w-full font-display text-lg">
+          <div className="boss-attack-row"><Button ref={attackRef} type="button" {...attackInput}
+            data-counter-ready={reaction.phase === "dodged" || reaction.phase === "counter"}
+            className="training-attack min-h-12 w-full font-display text-lg">
             <Swords size={19} aria-hidden /> {reaction.phase === "dodged" || reaction.phase === "counter" ? "Kontra" : "Atakuj"}
           </Button><BossDodge reaction={reaction} /></div>
           <SkillBar state={state} visibleSkills={trainingSkills}

@@ -164,6 +164,26 @@
     margin-block-end: 0;
   }
 }
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 650px) {
+  .training-page { padding-block-start: 10px; }
+  .training-page > :not(:last-child) { margin-block-end: 8px; }
+
+  .training-duel .battle-target-stage {
+    min-height: 188px;
+    padding-block: 4px;
+  }
+
+  .training-duel .combat-target-art[data-boss-id] {
+    font-size: clamp(4.5rem, 13svh, 5rem);
+  }
+
+  .training-duel .training-attack,
+  .training-duel .boss-dodge {
+    min-height: 44px;
+  }
+}
+
 @media (max-width: 359px), (max-height: 660px) {
   .glass-header .gang-avatar { display: none; }
   html.large-text [data-city-arena] .arena-heading { grid-template-columns: minmax(0, .9fr) minmax(0, 1.1fr); }
