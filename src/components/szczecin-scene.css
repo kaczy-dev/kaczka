@@ -513,8 +513,8 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
     --mobile-scene-x: 55%;
     --mobile-scene-y: 28%;
   }
-  .szczecin-scene[data-landmark="manhattan"] { --mobile-scene-x: 34%; }
-  .szczecin-scene[data-landmark="pub-klatka-43"] { --mobile-scene-x: 78%; }
+  .szczecin-scene[data-landmark="manhattan"] { --mobile-scene-x: 28%; --mobile-scene-y: 34%; }
+  .szczecin-scene[data-landmark="pub-klatka-43"] { --mobile-scene-x: 84%; --mobile-scene-y: 18%; }
 
   [data-city-arena] .szczecin-scene::after {
     background: linear-gradient(0deg, #07152282, transparent 20%);
@@ -814,6 +814,8 @@ html.left-handed .combo-meter { order: 1; }
   .szczecin-scene[data-landmark="zamek"] { --mobile-scene-x: 50%; --mobile-scene-y: 36%; }
   .szczecin-scene[data-landmark="szmaragdowe"] { --mobile-scene-x: 50%; --mobile-scene-y: 58%; }
   .szczecin-scene[data-landmark="quistorp"] { --mobile-scene-x: 50%; --mobile-scene-y: 44%; }
+  .szczecin-scene[data-landmark="manhattan"] { --mobile-scene-x: 34%; --mobile-scene-y: 50%; }
+  .szczecin-scene[data-landmark="pub-klatka-43"] { --mobile-scene-x: 78%; --mobile-scene-y: 50%; }
 }
 
 @media (max-width: 359px), (max-height: 480px) and (max-width: 767px) {

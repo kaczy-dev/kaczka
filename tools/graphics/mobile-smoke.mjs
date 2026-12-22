@@ -39,7 +39,9 @@ try {
     [390, 844, false, 6],
     [390, 844, false, 7],
     [393, 852, false, 1],
+    [393, 852, false, 8],
     [412, 915, false, 3],
+    [412, 915, false, 9],
     [430, 932, false, 4],
   ];
   for (const [width, height, largeText, zoneId] of profiles) {
@@ -136,6 +138,17 @@ try {
       const portrait = await page.locator(".combat-target-pose .boss-portrait").boundingBox();
       assert.ok(board && portrait && portrait.x >= board.x);
       assert.ok(portrait.x + portrait.width / 2 < board.x + board.width / 2);
+    }
+    if (zoneId === 8 || zoneId === 9) {
+      const market = zoneId === 8;
+      const scene = page.locator(`.szczecin-scene[data-landmark="${market ? "manhattan" : "pub-klatka-43"}"]`);
+      await scene.waitFor();
+      const position = await scene.locator("picture img").evaluate(img => getComputedStyle(img).objectPosition);
+      assert.equal(position, market ? "28% 34%" : "84% 18%");
+      const board = await scene.boundingBox();
+      const portrait = await page.locator(".combat-target-pose .boss-portrait").boundingBox();
+      assert.ok(board && portrait && portrait.x >= board.x && portrait.x + portrait.width <= board.x + board.width);
+      assert.equal(portrait.x + portrait.width / 2 > board.x + board.width / 2, market);
     }
     if (largeText) await page.locator("html.large-text").waitFor({ state: "attached" });
     const attack = page.locator(".btn-attack");
