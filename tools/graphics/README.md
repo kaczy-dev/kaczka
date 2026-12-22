@@ -23,7 +23,7 @@ node tools/graphics/mobile-smoke.mjs
 
 Skrypt używa nowego profilu i lokalnego adresu. Wymaga WebGL. Sprawdza 30 portretów, zmianę stref, ukryte kaczki, Furię oraz ograniczenie ruchu. W Chromium wymusza też utratę kontekstu WebGL i sprawdza ponowną inicjalizację. Zmienna `GRAPHICS_BROWSER_PATH` pozwala wskazać lokalną przeglądarkę, np. Edge. Przy braku WebGL wykonaj osobną próbę gry z nieruchomą panoramą.
 
-Test mobilny przechodzi od walki przez zakup i porównanie sprzętu do ponownego ataku po obrocie ekranu. Sprawdza też zachowanie zakupu po odświeżeniu i brak przewijania poziomego. Używa czterech szerokości od 320 do 412 px, a na najmniejszym ekranie włącza duży tekst. Zmienna `GRAPHICS_BASE_URL` pozwala sprawdzić inny adres podglądu.
+Test mobilny przechodzi od walki przez zakup i porównanie sprzętu do ponownego ataku po obrocie ekranu. Sprawdza też kadrowanie wybranych aren, licznik Furii, zachowanie zakupu po odświeżeniu i brak przewijania poziomego. Używa sześciu szerokości od 320 do 430 px, a na najmniejszym ekranie włącza duży tekst. Zmienna `GRAPHICS_BASE_URL` pozwala sprawdzić inny adres podglądu.
 
 W ustawieniach dostępności wybierz jakość grafiki. Tryb eksperymentalny wymaga Ultra i parametru `?gpu=webgpu`. Domyślnie działa WebGL. Tryb oszczędny wyłącza warstwę GPU. Sprawdź również ponowne otwarcie karty, obrót ekranu i wyłączenie efektów podczas walki.
 

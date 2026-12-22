@@ -158,6 +158,14 @@
   }
   [data-city-arena] :is(.mob-stage,.battle-target-stage > button) { margin-inline-start: 0; }
   [data-city-arena="lucznicza"] :is(.mob-stage,.battle-target-stage > button) { margin-inline-start: 19%; }
+  html:not(.large-text) :is([data-city-arena="park-kasprowicza"], [data-city-arena="quistorp"], [data-city-arena="lasztownia"])
+    :is(.mob-stage,.battle-target-stage > .battle-target-button) {
+    margin-inline-start: 14%;
+  }
+  html:not(.large-text) :is([data-city-arena="szmaragdowe"], [data-city-arena="dworzec-niebuszewo"])
+    :is(.mob-stage,.battle-target-stage > .battle-target-button) {
+    margin-inline-end: 14%;
+  }
   [data-city-arena] :is(.mob-target,.battle-target-stage > button) {
     font-size: clamp(76px, 14svh, 128px) !important; line-height: 1;
   }

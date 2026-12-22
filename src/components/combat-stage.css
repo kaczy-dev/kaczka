@@ -200,7 +200,6 @@ html.high-contrast .combat-level-notice {
     inset-inline-end: 6px;
   }
 
-  [data-city-arena="lucznicza"] .city-discovery-trigger { inset-inline: 6px auto; }
 
   [data-city-arena] :is(.mob-target, .battle-target-stage > .battle-target-button) {
     display: grid;

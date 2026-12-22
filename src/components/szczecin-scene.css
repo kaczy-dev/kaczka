@@ -481,14 +481,35 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
   [data-city-arena] :is(.impact-ring,.attack-slash,.slash-fx) { display: none; }
   [data-city-arena] .battle-target-stage { margin-inline: .75rem; }
   [data-city-arena] .szczecin-scene { --panorama-x: var(--mobile-scene-x, 50%); --panorama-y: var(--mobile-scene-y, 50%); }
-  .szczecin-scene[data-landmark="waly-chrobrego"] { --mobile-scene-y: 66%; }
-  .szczecin-scene[data-landmark="park-kasprowicza"] { --mobile-scene-y: 54%; }
-  .szczecin-scene[data-landmark="lucznicza"] { --mobile-scene-y: 63%; }
-  .szczecin-scene[data-landmark="dworzec-niebuszewo"] { --mobile-scene-y: 45%; }
-  .szczecin-scene[data-landmark="lasztownia"] { --mobile-scene-y: 24%; }
+  .szczecin-scene[data-landmark="waly-chrobrego"] {
+    --mobile-scene-x: 42%;
+    --mobile-scene-y: 52%;
+  }
+  .szczecin-scene[data-landmark="park-kasprowicza"] {
+    --mobile-scene-x: 58%;
+    --mobile-scene-y: 62%;
+  }
+  .szczecin-scene[data-landmark="lucznicza"] {
+    --mobile-scene-x: 44%;
+    --mobile-scene-y: 66%;
+  }
+  .szczecin-scene[data-landmark="dworzec-niebuszewo"] {
+    --mobile-scene-x: 64%;
+    --mobile-scene-y: 38%;
+  }
+  .szczecin-scene[data-landmark="lasztownia"] {
+    --mobile-scene-x: 30%;
+    --mobile-scene-y: 20%;
+  }
   .szczecin-scene[data-landmark="zamek"] { --mobile-scene-y: 28%; }
-  .szczecin-scene[data-landmark="szmaragdowe"] { --mobile-scene-y: 64%; }
-  .szczecin-scene[data-landmark="quistorp"] { --mobile-scene-y: 38%; }
+  .szczecin-scene[data-landmark="szmaragdowe"] {
+    --mobile-scene-x: 54%;
+    --mobile-scene-y: 72%;
+  }
+  .szczecin-scene[data-landmark="quistorp"] {
+    --mobile-scene-x: 55%;
+    --mobile-scene-y: 28%;
+  }
   .szczecin-scene[data-landmark="manhattan"] { --mobile-scene-x: 34%; }
   .szczecin-scene[data-landmark="pub-klatka-43"] { --mobile-scene-x: 78%; }
 
@@ -550,7 +571,7 @@ html.high-contrast .enemy-hp-value { background: #0d0d0d; color: #ffe668; }
     align-items: flex-start;
     justify-content: space-between;
   }
-  [data-city-arena="lucznicza"] .lucznicza-plaque { order: 1; font-size: 10px; }
+  [data-city-arena="lucznicza"] .lucznicza-plaque { order: 1; font-size: 11px; white-space: nowrap; }
   [data-city-arena="lucznicza"] .lucznicza-corner img {
     width: clamp(34px, min(12vw, 12dvh), 54px);
     margin-inline-start: .45rem;
@@ -782,14 +803,14 @@ html.left-handed .combo-meter { order: 1; }
     min-height: 72px;
     margin-bottom: 0;
   }
-  .szczecin-scene[data-landmark="waly-chrobrego"] { --mobile-scene-y: 60%; }
-  .szczecin-scene[data-landmark="park-kasprowicza"] { --mobile-scene-y: 59%; }
-  .szczecin-scene[data-landmark="lucznicza"] { --mobile-scene-y: 56%; }
-  .szczecin-scene[data-landmark="dworzec-niebuszewo"] { --mobile-scene-y: 49%; }
-  .szczecin-scene[data-landmark="lasztownia"] { --mobile-scene-y: 32%; }
+  .szczecin-scene[data-landmark="waly-chrobrego"] { --mobile-scene-x: 50%; --mobile-scene-y: 60%; }
+  .szczecin-scene[data-landmark="park-kasprowicza"] { --mobile-scene-x: 50%; --mobile-scene-y: 59%; }
+  .szczecin-scene[data-landmark="lucznicza"] { --mobile-scene-x: 50%; --mobile-scene-y: 56%; }
+  .szczecin-scene[data-landmark="dworzec-niebuszewo"] { --mobile-scene-x: 50%; --mobile-scene-y: 49%; }
+  .szczecin-scene[data-landmark="lasztownia"] { --mobile-scene-x: 50%; --mobile-scene-y: 32%; }
   .szczecin-scene[data-landmark="zamek"] { --mobile-scene-y: 36%; }
-  .szczecin-scene[data-landmark="szmaragdowe"] { --mobile-scene-y: 58%; }
-  .szczecin-scene[data-landmark="quistorp"] { --mobile-scene-y: 44%; }
+  .szczecin-scene[data-landmark="szmaragdowe"] { --mobile-scene-x: 50%; --mobile-scene-y: 58%; }
+  .szczecin-scene[data-landmark="quistorp"] { --mobile-scene-x: 50%; --mobile-scene-y: 44%; }
 }
 
 @media (max-width: 359px), (max-height: 480px) and (max-width: 767px) {
