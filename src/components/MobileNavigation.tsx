@@ -1,6 +1,7 @@
 import { memo, useEffect, useRef, useState, type RefObject } from "react";
 import * as Dialog from "@radix-ui/react-dialog";
 import { Backpack, BookOpen, ChartNoAxesColumn, Ellipsis, Medal, ScrollText, Store, Swords, Trophy, X } from "lucide-react";
+import { useMobileCombat } from "@/hooks/use-mobile";
 
 const extraPanels = [
   { id: "shop", label: "Sklep", icon: Store },
@@ -12,7 +13,7 @@ const extraPanels = [
 
 interface Props {
   tab: string;
-  attackRef: RefObject<HTMLButtonElement | null>;
+  panelsRef: RefObject<HTMLDivElement | null>;
   onCombat: () => void;
   onPanel: (tab: string) => void;
   questsReady: number;
@@ -20,19 +21,38 @@ interface Props {
 }
 
 export const MobileNavigation = memo(function MobileNavigation({
-  tab, attackRef, onCombat, onPanel, questsReady, points,
+  tab, panelsRef, onCombat, onPanel, questsReady, points,
 }: Props) {
   const [inCombat, setInCombat] = useState(true);
   const selected = useRef<string | null>(null);
+  const nav = useRef<HTMLElement>(null);
+  const mobile = useMobileCombat();
   useEffect(() => {
-    const arena = attackRef.current?.closest(".arena-diorama");
-    if (!arena) return;
-    const observer = new IntersectionObserver(([entry]) => {
-      setInCombat(entry.isIntersecting);
-    }, { rootMargin: "-12px 0px -58px 0px" });
-    observer.observe(arena);
-    return () => observer.disconnect();
-  }, [attackRef]);
+    const panels = panelsRef.current;
+    const bar = nav.current;
+    if (!mobile || !panels || !bar) return;
+    let frame = 0;
+    const measure = () => {
+      frame = 0;
+      const visibleHeight = bar.getBoundingClientRect().top;
+      setInCombat(panels.getBoundingClientRect().top > visibleHeight / 3);
+    };
+    const schedule = () => {
+      if (!frame) frame = requestAnimationFrame(measure);
+    };
+    const observer = new ResizeObserver(schedule);
+    observer.observe(bar);
+    if (panels.parentElement) observer.observe(panels.parentElement);
+    window.addEventListener("scroll", schedule, { passive: true });
+    window.addEventListener("resize", schedule);
+    schedule();
+    return () => {
+      cancelAnimationFrame(frame);
+      observer.disconnect();
+      window.removeEventListener("scroll", schedule);
+      window.removeEventListener("resize", schedule);
+    };
+  }, [mobile, panelsRef]);
 
   const active = inCombat ? "combat" : tab;
   const moreActive = extraPanels.some(panel => panel.id === active);
@@ -43,7 +63,7 @@ export const MobileNavigation = memo(function MobileNavigation({
   ];
 
   return (
-    <nav className="mobile-bottom-nav" aria-label="Sekcje gry">
+    <nav ref={nav} className="mobile-bottom-nav" aria-label="Sekcje gry">
       {actions.map(({ id, label, icon: Icon }) => (
         <button key={id} type="button" className="mobile-nav-btn" aria-pressed={active === id}
           aria-controls={id === "combat" ? "game-combat" : "game-panels"}

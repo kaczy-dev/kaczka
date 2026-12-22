@@ -585,7 +585,7 @@ function KaczygangPage() {
 
       <MobileNavigation
         tab={tab}
-        attackRef={attackBtnRef}
+        panelsRef={panelsRef}
         onCombat={returnToCombat}
         onPanel={openMobilePanel}
         questsReady={questsReady}
