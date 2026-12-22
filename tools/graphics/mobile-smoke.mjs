@@ -169,6 +169,17 @@ try {
 
     await nav.getByRole("button", { name: "Sprzęt", exact: true }).tap();
     const item = panel.locator(".tier-row").filter({ hasText: "Pióropuszna Klinga" });
+    const search = panel.getByRole("searchbox", { name: "Szukaj w plecaku" });
+    await search.fill("pioro klinga");
+    await panel.getByRole("status").getByText("Pasujące przedmioty · 1", { exact: true }).waitFor();
+    await panel.getByRole("group", { name: "Rzadkość przedmiotu" }).getByRole("button", { name: "Pospolite" }).tap();
+    await panel.getByText("Brak pasujących przedmiotów.", { exact: true }).waitFor();
+    await panel.getByRole("button", { name: "Wyczyść filtry" }).tap();
+    assert.equal(await search.inputValue(), "");
+    await search.fill("brakwynikow");
+    await panel.getByText("Brak pasujących przedmiotów.", { exact: true }).waitFor();
+    await panel.getByRole("button", { name: "Wyczyść wyszukiwanie" }).tap();
+    assert.ok(await search.evaluate(el => document.activeElement === el));
     await item.getByRole("button", { name: "Rozwiń porównanie" }).tap();
     await panel.getByText("Statystyka", { exact: true }).waitFor();
     const comparison = panel.getByRole("region", { name: "Wynik porównania" });

@@ -2,7 +2,7 @@ import { useCombatCombo } from "@/hooks/useCombatCombo";
 import { ComboMeter } from "@/components/ComboMeter";
 import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
-import { Swords, Castle, Coins, RefreshCw, Store, X } from "lucide-react";
+import { Swords, Castle, Coins, RefreshCw, Search, Store, X } from "lucide-react";
 import { EquipmentItem } from "@/components/EquipmentItem";
 import { MobileNavigation } from "@/components/MobileNavigation";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
@@ -607,6 +607,10 @@ function KaczygangPage() {
 
 const INVENTORY_BATCH_SIZE = 24;
 
+function inventorySearchText(text: string) {
+  return text.toLowerCase().replaceAll("ł", "l").normalize("NFD").replace(/\p{M}/gu, "");
+}
+
 function inventoryUpgrade(item: Item, gold: number) {
   const cost = upgradeCost(item);
   const maxed = item.level >= MAX_UPGRADE;
@@ -635,6 +639,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   const rareOrLess = state.inventory.filter((i: Item) => TIER_ORDER.indexOf(i.tier) <= 1).length;
   const [tierFilter, setTierFilter] = useState<"all" | Item["tier"]>("all");
   const [slotFilter, setSlotFilter] = useState<"all" | Slot>("all");
+  const [query, setQuery] = useState("");
   const [sortBy, setSortBy] = useState<"power-desc" | "power-asc" | "tier" | "level">("power-desc");
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(INVENTORY_BATCH_SIZE);
@@ -642,6 +647,8 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   const firstRevealedButton = useRef<HTMLButtonElement>(null);
   const allTiersButton = useRef<HTMLButtonElement>(null);
   const comparisonId = useId();
+  const searchId = useId();
+  const searchRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
     const button = firstRevealedButton.current;
@@ -658,6 +665,13 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
     let list = state.inventory as Item[];
     if (tierFilter !== "all") list = list.filter((i) => i.tier === tierFilter);
     if (slotFilter !== "all") list = list.filter((i) => i.slot === slotFilter);
+    const terms = inventorySearchText(query).trim().split(/\s+/).filter(Boolean);
+    if (terms.length) {
+      list = list.filter(item => {
+        const text = inventorySearchText(`${item.name} ${SLOT_INFO[item.slot].label} ${TIER_INFO[item.tier].label}`);
+        return terms.every(term => text.includes(term));
+      });
+    }
     const tierRank = (i: Item) => TIER_ORDER.indexOf(i.tier);
     list = [...list].sort((a, b) => {
       if (sortBy === "power-desc") return itemStat(b) - itemStat(a);
@@ -666,10 +680,10 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
       return b.level - a.level;
     });
     return list;
-  }, [state.inventory, tierFilter, slotFilter, sortBy]);
+  }, [state.inventory, tierFilter, slotFilter, sortBy, query]);
   const shown = filtered.slice(0, visibleCount);
   const nextCount = Math.min(INVENTORY_BATCH_SIZE, filtered.length - shown.length);
-  const filtersActive = tierFilter !== "all" || slotFilter !== "all";
+  const filtersActive = tierFilter !== "all" || slotFilter !== "all" || query.trim() !== "";
 
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
@@ -742,6 +756,25 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
 
         {state.inventory.length > 0 && (
           <div className="inv-toolbar">
+            <div className="inventory-search">
+              <label htmlFor={searchId} className="sr-only">Szukaj w plecaku</label>
+              <Search size={16} aria-hidden />
+              <input ref={searchRef} id={searchId} type="search" value={query} autoComplete="off"
+                placeholder="Szukaj w plecaku" onChange={event => {
+                  setQuery(event.currentTarget.value);
+                  resetBatch();
+                }} />
+              {query && (
+                <Button type="button" size="icon" variant="ghost" className="h-[44px] w-[44px]"
+                  aria-label="Wyczyść wyszukiwanie" onClick={() => {
+                    setQuery("");
+                    resetBatch();
+                    searchRef.current?.focus({ preventScroll: true });
+                  }}>
+                  <X aria-hidden />
+                </Button>
+              )}
+            </div>
             <div className="inv-toolbar-group" role="group" aria-label="Rzadkość przedmiotu">
               {([
                 { v: "all", l: "Wszystko" },
@@ -804,6 +837,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
               <button type="button" className="inv-chip" onClick={() => {
                 setTierFilter("all");
                 setSlotFilter("all");
+                setQuery("");
                 resetBatch();
                 allTiersButton.current?.focus({ preventScroll: true });
               }}>
@@ -814,8 +848,10 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
         )}
 
         {state.inventory.length === 0 && <p className="text-sm text-muted-foreground italic">Pusto. Zabij więcej kaczek!</p>}
-        {state.inventory.length > 0 && filtered.length === 0 && (
-          <p className="text-sm text-muted-foreground italic">Brak przedmiotów pasujących do filtrów.</p>
+        {state.inventory.length > 0 && filtersActive && (
+          <p role="status" className="mb-2 text-sm text-muted-foreground">
+            {filtered.length > 0 ? `Pasujące przedmioty · ${filtered.length}` : "Brak pasujących przedmiotów."}
+          </p>
         )}
         <div className="space-y-2">
           {shown.map((it) => {
