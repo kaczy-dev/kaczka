@@ -28,6 +28,8 @@ Skrypt używa nowego profilu i lokalnego adresu. Wymaga WebGL. Sprawdza 30 portr
 
 Test mobilny przechodzi od walki przez zakup i porównanie sprzętu do ponownego ataku po obrocie ekranu. Sprawdza też kadrowanie wybranych aren, licznik Furii, zachowanie zakupu po odświeżeniu i brak przewijania poziomego. Używa sześciu szerokości od 320 do 430 px, a na najmniejszym ekranie włącza duży tekst. Zmienna `GRAPHICS_BASE_URL` pozwala sprawdzić inny adres podglądu.
 
+Ustawienie `GRAPHICS_CHECK_FILTER_MEMORY=1` rozszerza próbę o przywrócenie zapytania, filtrów i sortowania plecaka po zmianie panelu oraz odświeżeniu tej samej karty.
+
 W ustawieniach dostępności wybierz jakość grafiki. Tryb eksperymentalny wymaga Ultra i parametru `?gpu=webgpu`. Domyślnie działa WebGL. Tryb oszczędny wyłącza warstwę GPU. Sprawdź również ponowne otwarcie karty, obrót ekranu i wyłączenie efektów podczas walki.
 
 Plik `mcp.example.json` zawiera opcjonalne konfiguracje testowe. Używają osobnych profili. Przy braku Chrome podaj lokalną ścieżkę przeglądarki przez `--executable-path` w Playwright i `--executablePath` w DevTools. Zmierz w DevTools start Areny oraz ciągły atak. Przy porównywaniu klatek zachowaj tę samą godzinę Szczecina i ten sam rozmiar planszy.

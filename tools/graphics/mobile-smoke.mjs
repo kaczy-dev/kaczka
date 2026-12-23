@@ -5,6 +5,7 @@ import { createRequire } from "node:module";
 const require = createRequire(process.env.GRAPHICS_PLAYWRIGHT_PACKAGE ?? import.meta.url);
 const { chromium } = require("playwright-core");
 const base = process.env.GRAPHICS_BASE_URL ?? "http://127.0.0.1:4173";
+const checkFilterMemory = process.env.GRAPHICS_CHECK_FILTER_MEMORY === "1";
 const saveKey = "kaczygang.save.v1";
 const browser = await chromium.launch({
   executablePath: process.env.GRAPHICS_BROWSER_PATH,
@@ -172,6 +173,23 @@ try {
     const search = panel.getByRole("searchbox", { name: "Szukaj w plecaku" });
     await search.fill("pioro klinga");
     await panel.getByRole("status").getByText("Pasujące przedmioty · 1", { exact: true }).waitFor();
+    if (checkFilterMemory && (width === 320 || width === 430)) {
+      const rare = panel.getByRole("group", { name: "Rzadkość przedmiotu" }).getByRole("button", { name: "Rzadkie", exact: true });
+      const weapon = panel.getByRole("group", { name: "Typ przedmiotu" }).getByRole("button", { name: "Broń", exact: true });
+      await rare.tap();
+      await weapon.tap();
+      await panel.getByRole("combobox", { name: "Sortuj" }).selectOption("power-asc");
+      await nav.getByRole("button", { name: /^Misje/ }).tap();
+      await nav.getByRole("button", { name: "Sprzęt", exact: true }).tap();
+      await page.waitForFunction(() => document.querySelector('input[type="search"]')?.value === "pioro klinga");
+      await page.reload({ waitUntil: "domcontentloaded" });
+      await page.locator(".szczecin-scene").waitFor();
+      await nav.getByRole("button", { name: "Sprzęt", exact: true }).tap();
+      await page.waitForFunction(() => document.querySelector('input[type="search"]')?.value === "pioro klinga");
+      assert.equal(await panel.getByRole("combobox", { name: "Sortuj" }).inputValue(), "power-asc");
+      assert.equal(await rare.getAttribute("aria-pressed"), "true");
+      assert.equal(await weapon.getAttribute("aria-pressed"), "true");
+    }
     await panel.getByRole("group", { name: "Rzadkość przedmiotu" }).getByRole("button", { name: "Pospolite" }).tap();
     await panel.getByText("Brak pasujących przedmiotów.", { exact: true }).waitFor();
     await panel.getByRole("button", { name: "Wyczyść filtry" }).tap();

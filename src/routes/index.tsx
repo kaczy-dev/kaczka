@@ -606,6 +606,29 @@ function KaczygangPage() {
 }
 
 const INVENTORY_BATCH_SIZE = 24;
+const INVENTORY_FILTERS_KEY = "kaczygang.inventory-filters.v1";
+const inventorySortOptions = ["power-desc", "power-asc", "tier", "level"] as const;
+type InventoryFilters = {
+  tierFilter: "all" | Item["tier"];
+  slotFilter: "all" | Slot;
+  query: string;
+  sortBy: typeof inventorySortOptions[number];
+};
+const defaultInventoryFilters: InventoryFilters = {
+  tierFilter: "all", slotFilter: "all", query: "", sortBy: "power-desc",
+};
+
+function readInventoryFilters(): InventoryFilters {
+  try {
+    const saved = JSON.parse(sessionStorage.getItem(INVENTORY_FILTERS_KEY) ?? "null");
+    const tierFilter = (Object.keys(TIER_INFO) as Item["tier"][]).find(tier => tier === saved?.tierFilter) ?? "all";
+    const slotFilter = (Object.keys(SLOT_INFO) as Slot[]).find(slot => slot === saved?.slotFilter) ?? "all";
+    const sortBy = inventorySortOptions.find(option => option === saved?.sortBy) ?? "power-desc";
+    return { tierFilter, slotFilter, sortBy, query: typeof saved?.query === "string" ? saved.query.slice(0, 100) : "" };
+  } catch {
+    return defaultInventoryFilters;
+  }
+}
 
 function inventorySearchText(text: string) {
   return text.toLowerCase().replaceAll("ł", "l").normalize("NFD").replace(/\p{M}/gu, "");
@@ -637,10 +660,8 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   const commonCount = state.inventory.filter((i: Item) => i.tier === "common").length;
   const TIER_ORDER: Item["tier"][] = ["common", "rare", "epic", "duck"];
   const rareOrLess = state.inventory.filter((i: Item) => TIER_ORDER.indexOf(i.tier) <= 1).length;
-  const [tierFilter, setTierFilter] = useState<"all" | Item["tier"]>("all");
-  const [slotFilter, setSlotFilter] = useState<"all" | Slot>("all");
-  const [query, setQuery] = useState("");
-  const [sortBy, setSortBy] = useState<"power-desc" | "power-asc" | "tier" | "level">("power-desc");
+  const [filters, setFilters] = useState<InventoryFilters | null>(null);
+  const { tierFilter, slotFilter, query, sortBy } = filters ?? defaultInventoryFilters;
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [visibleCount, setVisibleCount] = useState(INVENTORY_BATCH_SIZE);
   const [firstRevealedId, setFirstRevealedId] = useState<string | null>(null);
@@ -649,6 +670,12 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   const comparisonId = useId();
   const searchId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => setFilters(readInventoryFilters()), []);
+  useEffect(() => {
+    if (!filters) return;
+    try { sessionStorage.setItem(INVENTORY_FILTERS_KEY, JSON.stringify(filters)); } catch {}
+  }, [filters]);
 
   useEffect(() => {
     const button = firstRevealedButton.current;
@@ -659,6 +686,11 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   function resetBatch() {
     setVisibleCount(INVENTORY_BATCH_SIZE);
     setFirstRevealedId(null);
+  }
+
+  function updateFilters(change: Partial<InventoryFilters>) {
+    setFilters(current => ({ ...(current ?? defaultInventoryFilters), ...change }));
+    resetBatch();
   }
 
   const filtered = useMemo(() => {
@@ -759,16 +791,12 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
             <div className="inventory-search">
               <label htmlFor={searchId} className="sr-only">Szukaj w plecaku</label>
               <Search size={16} aria-hidden />
-              <input ref={searchRef} id={searchId} type="search" value={query} autoComplete="off"
-                placeholder="Szukaj w plecaku" onChange={event => {
-                  setQuery(event.currentTarget.value);
-                  resetBatch();
-                }} />
+              <input ref={searchRef} id={searchId} type="search" value={query} autoComplete="off" maxLength={100}
+                placeholder="Szukaj w plecaku" onChange={event => updateFilters({ query: event.currentTarget.value })} />
               {query && (
                 <Button type="button" size="icon" variant="ghost" className="h-[44px] w-[44px]"
                   aria-label="Wyczyść wyszukiwanie" onClick={() => {
-                    setQuery("");
-                    resetBatch();
+                    updateFilters({ query: "" });
                     searchRef.current?.focus({ preventScroll: true });
                   }}>
                   <X aria-hidden />
@@ -789,8 +817,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                   aria-pressed={tierFilter === o.v}
                   onClick={() => {
                     if (o.v === tierFilter) return;
-                    setTierFilter(o.v);
-                    resetBatch();
+                    updateFilters({ tierFilter: o.v });
                   }}>
                   {o.l}
                 </button>
@@ -811,8 +838,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                   title={o.label}
                   onClick={() => {
                     if (o.v === slotFilter) return;
-                    setSlotFilter(o.v);
-                    resetBatch();
+                    updateFilters({ slotFilter: o.v });
                   }}>
                   <span aria-hidden>{o.icon}</span>
                 </button>
@@ -822,8 +848,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
             <select
               value={sortBy}
               onChange={(e) => {
-                setSortBy(e.target.value as typeof sortBy);
-                resetBatch();
+                updateFilters({ sortBy: e.target.value as InventoryFilters["sortBy"] });
               }}
               className="inv-chip"
               aria-label="Sortuj"
@@ -835,10 +860,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
             </select>
             {filtersActive && (
               <button type="button" className="inv-chip" onClick={() => {
-                setTierFilter("all");
-                setSlotFilter("all");
-                setQuery("");
-                resetBatch();
+                updateFilters({ tierFilter: "all", slotFilter: "all", query: "" });
                 allTiersButton.current?.focus({ preventScroll: true });
               }}>
                 Wyczyść filtry
