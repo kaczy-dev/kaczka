@@ -548,7 +548,7 @@ html.reduce-motion .waly-wave-reflections { display: none; }
   aspect-ratio: 1.65;
   border-radius: 85% 12%;
   background: linear-gradient(155deg, #c0b875, #657641 67%);
-  animation: rusalka-leaf-drift 9s linear infinite;
+  animation: rusalka-ambient-leaf-drift 9s linear infinite;
 }
 
 .rusalka-leaves span:nth-child(2) { inset-inline-start: 55%; animation-delay: -3s; }
@@ -558,7 +558,7 @@ html.reduce-motion .waly-wave-reflections { display: none; }
   html:not(.reduce-motion) .rusalka-leaves { display: block; }
 }
 
-@keyframes rusalka-leaf-drift {
+@keyframes rusalka-ambient-leaf-drift {
   0% { opacity: 0; transform: translate(0, 0) rotate(18deg); }
   20% { opacity: .8; transform: translate(11px, 12px) rotate(70deg); }
   45% { opacity: .8; transform: translate(3px, 28px) rotate(145deg); }

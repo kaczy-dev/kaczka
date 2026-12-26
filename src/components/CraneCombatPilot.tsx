@@ -13,7 +13,10 @@ export function CraneCombatPilot({ warningEndsAt, preview = false }: { warningEn
   const view = useRef<AnimatedCraneView>(null);
 
   useEffect(() => {
-    if (!preview && new URLSearchParams(location.search).get("crane") !== "3d") return;
+    if (!preview && new URLSearchParams(location.search).get("crane") !== "3d") {
+      setEnabled(false);
+      return;
+    }
     const media = matchMedia("(prefers-reduced-motion: reduce)");
     const update = () => setEnabled(readQuality() === "ultra" && !shouldReduceMotion() &&
       !document.documentElement.classList.contains("high-contrast"));
@@ -59,15 +62,17 @@ export function CraneCombatPilot({ warningEndsAt, preview = false }: { warningEn
 
   useEffect(() => {
     const instance = view.current;
-    if (!ready || !instance) return;
+    const target = host.current;
+    if (!ready || !instance || !target) return;
     if (warningEndsAt === null) {
       instance.lowerHook(0);
       return;
     }
     let frame = 0;
     let lastDraw = -Infinity;
+    let inView = typeof IntersectionObserver === "undefined";
     const draw = (now: number) => {
-      if (document.hidden) return;
+      if (!inView || document.hidden) return;
       const progress = 1 - Math.min(1, Math.max(0, (warningEndsAt - now) / warningWindow));
       if (progress === 1 || now - lastDraw >= combatFrameInterval - 1) {
         lastDraw = now;
@@ -77,12 +82,18 @@ export function CraneCombatPilot({ warningEndsAt, preview = false }: { warningEn
     };
     const syncVisibility = () => {
       cancelAnimationFrame(frame);
-      if (!document.hidden) frame = requestAnimationFrame(draw);
+      if (inView && !document.hidden) frame = requestAnimationFrame(draw);
     };
+    const visibility = typeof IntersectionObserver === "undefined" ? undefined : new IntersectionObserver(([entry]) => {
+      inView = entry.isIntersecting;
+      syncVisibility();
+    });
+    visibility?.observe(target);
     syncVisibility();
     document.addEventListener("visibilitychange", syncVisibility);
     return () => {
       cancelAnimationFrame(frame);
+      visibility?.disconnect();
       document.removeEventListener("visibilitychange", syncVisibility);
     };
   }, [ready, warningEndsAt]);

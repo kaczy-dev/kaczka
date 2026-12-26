@@ -7,6 +7,7 @@ import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import modelUrl from "@/assets/dzwigozaur-pilot.glb?url";
 import { craneCamera, craneFieldOfView, craneTarget, initialCraneAngle, type QuayView } from "./craneView";
 import { quayStops } from "./quayStops";
+import { shouldReduceMotion } from "@/lib/reducedMotion";
 
 function createHarborBoat() {
   const boat = new Group();
@@ -120,7 +121,9 @@ export async function createCraneView(
   let quayPosition = 0;
   let size: ResizeObserver | undefined;
   let visibility: IntersectionObserver | undefined;
+  let motionSettings: MutationObserver | undefined;
   let animation = 0;
+  let lastDraw = -Infinity;
   let elapsed = 0;
   let previousFrame: number | undefined;
   let inView = false;
@@ -135,6 +138,7 @@ export async function createCraneView(
     destroyed = true;
     size?.disconnect();
     visibility?.disconnect();
+    motionSettings?.disconnect();
     if (boat) {
       document.removeEventListener("visibilitychange", syncAnimation);
       motion.removeEventListener("change", syncAnimation);
@@ -180,15 +184,19 @@ export async function createCraneView(
   function syncAnimation() {
     cancelAnimationFrame(animation);
     previousFrame = undefined;
-    if (!destroyed && inView && !document.hidden && !motion.matches) {
+    lastDraw = -Infinity;
+    if (!destroyed && inView && !document.hidden && !shouldReduceMotion()) {
       animation = requestAnimationFrame(animateBoat);
     }
   }
 
   function animateBoat(now: number) {
-    if (!boat || destroyed || !inView || document.hidden || motion.matches) return;
+    if (!boat || destroyed || !inView || document.hidden) return;
     if (previousFrame !== undefined) elapsed += Math.min(now - previousFrame, 50) / 1000;
     previousFrame = now;
+    animation = requestAnimationFrame(animateBoat);
+    if (now - lastDraw < 1000 / 30 - 1) return;
+    lastDraw = now;
     const course = elapsed / 7;
     boat.vessel.position.x = 5.6 * Math.sin(course);
     boat.vessel.position.z = 2.45 - 0.9 * Math.cos(course);
@@ -197,14 +205,21 @@ export async function createCraneView(
     boat.boat.rotation.x = 0.06 * Math.sin(elapsed * 1.8);
     boat.wakeMaterial.opacity = 0.4 + 0.12 * Math.sin(elapsed * 2.8);
     draw();
-    animation = requestAnimationFrame(animateBoat);
   }
 
   try {
-    await renderer.init();
-    const response = await fetch(modelUrl, { signal });
-    if (!response.ok) throw new Error("Unable to load crane model");
-    const model = await new GLTFLoader().parseAsync(await response.arrayBuffer(), "");
+    // Let initialization finish before disposal even if the model request fails.
+    const [rendererReady, modelBytes] = await Promise.allSettled([
+      renderer.init(),
+      fetch(modelUrl, { signal }).then(response => {
+        if (!response.ok) throw new Error("Unable to load crane model");
+        return response.arrayBuffer();
+      }),
+    ]);
+    if (rendererReady.status === "rejected") throw rendererReady.reason;
+    if (modelBytes.status === "rejected") throw modelBytes.reason;
+    signal.throwIfAborted();
+    const model = await new GLTFLoader().parseAsync(modelBytes.value, "");
     scene.add(model.scene);
     signal.throwIfAborted();
     if (mode !== "gallery") scene.add(createQuay(mode === "explore"));
@@ -234,6 +249,8 @@ export async function createCraneView(
         syncAnimation();
       });
       visibility.observe(host);
+      motionSettings = new MutationObserver(syncAnimation);
+      motionSettings.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
       document.addEventListener("visibilitychange", syncAnimation);
       motion.addEventListener("change", syncAnimation);
     }

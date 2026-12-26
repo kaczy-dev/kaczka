@@ -792,7 +792,7 @@ html.left-handed .combo-meter { order: 1; }
   .arena-diorama[data-city-arena] { padding: .35rem; }
   .home-combat {
     display: grid;
-    grid-template-columns: minmax(0, 43fr) minmax(0, 57fr);
+    grid-template-columns: minmax(0, 57fr) minmax(180px, 43fr);
     gap: .3rem .6rem;
     align-items: center;
   }

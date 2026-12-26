@@ -131,7 +131,9 @@ function TrainingPage({ initialZoneId }: { initialZoneId: number }) {
           </select>
         </div>
         <details className="rounded-lg border border-border bg-card px-3 text-sm">
-          <summary className="min-h-11 cursor-pointer py-3 font-semibold">Bestiariusz · {boss.name}</summary>
+          <summary className="min-h-11 cursor-pointer py-3 font-semibold">
+            Bestiariusz<span className="training-bestiary-boss"> · {boss.name}</span>
+          </summary>
           <div className="space-y-2 pb-3">
             {reaction && (
               <ul aria-label="Ataki bossa" className="space-y-1">
@@ -277,13 +279,14 @@ function TrainingDuel({ zoneId, focusAttack, preview3D, onRestart, onWin }: {
         {mounted && <SzczecinBackdrop zone={zone} isBoss />}
         <CombatTargetStatus state={state} reactionActive={reaction.phase !== "idle"} counters={reaction.counters} name={zone.boss.name} boss
           stats={[{ label: "Bazowy atak", value: String(clickDamage(state)), accent: "primary" }]} />
-        {lastHit && expiredHit !== lastHit.sequence && (
-          <CombatDamage key={lastHit.sequence} value={lastHit.damage} kind={lastHit.crit ? "crit" : "hit"} count={1} finisher={lastHit.finisher} />
-        )}
         <button {...attackInput} type="button" className="relative my-auto min-h-20 touch-manipulation text-7xl disabled:opacity-40 sm:text-8xl"
           aria-label={`Atakuj ${zone.boss.name}`} disabled={won}>
           <CombatTargetArt state={state} mob={zone.boss} popKey={lastHit?.sequence ?? 0}
             criticalHit={lastHit?.crit ? lastHit.sequence : 0} manualHit={lastHit?.sequence} manualCounter={lastHit?.counter} />
+          {lastHit && expiredHit !== lastHit.sequence && (
+            <CombatDamage key={lastHit.sequence} value={lastHit.damage} kind={lastHit.crit ? "crit" : "hit"}
+              count={1} counter={lastHit.counter} finisher={lastHit.finisher} />
+          )}
         </button>
         <BossReactionCue reaction={reaction} preview3D={preview3D} />
         <ComboMeter combo={combo} state={state} />
@@ -303,7 +306,7 @@ function TrainingDuel({ zoneId, focusAttack, preview3D, onRestart, onWin }: {
           </Button>
         </div>
       ) : (
-        <div className="space-y-2 px-1">
+        <div className="training-duel-controls space-y-2 px-1">
           <div className="boss-attack-row"><Button ref={attackRef} type="button" {...attackInput}
             data-counter-ready={reaction.phase === "dodged" || reaction.phase === "counter"}
             className="training-attack min-h-12 w-full font-display text-lg">

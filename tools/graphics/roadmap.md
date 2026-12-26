@@ -42,6 +42,24 @@ Eksperymentalne ramię i hak 3D uruchamia parametr `?crane=3d` przy jakości Ult
 
 W pięciu lokalnych próbach na wariant przy 390 × 800 px mediana p95 odstępów klatek wyniosła 16,8 ms w obu wariantach. Mediana od dotknięcia do dwóch klatek po pojawieniu się obrażeń wyniosła 36,3 ms dla 2,5D i 48,1 ms dla 3D. To ponad budżet 10% dla dotyku. Domyślna Łasztownia zachowuje 2,5D, a model 3D pozostaje opcjonalną próbą.
 
+## Większy ekran walki i interaktywne mapy
+
+1. **Ekran walki.** Zacząć od treningu Dźwigozaura. W pionie poszerzyć planszę i ograniczyć miejsce zajmowane przez nagłówek i ustawienia. W poziomie umieścić arenę po lewej i sterowanie po prawej. Na planszy pokazywać nazwę, HP i aktualne ostrzeżenie, a szczegóły mechaniki udostępnić w bestiariuszu. Zachować stałe pozycje ataku i uniku, pola dotyku co najmniej 44 px oraz czasy odnowienia umiejętności.
+2. **Tryb skupienia i efekty trafień.** Pokazać mapę, ekwipunek i szczegóły rundy z dolnego paska. Utrzymać obraz przeciwnika w całości, a liczby obrażeń umieścić blisko trafienia. Przy ograniczonym ruchu stosować czytelny obrys i komunikat. Po próbie treningu przenieść układ do kampanii i Areny.
+3. **Łucznicza.** Domofon, paragon i strzała przy adresach 43, 41 i 39 uruchamiają istniejące odkrycia oraz reakcję gołębia lub sąsiada. Współrzędne punktów wynikają z kadru panoramy, a przyciski pod planszą zachowują dostęp do punktów poza kadrem. Sprawdzić dotyk, klawiaturę i zapis po odświeżeniu.
+4. **Niebuszewo.** Połączyć tablicę odjazdów, dzwonek, odjazd tramwaju i scenkę z biletem w jedną reakcję. Użyć bieżącego zapisu odkryć i umożliwić ponowne odtworzenie scenki.
+5. **Manhattan, Klatka 43 i dalsze mapy.** Na Manhattanie poprowadzić sprzedawcę za straganem. W Klatce 43 dodać reakcję barmana na dotknięcie lady. Wyznaczyć trasy względem panoramy, dopasować skalę, cienie i oświetlenie oraz zasłaniać postacie elementami pierwszego planu. Na Łasztowni rozważyć dotykowe obiekty na przystankach, a nad Rusałką przenieść istniejący efekt kręgów na bezpośrednią interakcję z wodą.
+
+Odbiór obejmuje układ pionowy 320 i 390 px, widok poziomy, ograniczony ruch i czytelność HP oraz zapowiedzi ataku. Punkty na mapie mają obszary dotyku co najmniej 44 px.
+
+### Kolejność prac nad ekranem walki
+
+1. **Trening bossów.** Poszerzona plansza w pionie, wybór areny obok bestiariusza i sterowanie po prawej w poziomie.
+2. **Arena.** Zastosować ten układ przy zachowaniu atlasu, postępu rundy i dostępu do umiejętności.
+3. **Kampania.** Przenieść układ na główny ekran i sprawdzić dostęp do ekwipunku, mapy i szczegółów rundy z dolnego paska.
+4. **Informacja w trakcie walki.** Skrócić komunikaty ostrzegawcze, utrzymać pozycje ataku i uniku oraz dopracować odczyt czasu odnowienia i efektów trafień.
+5. **Odbiór.** Sprawdzić dotyk, widoczność sterowania po obrocie ekranu, duży tekst, ograniczony ruch i czytelność wszystkich aren.
+
 ## Następny cykl 3D i żywych map
 
 1. **Łasztownia.** Spacer 3D ma łódź z profilowanym kadłubem i śladem na wodzie. Poszerzony kadr obejmuje nabrzeże i rzekę. Playwright przy 390 × 844 px potwierdził ruch w kadrze, statyczny widok przy ograniczonym ruchu, dotykową zmianę przystanków oraz powrót ze starcia. Do osobnego sprawdzenia zostały widoczność łodzi z każdego przystanku i pauza poza ekranem.
@@ -49,9 +67,22 @@ W pięciu lokalnych próbach na wariant przy 390 × 800 px mediana p95 odstępó
 3. **Zasoby.** Przygotować w Blenderze modułowe fasady, rekwizyty i postacie. Eksportować GLB do Three.js. Dla każdego zasobu z zewnętrznej biblioteki zapisać źródło, licencję i wymagany podpis. Porównać rozmiar i czas wczytania przed dodaniem tekstur KTX2.
 4. **Pozostałe mapy.** Wprowadzać po jednej scenie. Manhattan dostaje ruch przy straganach, Klatka 43 krótkie scenki przy wejściu, a tereny zielone ruch gałęzi i tafli wody. Na każdej arenie sprawdzić czytelność HP, przeciwnika i ostrzeżenia o ataku.
 5. **Hybryda spaceru i walki.** Zachować punkt powrotu po pojedynku. Podczas wejścia na arenę przekazać kamerę walce, a po pojedynku odtworzyć pozycję spaceru. Three.js ładować przy wejściu do 3D, a panoramę i efekty areny obsługiwać przez bieżący renderer PixiJS.
-6. **Odbiór mobilny.** Sprawdzić dotyk, obrót ekranu, pauzę po ukryciu karty, ograniczony ruch i powrót do panoramy przy braku GPU. Porównać p95 czasu klatki i opóźnienie dotyku z ekranem 2,5D, zanim scena przejdzie z pilotażu do domyślnego trybu.
+6. **Odbiór mobilny.** Playwright potwierdził dotyk, zmianę orientacji 390 × 844 na 740 × 400 px, ograniczenie ruchu z ustawień gry, pauzę poza ekranem i po ukryciu karty oraz powrót do panoramy i pojedynku 2,5D po wymuszonej utracie WebGL. Przed włączeniem 3D domyślnie pozostaje porównanie p95 czasu klatki i opóźnienia dotyku z 2,5D na fizycznych telefonach.
 
 ## Pomiary i narzędzia
+
+### Łasztownia po dopracowaniu przejścia do walki
+
+Lokalny pomiar w Edge z emulacją dotyku przy 390 × 800 px objął po trzy próby dla 2,5D i 3D. Każda próba miała sześć dotknięć w treningu. Pomiar 3D zaczął się po pojawieniu się canvasa żurawia. Czas reakcji obejmuje okres od `pointerdown` do drugiej klatki po aktualizacji HP.
+
+| Tryb | Mediana p95 odstępów klatek | Mediana czasu reakcji na dotyk |
+| --- | ---: | ---: |
+| 2,5D | 16,8 ms | 60,2 ms |
+| 3D | 16,8 ms | 60,8 ms |
+
+W pierwszej próbie 2,5D p95 wyniósł 83,3 ms. Pozostałe próby w obu trybach uzyskały 16,8 ms. Pomiar w emulacji obejmuje gotową scenę i pierwsze ataki. Ostrzeżenia bossa i wydajność fizycznych telefonów wymagają osobnych prób przed domyślnym włączeniem 3D.
+
+Po zrównolegleniu inicjalizacji renderera i pobierania GLB lokalny Edge przy 390 × 844 px osiągnął 705, 421 i 424 ms od dotknięcia przycisku spaceru do drugiej klatki po osadzeniu canvasa. Próby wykonano w trzech nowych kontekstach przeglądarki na tym samym serwerze deweloperskim. Przed otwarciem spaceru przeglądarka nie pobierała modułu renderera 3D ani modelu. Po celowym przerwaniu żądania GLB można było obejrzeć panoramę i rozpocząć pojedynek 2,5D.
 
 Próba zamykająca oprawę walki w Edge objęła dziesięć aren, Furię, Wir oraz ograniczony ruch.
 

@@ -78,6 +78,14 @@
   .hp-track .enemy-hp-value { font-size: .81rem; color: white; background: #061423e0; padding: 0 8px; }
   .battle-card[data-city-arena] .battle-target-stage { margin-inline: 0; }
   .battle-card :is(.battle-skills,.battle-attack,.battle-expedition) { padding-inline: 0; }
+  .mobile-game-shell .combat-actions > :is(button, a) {
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .mobile-battle-shell .battle-attack :is(.attack-btn, .boss-dodge) {
+    min-width: 44px;
+    min-height: 44px;
+  }
   .battle-card .battle-expedition { padding-bottom: 0; }
   .home-combat .combat-actions, .battle-card .battle-attack { margin-block: 9px 8px; gap: 8px; padding-bottom: 0; }
   .arena-diorama .combat-actions > :is(button,a), .battle-card .battle-attack .attack-btn {
@@ -217,12 +225,33 @@
   }
 }
 
-@media (max-width: 767px) and (orientation: portrait) and (max-height: 650px) {
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 650px),
+       (orientation: landscape) and (max-height: 480px) {
   .training-page { padding-block-start: 10px; }
   .training-page > :not(:last-child) { margin-block-end: 8px; }
 
-  .training-duel .battle-target-stage {
-    min-height: 188px;
+  html:not(.large-text) .training-page .training-setup {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto;
+    align-items: end;
+    gap: 6px;
+  }
+  html:not(.large-text) .training-page .training-setup > * {
+    margin-block: 0;
+  }
+  html:not(.large-text) .training-page .training-setup > details[open],
+  html:not(.large-text) .training-page .training-setup > :nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+  html:not(.large-text) .training-bestiary-boss { display: none; }
+
+  .training-page .training-duel {
+    margin-inline: -7px;
+    padding: 4px;
+  }
+
+  .training-page .training-duel .battle-target-stage {
+    min-height: clamp(204px, 40svh, 254px);
     padding-block: 4px;
   }
 
@@ -234,6 +263,52 @@
   .training-duel .boss-dodge {
     min-height: 44px;
   }
+}
+
+@media (orientation: landscape) and (max-height: 480px) {
+  .training-page .training-duel:has(.training-duel-controls) {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(140px, 30%);
+    align-items: start;
+    gap: 8px;
+  }
+  .training-page .training-duel > * { margin-block: 0; }
+  .training-page .training-duel .battle-target-stage { min-height: 205px; }
+
+  .mobile-battle-shell {
+    max-width: 100%;
+    padding-block-start: 4px;
+  }
+  .mobile-battle-shell .battle-combat {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(138px, 30%);
+    align-items: start;
+    gap: 8px;
+  }
+  .mobile-battle-shell .battle-target-stage { min-height: 208px; }
+  .mobile-battle-shell .battle-controls { min-width: 0; }
+  .mobile-battle-shell .battle-attack { margin-block-start: 0; }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 650px) {
+  .mobile-game-shell > .arena-diorama {
+    margin-inline: -4px;
+    padding: 4px;
+  }
+  html:not(.large-text) .mobile-game-shell .arena-diorama[data-city-arena] .arena-stage {
+    min-height: clamp(196px, 39svh, 240px);
+  }
+  .mobile-battle-shell { padding-block-start: 6px; }
+  .mobile-battle-shell .battle-header,
+  .mobile-battle-shell .battle-xp { margin-block-end: 4px; }
+  .mobile-battle-shell > .battle-card {
+    margin-inline: -4px;
+    padding: 4px;
+  }
+  .mobile-battle-shell .battle-card[data-city-arena] .battle-target-stage {
+    min-height: clamp(196px, 39svh, 240px);
+  }
+  .mobile-battle-shell .battle-card .battle-attack { margin-block-start: 4px; }
 }
 
 @media (max-width: 359px), (max-height: 660px) {

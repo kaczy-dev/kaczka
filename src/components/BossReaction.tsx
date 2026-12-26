@@ -34,7 +34,12 @@ export function BossReactionCue({ reaction, preview3D = false }: { reaction: Rea
     <div className="boss-reaction-cue" role="status" data-phase={reaction.phase} data-kind={kind}
       data-perfect={reaction.perfect || undefined} data-second-move={reaction.isSecondMove || undefined}>
       {kind === "hook" && reaction.phase === "warning" && <span className="boss-hook" aria-hidden="true" />}
-      {text && <span>{text}</span>}
+      {text && (
+        <span className="boss-reaction-message">
+          {reaction.phase === "warning" && <strong>Unik</strong>}
+          <span>{text}</span>
+        </span>
+      )}
       {reaction.phase === "warning" && <ReactionTimer />}
       {reaction.phase === "counter" && <ReactionTimer counter />}
       {reaction.phase === "exposed" && <ReactionTimer exposed />}

@@ -209,8 +209,11 @@ function KaczygangPage() {
   const openMobilePanel = useCallback((value: string, destination: "daily" | "expedition" = "daily") => {
     if (value === "quests") setQuestSection(destination);
     setTab(value);
-    panelsRef.current?.focus({ preventScroll: true });
-    panelsRef.current?.scrollIntoView({ block: "start" });
+    // Measure the destination after the selected panel has been rendered.
+    requestAnimationFrame(() => {
+      panelsRef.current?.focus({ preventScroll: true });
+      panelsRef.current?.scrollIntoView({ block: "start" });
+    });
   }, []);
 
   useEffect(() => {

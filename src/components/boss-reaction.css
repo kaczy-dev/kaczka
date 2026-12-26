@@ -32,6 +32,19 @@
 }
 .boss-reaction-cue[data-phase="counter"] { outline: 1px solid #9de8c2; }
 
+.boss-reaction-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem .4rem;
+  overflow-wrap: anywhere;
+}
+
+.boss-reaction-message strong {
+  color: #ffda92;
+  text-transform: uppercase;
+}
+
 .boss-warning-timer {
   display: block;
   position: relative;
