@@ -72,7 +72,6 @@ export function Details({ id }: { id: Landmark }) {
         <>
           <span className="pub-neon-glow" />
           <PubGuests />
-          <span className="pub-bartender" />
           <WaveSceneReaction place={id} />
         </>
       )}
@@ -91,6 +90,11 @@ export function Details({ id }: { id: Landmark }) {
       {id === "park-kasprowicza" && (
         <>
           <div className="rusalka-fog">
+            <span />
+            <span />
+          </div>
+          <div className="rusalka-leaves" aria-hidden="true">
+            <span />
             <span />
             <span />
           </div>

@@ -199,7 +199,7 @@
   }
 }
 
-.scene-details :is(.market-vendor, .market-shoppers, .pub-bartender, .street-car) {
+.scene-details :is(.market-vendor, .market-shoppers, .street-car) {
   position: absolute;
   background-size: contain;
   background-position: bottom center;
@@ -219,14 +219,6 @@
   bottom: 48%;
   left: 31%;
   background-image: url("../assets/scene-shoppers.webp");
-}
-.scene-details .pub-bartender {
-  width: 17%;
-  bottom: 55.5%;
-  left: 67%;
-  background-image: url("../assets/scene-bartender.webp");
-  filter: brightness(0.7) sepia(0.35) saturate(1.45);
-  clip-path: polygon(0 0, 100% 0, 100% 100%, 0 92%);
 }
 .scene-details .street-car {
   width: 8%;
@@ -541,6 +533,38 @@ html.reduce-motion .pub-wave-coasters { display: none; }
   .waly-wave-reflections { display: none; }
 }
 html.reduce-motion .waly-wave-reflections { display: none; }
+
+.rusalka-leaves {
+  position: absolute;
+  inset: 20% 27% 28% 22%;
+  display: none;
+  pointer-events: none;
+}
+
+.rusalka-leaves span {
+  position: absolute;
+  inset-inline-start: 20%;
+  width: clamp(4px, .75cqw, 9px);
+  aspect-ratio: 1.65;
+  border-radius: 85% 12%;
+  background: linear-gradient(155deg, #c0b875, #657641 67%);
+  animation: rusalka-leaf-drift 9s linear infinite;
+}
+
+.rusalka-leaves span:nth-child(2) { inset-inline-start: 55%; animation-delay: -3s; }
+.rusalka-leaves span:nth-child(3) { inset-inline-start: 74%; animation-delay: -6s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .rusalka-leaves { display: block; }
+}
+
+@keyframes rusalka-leaf-drift {
+  0% { opacity: 0; transform: translate(0, 0) rotate(18deg); }
+  20% { opacity: .8; transform: translate(11px, 12px) rotate(70deg); }
+  45% { opacity: .8; transform: translate(3px, 28px) rotate(145deg); }
+  70% { opacity: .55; transform: translate(22px, 48px) rotate(235deg); }
+  100% { opacity: 0; transform: translate(36px, 66px) rotate(355deg); }
+}
 
 /* CSS scenery also runs when the optional Pixi renderer is unavailable. */
 .szczecin-scene:is([data-document-hidden], [data-offscreen]) :is(*, *::before, *::after) {

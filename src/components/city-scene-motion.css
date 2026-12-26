@@ -120,6 +120,10 @@
   html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-action="snack"] .city-guest-prop {
     animation-name: pub-snack-catch;
   }
+  html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-action="snack"] img {
+    transform-origin: 50% 95%;
+    animation: pub-bartender-catch 12s ease-in-out infinite;
+  }
 }
 
 @keyframes city-guest-stroll {
@@ -152,6 +156,13 @@
   43% { opacity: 1; transform: translate(-8px, -24px) rotate(155deg); }
   49% { opacity: 1; transform: translate(-14px, -20px) rotate(275deg); }
   56%, 60% { opacity: 1; transform: translate(-19px, 1px) rotate(360deg); }
+}
+
+@keyframes pub-bartender-catch {
+  0%, 31%, 67%, 100% { transform: none; }
+  43% { transform: rotate(4deg); }
+  56% { transform: translateX(-8%) rotate(-7deg); }
+  60% { transform: translateX(-5%) rotate(-3deg); }
 }
 
 @keyframes station-ticket-in-the-wind {
