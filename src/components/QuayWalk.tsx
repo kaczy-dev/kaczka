@@ -8,7 +8,7 @@ import { bossQuayStop, firstQuayStop, quayStops } from "@/graphics/quayStops";
 export function QuayWalk({ position, onMove, onFight }: {
   position: number;
   onMove: (stop: number) => void;
-  onFight: () => void;
+  onFight: (has3D: boolean) => void;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const section = useRef<HTMLElement>(null);
@@ -82,7 +82,7 @@ export function QuayWalk({ position, onMove, onFight }: {
         <Button type="button" variant="outline" className="min-h-11" disabled={status === "loading" || position === bossQuayStop}
           onClick={() => move(1)}>Idź w prawo</Button>
         <Button type="button" className="min-h-11" disabled={status === "loading"}
-          onClick={canFight ? onFight : () => onMove(bossQuayStop)}>
+          onClick={() => canFight ? onFight(status === "ready") : onMove(bossQuayStop)}>
           {canFight ? "Stań do walki" : "Podejdź do bossa"}
         </Button>
       </div>

@@ -15,7 +15,9 @@ export function CityGuest({ place }: { place: keyof typeof behavior }) {
   return (
     <>
       <span className="city-local-guest" data-place={place} data-action={action}>
-        <img src={image} alt="" decoding="async" />
+        <span className="city-guest-portrait">
+          <img src={image} alt="" decoding="async" />
+        </span>
         <span className="city-guest-prop">{prop}</span>
       </span>
       {(place === "lucznicza" || place === "dworzec-niebuszewo") &&

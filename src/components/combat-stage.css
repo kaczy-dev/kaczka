@@ -139,6 +139,11 @@ html.high-contrast .combat-level-notice {
     margin-inline: .5rem auto;
   }
 
+  :is(.arena-stage, .battle-target-stage):has(> .szczecin-scene[data-landmark="pub-klatka-43"]) > .combat-target-status {
+    width: min(74%, 26rem);
+    margin-inline: .5rem auto;
+  }
+
   .combat-target-status .cursor-help {
     display: grid;
     align-items: center;

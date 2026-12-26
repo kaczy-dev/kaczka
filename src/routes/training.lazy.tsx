@@ -87,10 +87,11 @@ function StreetTraining({ from }: { from?: "campaign" | "arena" | "training" }) 
 function TrainingPage({ initialZoneId }: { initialZoneId: number }) {
   const [zoneId, setZoneId] = useState(initialZoneId);
   const [attempt, setAttempt] = useState(0);
-  const [showQuay, setShowQuay] = useState(false);
-  const [quayDuel, setQuayDuel] = useState(false);
+  const [quayMode, setQuayMode] = useState<"idle" | "walk" | "duel-2d" | "duel-3d">("idle");
   const [quayPosition, setQuayPosition] = useState(firstQuayStop);
   const isQuay = ZONES[zoneId].landmark === "lasztownia";
+  const showQuay = isQuay && quayMode === "walk";
+  const returningToQuay = quayMode === "duel-2d" || quayMode === "duel-3d";
   const { records, daily, weekly, save } = useTrainingRecords();
   const best = records?.best[zoneId];
   const boss = ZONES[zoneId].boss;
@@ -123,6 +124,7 @@ function TrainingPage({ initialZoneId }: { initialZoneId: number }) {
             onChange={event => {
               setZoneId(Number(event.currentTarget.value));
               setAttempt(0);
+              setQuayMode("idle");
             }}
           >
             {ZONES.map(zone => <option key={zone.id} value={zone.id}>{zone.name}</option>)}
@@ -145,17 +147,16 @@ function TrainingPage({ initialZoneId }: { initialZoneId: number }) {
             <p>Brąz za wygraną. Srebro za wzmocnioną Falę lub idealną kontrę. Złoto za obie techniki w jednej wygranej.</p>
           </div>
         </details>
-        {isQuay && !showQuay && <Button type="button" variant="outline" className="min-h-11" onClick={() => setShowQuay(true)}>
-          {quayDuel ? "Wróć na nabrzeże" : "Zwiedź Łasztownię w 3D"}
+        {isQuay && !showQuay && <Button type="button" variant="outline" className="min-h-11" onClick={() => setQuayMode("walk")}>
+          {returningToQuay ? "Wróć na nabrzeże" : "Zwiedź Łasztownię w 3D"}
         </Button>}
         {zoneId === streetZone.id && <StreetWalkLink from="training" />}
       </div>
-      <div className="training-activity min-w-0">
-        {isQuay && showQuay ? <QuayWalk position={quayPosition} onMove={setQuayPosition} onFight={() => {
-          setQuayDuel(true);
-          setShowQuay(false);
+      <div className="training-activity min-w-0" data-quay-mode={isQuay ? quayMode : undefined}>
+        {showQuay ? <QuayWalk position={quayPosition} onMove={setQuayPosition} onFight={has3D => {
+          setQuayMode(has3D ? "duel-3d" : "duel-2d");
           setAttempt(value => value + 1);
-        }} /> : <TrainingDuel key={`${zoneId}-${attempt}`} zoneId={zoneId} focusAttack={attempt > 0} preview3D={isQuay && quayDuel} onWin={save}
+        }} /> : <TrainingDuel key={`${zoneId}-${attempt}`} zoneId={zoneId} focusAttack={attempt > 0} preview3D={isQuay && quayMode === "duel-3d"} onWin={save}
           onRestart={() => setAttempt(value => value + 1)} />}
       </div>
       <div className="training-challenges space-y-3">

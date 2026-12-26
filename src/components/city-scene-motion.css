@@ -2,6 +2,17 @@
   container-type: size;
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .training-activity[data-quay-mode^="duel"] .szczecin-scene {
+    animation: quay-duel-reveal 260ms ease-out both;
+  }
+}
+
+@keyframes quay-duel-reveal {
+  from { opacity: .55; }
+  to { opacity: 1; }
+}
+
 .city-scene-motion,
 .city-guest-layer {
   position: absolute;
@@ -20,10 +31,15 @@
   transform-origin: 50% 96%;
 }
 .city-local-guest img { display: block; width: 100%; filter: brightness(.91) saturate(.83) drop-shadow(2px 3px 1px #23201c70); }
+.city-guest-portrait { display: block; }
 .city-local-guest[data-place="lucznicza"] { left: 67%; bottom: 12%; }
 .city-local-guest[data-place="dworzec-niebuszewo"] { left: 67%; bottom: 39%; width: 3%; }
 .city-local-guest[data-place="manhattan"] { left: 38%; bottom: 17%; width: 6%; }
-.city-local-guest[data-place="pub-klatka-43"] { left: 65%; bottom: 29%; width: 7%; }
+.city-local-guest[data-place="pub-klatka-43"] { left: 73%; bottom: 55.8%; width: 12%; }
+.city-local-guest[data-place="pub-klatka-43"] .city-guest-portrait {
+  /* Match the slope of the counter in the panorama and hide the lower apron. */
+  clip-path: polygon(0 0, 100% 0, 100% 99%, 0 92%);
+}
 .city-local-guest[data-guest="polo"][data-place="lucznicza"] { left: 61%; bottom: 11%; width: 4.7%; }
 .city-local-guest[data-guest="polo"][data-place="dworzec-niebuszewo"] { left: 61%; bottom: 38%; width: 3.5%; }
 .szczecin-scene[data-light="night"] .city-local-guest img { filter: brightness(.65) saturate(.73); }
@@ -110,6 +126,9 @@
     animation: city-guest-stroll 12s ease-in-out infinite;
   }
   html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-guest="polo"] { animation-delay: -5s; }
+  html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-action="snack"] {
+    animation: none;
+  }
   html:not(.reduce-motion) .szczecin-scene .city-guest-prop { animation: city-guest-gag 12s ease-in-out infinite; }
   html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-action="ticket"] .city-guest-prop {
     animation-name: station-ticket-in-the-wind;
