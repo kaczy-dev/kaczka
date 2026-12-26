@@ -117,6 +117,9 @@
   html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-action="tomato"] .city-guest-prop {
     animation-name: market-tomato-toss;
   }
+  html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-action="snack"] .city-guest-prop {
+    animation-name: pub-snack-catch;
+  }
 }
 
 @keyframes city-guest-stroll {
@@ -141,6 +144,14 @@
   51% { opacity: 1; transform: translate(23px, 12px) rotate(95deg); }
   56% { opacity: 1; transform: translate(31px, 5px) rotate(135deg); }
   63% { opacity: 0; transform: translate(43px, 16px) rotate(194deg); }
+}
+
+@keyframes pub-snack-catch {
+  0%, 30%, 64%, 100% { opacity: 0; transform: translate(0, 0) rotate(0); }
+  36% { opacity: 1; transform: translate(0, -3px) rotate(0); }
+  43% { opacity: 1; transform: translate(-8px, -24px) rotate(155deg); }
+  49% { opacity: 1; transform: translate(-14px, -20px) rotate(275deg); }
+  56%, 60% { opacity: 1; transform: translate(-19px, 1px) rotate(360deg); }
 }
 
 @keyframes station-ticket-in-the-wind {
