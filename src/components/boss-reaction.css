@@ -1,0 +1,450 @@
+.crane-combat-pilot {
+  position: absolute;
+  inset: auto .35rem .25rem auto;
+  width: min(36%, 9rem);
+  aspect-ratio: 1;
+  pointer-events: none;
+}
+
+.crane-combat-pilot canvas { display: block; }
+
+.boss-reaction-cue {
+  position: relative;
+  order: 3;
+  z-index: 4;
+  width: max-content;
+  max-width: calc(100% - 1rem);
+  margin-inline: auto;
+  min-block-size: 2.4rem;
+  color: #fff3d4;
+  background: #111b27f2;
+  border-radius: .4rem;
+  font: 700 .75rem/1.3 system-ui, sans-serif;
+  pointer-events: none;
+}
+
+.boss-reaction-cue:empty { background: transparent; }
+.boss-reaction-cue:not(:empty) { padding: .22rem .55rem; }
+.boss-reaction-cue[data-phase="warning"] {
+  color: #fff3d4;
+  background: #312410;
+  outline: 1px solid #ffc96e;
+}
+.boss-reaction-cue[data-phase="counter"] { outline: 1px solid #9de8c2; }
+
+.boss-reaction-message {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: .15rem .4rem;
+  overflow-wrap: anywhere;
+}
+
+.boss-reaction-message strong {
+  color: #ffda92;
+  text-transform: uppercase;
+}
+
+.boss-warning-timer {
+  display: block;
+  position: relative;
+  overflow: hidden;
+  height: 3px;
+  margin-block-start: .2rem;
+  border-radius: 2px;
+  background: #684c29;
+}
+
+.boss-warning-timer::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #ffc96e;
+  transform-origin: left center;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .boss-warning-timer::before {
+    animation: boss-warning-countdown var(--warning-window) linear both;
+  }
+}
+
+@keyframes boss-warning-countdown { to { transform: scaleX(0); } }
+
+.boss-reaction-quip {
+  display: block;
+  color: #ffdf9a;
+  font-size: .68rem;
+}
+
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  .boss-reaction-cue .boss-reaction-quip {
+    position: absolute;
+    inline-size: 1px;
+    block-size: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+.boss-dodge {
+  touch-action: manipulation;
+}
+.boss-attack-row {
+  display: flex;
+  align-items: stretch;
+  gap: .35rem;
+}
+.boss-attack-row > :first-child { flex: 1; min-width: 0; }
+.boss-attack-row > .boss-dodge { flex: 0 0 auto; }
+html.left-handed .boss-attack-row { flex-direction: row-reverse; }
+.home-combat .combat-actions.lefty-swap {
+  grid-template-columns: minmax(0, 1fr) auto auto;
+}
+.home-combat .combat-actions.lefty-swap .btn-attack { order: 0; }
+.boss-dodge[aria-disabled="true"] { opacity: .63; }
+.boss-dodge[data-ready="true"] {
+  color: #231709;
+  background: #ffd178;
+  border-color: #ffe4a8;
+}
+
+:is(.combat-actions, .boss-attack-row) > button[data-counter-ready="true"] {
+  box-shadow: inset 0 0 0 2px #9de8c2;
+}
+
+html.left-handed .home-combat .combat-actions.lefty-swap {
+  direction: ltr;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+}
+html.left-handed .home-combat .combat-actions.lefty-swap .boss-dodge { order: -1; }
+
+.boss-reaction-cue[data-phase="warning"]::before {
+  content: "";
+  position: absolute;
+  inset: auto -12% .9rem;
+  height: 1rem;
+  border: 2px dashed #ffc96e;
+  border-radius: 50%;
+}
+
+.boss-reaction-cue[data-kind="ticket"][data-phase="warning"]::before {
+  inset: auto auto calc(100% + .4rem) 50%;
+  width: 1.3rem;
+  height: 1.3rem;
+  translate: -50% 0;
+  border: 3px solid #fff3da;
+  background: #d45843;
+  box-shadow: 0 .45rem 0 -.31rem #fff3da;
+}
+
+.boss-reaction-cue[data-kind="ripple"][data-phase="warning"] {
+  outline-color: #9de8e7;
+}
+
+.boss-reaction-cue[data-kind="ripple"][data-phase="warning"]::before {
+  inset: auto -25% calc(100% + .35rem);
+  border: 2px solid #a9ffef;
+  box-shadow: inset 0 0 .45rem #a9ffef80, 0 0 .6rem #a9ffef58;
+}
+
+.boss-reaction-cue[data-kind="lantern"][data-phase="warning"]::before {
+  inset: auto -12% calc(100% + .35rem);
+  height: 2rem;
+  border: 0;
+  border-bottom: 2px solid #ffe4a0;
+  border-radius: 0;
+  background: linear-gradient(0deg, #ffd17885, transparent);
+  clip-path: polygon(39% 0, 61% 0, 100% 100%, 0 100%);
+  transform-origin: 50% 0;
+}
+
+.boss-reaction-cue[data-kind="arrow"][data-phase="warning"]::before {
+  inset: auto 16% calc(100% + .45rem);
+  height: .85rem;
+  border: 0;
+  border-radius: 0;
+  background: #ffe4a0;
+  clip-path: polygon(0 40%, 76% 40%, 76% 0, 100% 50%, 76% 100%, 76% 60%, 0 60%);
+  transform-origin: right center;
+}
+
+.boss-reaction-cue[data-kind="emerald"][data-phase="warning"] {
+  outline-color: #9af4bf;
+}
+
+.boss-reaction-cue[data-kind="emerald"][data-phase="warning"]::before {
+  inset: auto 2% calc(100% + .35rem);
+  height: 1.15rem;
+  border: 0;
+  border-radius: 0;
+  background: linear-gradient(90deg, #49e8ae72, #dcffdf, #49e8ae72);
+  clip-path: polygon(0 90%, 54% 26%, 100% 0, 62% 48%, 0 100%);
+  transform-origin: left bottom;
+}
+
+.boss-reaction-cue[data-kind="steam"][data-phase="warning"]::before {
+  inset: auto 4% calc(100% + .35rem);
+  height: 1.65rem;
+  border: 0;
+  border-radius: 0;
+  background:
+    radial-gradient(ellipse at 29% 78%, #ffe6bbb0, transparent 56%),
+    radial-gradient(ellipse at 72% 58%, #fff1d3c4, transparent 64%);
+}
+
+.boss-reaction-cue:is([data-kind="clock"], [data-kind="crate"], [data-kind="foam"])[data-phase="warning"]::before {
+  inset: auto auto calc(100% + .4rem) 50%;
+  width: 2rem;
+  height: 1.65rem;
+  translate: -50% 0;
+  border: 0;
+}
+
+.boss-reaction-cue[data-kind="clock"][data-phase="warning"]::before {
+  width: 1.65rem;
+  border: 2px solid #ffdc8d;
+  background:
+    linear-gradient(#ffeebe, #ffeebe) center 31% / 2px 40% no-repeat,
+    linear-gradient(#ffeebe, #ffeebe) 62% 51% / 38% 2px no-repeat,
+    #22212e;
+}
+
+.boss-reaction-cue[data-kind="crate"][data-phase="warning"]::before {
+  border: 2px solid #ffe4a0;
+  border-radius: .2rem;
+  background: repeating-linear-gradient(#a56a40 0 .25rem, #684120 .25rem .34rem);
+}
+
+.boss-reaction-cue[data-kind="foam"][data-phase="warning"]::before {
+  background:
+    radial-gradient(circle at 30% 67%, #fff0cf 20%, transparent 23%),
+    radial-gradient(circle at 60% 48%, #fff0cf 22%, transparent 25%),
+    radial-gradient(circle at 77% 73%, #ffd698 15%, transparent 18%),
+    radial-gradient(circle at 49% 13%, #ffd698 12%, transparent 15%);
+}
+
+.boss-hook {
+  position: absolute;
+  inset: auto auto calc(100% + 1.15rem) 50%;
+  width: .65rem;
+  height: .75rem;
+  translate: -50% 0;
+  border: 2px solid #ffdb91;
+  border-top: 0;
+  border-radius: 0 0 .45rem .45rem;
+}
+.boss-hook::before {
+  content: "";
+  position: absolute;
+  left: -2px;
+  bottom: 100%;
+  height: 2rem;
+  border-left: 2px solid #ffdb91;
+}
+
+.boss-reaction-cue[data-kind="hook"]:is([data-phase="dodged"], [data-phase="missed"])::before {
+  content: "";
+  position: absolute;
+  inset: auto -25% .95rem;
+  height: 1.25rem;
+  border: 2px solid #9de8e7ba;
+  border-radius: 50%;
+  box-shadow: 0 0 .5rem #86eff293;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :is(.arena-stage, .battle-target-stage):has(.boss-reaction-cue[data-second-move]) {
+    --second-arrow-pose: translateX(-8%) rotate(-12deg);
+    --second-gong-pose: translateY(-13%) rotate(9deg) scale(1.05);
+    --second-hook-pose: translateX(7%) rotate(11deg);
+  }
+
+  .portrait-layers[data-motion-part="waly-chrobrego"] {
+    --boss-ready-pose: translate(-6%, -3%) rotate(-9deg);
+    --boss-miss-pose: translate(10%, 5%) rotate(12deg);
+    --boss-stagger-pose: translate(-5%, 5%) rotate(-6deg) scale(1.04, .92);
+  }
+  .portrait-layers[data-motion-part="park-kasprowicza"] {
+    --boss-ready-pose: translate(0%, -11%) rotate(5deg);
+    --boss-miss-pose: translate(0%, 9%) rotate(-4deg);
+    --boss-stagger-pose: translate(0%, 5%) rotate(2deg) scale(1.04, .92);
+  }
+  .portrait-layers[data-motion-part="szmaragdowe"] {
+    --boss-ready-pose: translate(8%, -5%) rotate(13deg);
+    --boss-miss-pose: translate(-10%, 6%) rotate(-14deg);
+    --boss-stagger-pose: translate(5%, 5%) rotate(7deg) scale(1.04, .92);
+  }
+  .portrait-layers[data-motion-part="quistorp"] {
+    --boss-ready-pose: translate(0%, 6%) rotate(-5deg);
+    --boss-miss-pose: translate(0%, -12%) rotate(8deg);
+    --boss-stagger-pose: translate(0%, 5%) rotate(-4deg) scale(1.04, .92);
+  }
+  .portrait-layers[data-motion-part="dworzec-niebuszewo"] {
+    --boss-ready-pose: translate(-8%, 2%) rotate(-6deg);
+    --boss-miss-pose: translate(9%, 0%) rotate(6deg);
+    --boss-stagger-pose: translate(-4.5%, 5%) rotate(-3deg) scale(1.04, .92);
+  }
+  .portrait-layers[data-motion-part="manhattan"] {
+    --boss-ready-pose: translate(5%, 5%) rotate(8deg);
+    --boss-miss-pose: translate(-6%, -8%) rotate(-10deg);
+    --boss-stagger-pose: translate(3%, 5%) rotate(5deg) scale(1.04, .92);
+  }
+  .portrait-layers[data-motion-part="pub-klatka-43"] {
+    --boss-ready-pose: translate(-4%, -6%) rotate(-12deg);
+    --boss-miss-pose: translate(5%, 7%) rotate(15deg);
+    --boss-stagger-pose: translate(-2.5%, 5%) rotate(-7.5deg) scale(1.04, .92);
+  }
+  .portrait-layers[data-motion-part="lucznicza"] {
+    --boss-ready-pose: var(--second-arrow-pose, translateX(7%) rotate(9deg) scale(.96, 1.04));
+    --boss-miss-pose: translateX(-11%) rotate(-12deg) scale(1.05, .96);
+    --boss-stagger-pose: translate(6%, 5%) rotate(6deg) scale(1.02, .92);
+  }
+  .portrait-layers[data-motion-part="zamek"] {
+    --boss-ready-pose: var(--second-gong-pose, translateY(-9%) scale(1.09, 1.05));
+    --boss-miss-pose: translateY(8%) scale(1.1, .9);
+    --boss-stagger-pose: translateY(6%) rotate(-7deg) scale(1.04, .94);
+  }
+  .portrait-layers[data-motion-part="lasztownia"] {
+    --boss-ready-pose: var(--second-hook-pose, rotate(-7deg) scale(.99, 1.07));
+    --boss-miss-pose: translate(7%, 4%) rotate(9deg);
+    --boss-stagger-pose: translateX(-5%) rotate(-6deg) scale(1.02, .96);
+  }
+
+  html:not(.reduce-motion, .high-contrast) :is(.arena-stage, .battle-target-stage):has(.boss-reaction-cue[data-phase="missed"])
+    .combat-target-pose .portrait-layers[data-motion-part]:has(.boss-portrait) {
+    animation: boss-follow-through .52s cubic-bezier(.15, .55, .3, 1) both;
+  }
+
+  html:not(.reduce-motion, .high-contrast) :is(.arena-stage, .battle-target-stage):has(.boss-reaction-cue[data-phase="counter"])
+    .combat-target-pose .portrait-layers[data-motion-part]:has(.boss-portrait) {
+    animation: boss-stagger .43s ease-out both;
+  }
+
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="hook"][data-phase="warning"]::before {
+    animation: hook-target .9s linear both;
+  }
+  html:not(.reduce-motion, .high-contrast) .boss-hook {
+    animation: hook-drop .9s cubic-bezier(.68, .01, .93, .61) both;
+  }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="ripple"][data-phase="warning"]::before {
+    animation: rusalka-warning .9s ease-out both;
+  }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="lantern"][data-phase="warning"]::before {
+    animation: lantern-sweep .9s ease-in-out both;
+  }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="arrow"][data-phase="warning"]::before {
+    animation: arrow-draw .9s ease-in both;
+  }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="emerald"][data-phase="warning"]::before {
+    animation: emerald-cut .9s ease-in both;
+  }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="steam"][data-phase="warning"]::before {
+    animation: kettle-steam .9s ease-out both;
+  }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="clock"][data-phase="warning"]::before { animation: clock-gong .9s ease-in both; }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="crate"][data-phase="warning"]::before { animation: crate-slide .9s ease-in both; }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="foam"][data-phase="warning"]::before { animation: foam-rise .9s ease-out both; }
+  html:not(.reduce-motion, .high-contrast) :is(.arena-stage, .battle-target-stage):has(.boss-reaction-cue[data-phase="warning"])
+    .combat-target-pose .portrait-layers {
+    animation: boss-windup .9s ease-in both;
+  }
+  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="hook"]:is([data-phase="dodged"], [data-phase="missed"])::before {
+    animation: hook-splash .5s ease-out both;
+  }
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="ticket"] {
+    transform-origin: 50% 92%;
+    animation: ticket-search 4s ease-in-out infinite;
+  }
+}
+
+@keyframes hook-target {
+  from { transform: scale(1.45); }
+  to { transform: scale(.85); }
+}
+@keyframes hook-drop {
+  from { transform: translateY(-2rem); }
+  to { transform: translateY(.15rem); }
+}
+@keyframes rusalka-warning {
+  from { transform: scale(.65); }
+  to { transform: scale(1.15); }
+}
+@keyframes lantern-sweep {
+  from { transform: skewX(-38deg); }
+  to { transform: skewX(38deg); }
+}
+@keyframes arrow-draw {
+  from { transform: scaleX(.55); }
+  to { transform: scaleX(1); }
+}
+@keyframes emerald-cut {
+  from { transform: rotate(-15deg) scaleX(.55); }
+  to { transform: rotate(0) scaleX(1); }
+}
+@keyframes kettle-steam {
+  from { transform: translateY(28%) scale(.55); opacity: .46; }
+  to { transform: translateY(-38%) scale(1.16); opacity: 1; }
+}
+@keyframes clock-gong {
+  0%, 100% { transform: rotate(0); }
+  61% { transform: rotate(-24deg); }
+}
+@keyframes crate-slide {
+  from { transform: translateX(-120%) rotate(-12deg); }
+  to { transform: translateX(0) rotate(0); }
+}
+@keyframes foam-rise {
+  from { transform: translateY(28%) scale(.55); }
+  to { transform: translateY(-12%) scale(1.17); }
+}
+@keyframes boss-windup {
+  from { transform: none; }
+  53% { transform: var(--boss-ready-pose, translateY(-4%) rotate(-5deg)); }
+  to { transform: var(--boss-ready-pose, none); }
+}
+
+@keyframes boss-follow-through {
+  from { transform: var(--boss-ready-pose); }
+  28% { transform: var(--boss-miss-pose); }
+  to { transform: none; }
+}
+
+@keyframes boss-stagger {
+  from, to { transform: none; }
+  30% { transform: var(--boss-stagger-pose); }
+  63% { transform: translateY(-2%); }
+}
+
+@keyframes hook-splash {
+  from { transform: scale(.55); opacity: .9; }
+  to { transform: scale(1.7); opacity: 0; }
+}
+
+@keyframes ticket-search {
+  20%, 31% { transform: translateX(-3%) rotate(-5deg); }
+  45%, 58% { transform: translateX(3%) rotate(5deg); }
+}
+
+.boss-warning-timer::after {
+  content: "";
+  position: absolute;
+  inset: 0 auto 0 0;
+  width: var(--perfect-zone);
+  background: #64ffdd;
+  box-shadow: inset -2px 0 white;
+}
+.boss-reaction-cue[data-perfect] {
+  background: #062b32;
+  color: #a7ffec;
+  outline: 1px solid #64ffdd;
+}
+.boss-reaction-cue[data-phase="counter"] .boss-warning-timer::before {
+  background: #9de8c2;
+}
+
+.boss-reaction-cue[data-phase="exposed"] {
+  background: #102c25;
+  color: #b7ffdf;
+  outline: 1px solid #9de8c2;
+}

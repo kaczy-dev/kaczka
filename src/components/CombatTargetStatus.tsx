@@ -1,0 +1,72 @@
+import { enemyPhase } from "@/game/enemyTraits";
+import { BarTooltip } from "@/components/BarTooltip";
+import { EnemyHealth } from "@/components/EnemyHealth";
+import { MobAffixChip } from "@/components/MobAffixChip";
+import { goldenWaveWindow, SKILL_BY_ID } from "@/game/skills";
+import type { GameState } from "@/game/useGameState";
+import type { ComponentProps } from "react";
+
+type Props = {
+  state: GameState;
+  name: string;
+  boss: boolean;
+  reactionActive: boolean;
+  counters: number;
+  stats: NonNullable<ComponentProps<typeof BarTooltip>["extraRows"]>;
+};
+
+export function CombatTargetStatus({ state, name, boss, stats, reactionActive, counters }: Props) {
+  const trait = enemyPhase(state);
+  const lowHealth = state.mobHp > 0 && state.mobHp < state.mobMaxHp * .25;
+  const wave = boss && state.mobHp > 0 && state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
+  const showWave = !reactionActive && wave && trait?.tone !== "exposed" &&
+    (wave.timing === "active" || (!trait && wave.timing === "upcoming"));
+
+  return (
+    <div className="combat-target-status" data-boss={boss || undefined} data-wave-timing={wave?.timing}>
+      <div className="combat-target-caption">
+        <h2 className="combat-target-title font-display">
+          {name}
+        </h2>
+        {boss && <div className="flex flex-wrap items-center justify-end gap-1">
+          {counters > 0 && counters < 3 && (
+            <span className="combat-counter-progress" role="status">Kontry {counters}/3</span>
+          )}
+          <span className="combat-boss-label">Boss</span>
+        </div>}
+        {state.mobAffix && <div className="combat-target-affix"><MobAffixChip affix={state.mobAffix} /></div>}
+        <span className="sr-only" role="status">{boss ? `Do walki wkracza ${name}` : ""}</span>
+      </div>
+      <BarTooltip
+        title={`Zdrowie: ${name}`}
+        description={lowHealth ? "Mniej niż 25% zdrowia" : undefined}
+        current={state.mobHp}
+        max={state.mobMaxHp}
+        remainingLabel="Do pokonania"
+        extraRows={stats}
+      >
+        <EnemyHealth
+          key={`${state.lastSavedTs}-${state.zoneId}-${state.totals.kills}`}
+          current={state.mobHp}
+          max={state.mobMaxHp}
+          boss={boss}
+          wave={wave}
+        />
+      </BarTooltip>
+      {!reactionActive && trait && !showWave && (
+        <p className="combat-enemy-trait" data-tone={trait.tone} aria-live="polite">
+          <strong>{trait.title}</strong> · {trait.hint}
+          {trait.quip && <span className="sr-only"> „{trait.quip}”</span>}
+        </p>
+      )}
+      {showWave && (
+        <p className="combat-wave-label" role="status">
+          {wave.timing === "active" && (
+            <>Boss odsłonięty · Fala ×2{wave.furyBonus > 0 && ` · Furia +${wave.furyBonus}%`}</>
+          )}
+          {wave.timing === "upcoming" && `Zachowaj Falę · ${wave.min}–${wave.max}% HP`}
+        </p>
+      )}
+    </div>
+  );
+}

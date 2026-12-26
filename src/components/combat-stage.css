@@ -1,0 +1,412 @@
+:is(.arena-stage, .battle-target-stage) > .combat-target-status {
+  position: relative;
+  align-self: stretch;
+  order: -1;
+  z-index: 4;
+  display: grid;
+  gap: .35rem;
+  width: min(100% - 1rem, 26rem);
+  margin: .4rem auto 0;
+  padding: .45rem .65rem;
+  border: 1px solid #90b8cf58;
+  border-radius: .75rem;
+  background: #0a1927f2;
+  box-shadow: 0 3px 14px #0005;
+  color: #f5fbff;
+}
+
+.combat-target-caption {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: .25rem .5rem;
+}
+
+.combat-target-status[data-boss] .combat-target-affix {
+  grid-column: 1 / -1;
+  justify-self: start;
+}
+
+.combat-target-title {
+  font-size: clamp(.85rem, 2.8vw, 1.15rem);
+  line-height: 1.2;
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+.combat-target-status[data-boss] {
+  border-color: #d7a260;
+  background: linear-gradient(115deg, #3b1b2c, #111b2b 72%);
+}
+
+.combat-boss-label {
+  display: inline-block;
+  border: 1px solid #db995b;
+  border-radius: .3rem;
+  padding: .1rem .25rem;
+  color: #ffd68e;
+  font: 800 .66rem/1.1 system-ui, sans-serif;
+  text-transform: uppercase;
+}
+
+.combat-target-status .hp-track {
+  height: 1.25rem;
+  background: #091321;
+}
+
+.combat-target-status .enemy-hp-value {
+  color: #fff;
+  background: #091321;
+}
+
+/* Bound foreground art independently of the button's inherited font size. */
+[data-city-arena] .combat-target-pose :is(.mob-portrait, .boss-portrait) {
+  inline-size: var(--combat-portrait-size, clamp(100px, 16svh, 164px));
+  block-size: var(--combat-portrait-size, clamp(100px, 16svh, 164px));
+}
+
+[data-city-arena] .combat-target-art[data-boss-id] {
+  --combat-portrait-size: clamp(110px, 18svh, 184px);
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 661px) {
+  html:not(.large-text) [data-city-arena] .combat-target-art {
+    --combat-portrait-size: clamp(112px, 39vw, 166px);
+  }
+
+  html:not(.large-text) [data-city-arena] .combat-target-art[data-boss-id] {
+    --combat-portrait-size: clamp(136px, 48vw, 198px);
+  }
+}
+
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  [data-city-arena] .combat-target-art {
+    --combat-portrait-size: clamp(78px, 17svh, 128px);
+  }
+
+  [data-city-arena] .combat-target-art[data-boss-id] {
+    --combat-portrait-size: clamp(86px, 18svh, 142px);
+  }
+
+  html.large-text [data-city-arena] .combat-target-art {
+    --combat-portrait-size: clamp(68px, 15svh, 92px);
+  }
+}
+
+.combat-target-status .cursor-help:focus-visible {
+  outline: 2px solid #aafbea;
+  outline-offset: 3px;
+}
+
+:is(.arena-stage, .battle-target-stage) > :is(.mob-stage, .battle-target-button) {
+  margin-block: auto;
+}
+
+.battle-target-stage .reward-banner {
+  inset-block: auto .35rem;
+}
+
+.combat-level-notice {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .25rem .5rem;
+  padding: .25rem .45rem .25rem .75rem;
+  margin-block: .5rem;
+  border: 1px solid #aa8047;
+  border-radius: .75rem;
+  background: #101f31;
+  color: #ffe2a3;
+}
+
+.combat-level-notice > div {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: .25rem;
+}
+
+html.high-contrast .combat-level-notice {
+  color: #fff;
+  background: #000;
+  border-color: #fff;
+}
+
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  [data-city-arena] :is(.arena-stage, .battle-target-stage) > .combat-target-status {
+    width: calc(100% - 3.75rem);
+    margin-inline: .5rem auto;
+  }
+
+  :is(.arena-stage, .battle-target-stage):has(> .szczecin-scene[data-landmark="pub-klatka-43"]) > .combat-target-status {
+    width: min(70%, 26rem);
+    margin-inline: .5rem auto;
+  }
+
+  .combat-target-status .cursor-help {
+    display: grid;
+    align-items: center;
+    min-height: 24px;
+  }
+
+  [data-city-arena] .city-discovery-trigger { inset-block-start: .45rem; }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 600px) {
+  .mobile-game-shell .glass-header .kaczygang-emblem { width: 30px; }
+  .mobile-game-shell .glass-header h1.kaczygang-logo { font-size: clamp(18px, 5.2vw, 25px); }
+
+  .arena-diorama[data-city-arena] .arena-stage,
+  .battle-card[data-city-arena] .battle-target-stage {
+    min-height: clamp(146px, 30svh, 180px);
+    padding-block: 4px !important;
+  }
+
+  html.large-text :is(.arena-diorama[data-city-arena] .arena-stage, .battle-card[data-city-arena] .battle-target-stage) {
+    display: grid;
+    grid-template-columns: minmax(0, 3fr) minmax(82px, 2fr);
+    align-items: center;
+    column-gap: 4px;
+    min-height: 146px;
+    padding-inline: 5px;
+  }
+
+  html.large-text [data-city-arena] :is(.arena-stage, .battle-target-stage) > .combat-target-status {
+    grid-area: 1 / 1;
+    width: 100%;
+    align-self: center;
+  }
+
+  html.large-text [data-city-arena] :is(.arena-stage, .battle-target-stage) > :is(.mob-stage, .battle-target-button) {
+    grid-area: 1 / 2;
+    inset-block-start: -10px;
+    justify-self: center;
+    margin: 0;
+  }
+
+  html.large-text [data-city-arena] :is(.arena-stage, .battle-target-stage) > .boss-reaction-cue {
+    grid-area: 2 / 1 / 3 / -1;
+  }
+
+  html.large-text [data-city-arena] .city-discovery-trigger {
+    inset-inline: auto 6px;
+  }
+
+  [data-city-arena] :is(.arena-stage, .battle-target-stage) > .combat-target-status {
+    width: calc(100% - 12px);
+    margin: 0 auto;
+    gap: 3px;
+    padding: 5px 8px;
+  }
+
+  [data-city-arena] .city-discovery-trigger {
+    inset-block: auto 6px;
+    inset-inline-end: 6px;
+  }
+
+
+  [data-city-arena] :is(.mob-target, .battle-target-stage > .battle-target-button) {
+    display: grid;
+    place-items: center;
+    min-block-size: 64px;
+    margin-block-end: 0;
+  }
+
+  [data-city-arena] .boss-portrait {
+    inline-size: clamp(62px, 15svh, 84px);
+    block-size: clamp(62px, 15svh, 84px);
+  }
+
+  .home-combat .combat-actions,
+  .battle-card .battle-attack {
+    margin-block: 2px;
+  }
+
+  .battle-card .battle-attack .attack-btn {
+    block-size: 48px;
+  }
+}
+
+:is(html.large-text, html.high-contrast) .combat-target-title { font-size: 1.15rem; }
+
+html.high-contrast .combat-target-status {
+  background: #000;
+  border-color: #fff;
+}
+
+.combat-wave-label {
+  color: #ffe6aa;
+  font-size: .75rem;
+  font-weight: 700;
+}
+
+.arena-heading .round-track[data-city-event] .round-track-city-event {
+  color: #ffe6aa;
+  font-weight: 750;
+}
+
+html.large-text .arena-heading .round-track[data-city-event] .round-track-city-event {
+  display: inline;
+}
+
+.city-discovery-photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: .65rem;
+}
+
+.city-discovery-point {
+  position: absolute;
+  transform: translate(-50%, -50%);
+}
+
+.city-discovery-point .city-discovery-button { position: relative; }
+
+.city-discovery-effect {
+  position: absolute;
+  inset: -42px;
+  border-radius: 50%;
+  animation: discover-light 700ms ease-out both;
+  pointer-events: none;
+}
+
+.city-discovery-effect[data-effect="light"] {
+  background: radial-gradient(circle, #fff5b6dd 4%, #ffc56c6a 24%, transparent 62%);
+}
+
+.city-discovery-effect[data-effect="spark"] {
+  background: radial-gradient(circle at 30% 42%, #fff2aa, transparent 9%),
+    radial-gradient(circle at 66% 53%, #fbad76, transparent 10%),
+    radial-gradient(circle at 42% 72%, #ffdb91, transparent 8%);
+}
+
+.city-discovery-effect[data-effect="ripple"] {
+  background: repeating-radial-gradient(ellipse at center, transparent 0 9px, #dbffff94 10px 11px, transparent 14px 18px);
+}
+
+@keyframes discover-light {
+  from { transform: scale(.5); opacity: .8; }
+  to { transform: scale(1.3); opacity: 0; }
+}
+
+html:is(.reduce-motion, .high-contrast) .city-discovery-effect { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .city-discovery-effect { display: none; }
+}
+
+.boss-wave-range {
+  position: absolute;
+  inset-block-end: 0;
+  height: 4px;
+  border-inline: 1px solid #fff4cd;
+  background: repeating-linear-gradient(110deg, #ffdb86 0 2px, #4a2d23 2px 4px);
+  pointer-events: none;
+}
+
+.boss-wave-range[data-timing="active"] { background: #ffe093; }
+.boss-wave-range[data-timing="passed"] { opacity: .55; }
+
+.combat-target-status[data-wave-timing="active"] {
+  border-color: #ffe093;
+  box-shadow: 0 0 14px #fbbf6745;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .combat-target-status[data-wave-timing="active"] .boss-wave-range {
+    animation: boss-window-reveal 260ms ease-out;
+  }
+}
+
+@keyframes boss-window-reveal {
+  from { opacity: .35; transform: scaleY(.5); }
+  to { opacity: 1; transform: scaleY(1); }
+}
+
+:is(.home-combat,.battle-controls) .skill-bar .skill-btn[data-boss-window="true"] {
+  border-color: #ffe093;
+  box-shadow: 0 0 0 1px #ffe0938c;
+}
+
+:is(.home-combat,.battle-controls) .skill-bar .skill-btn[data-boss-window="true"] .skill-sub {
+  color: #ffe6aa;
+}
+
+.skill-bar .skill-btn[data-enemy-window="true"] {
+  border-color: #aaf2d1;
+  box-shadow: inset 0 0 0 1px #aaf2d180;
+}
+
+.skill-bar .skill-btn[data-enemy-window="true"] .skill-sub { color: #aaf2d1; }
+
+.city-weather {
+  position: absolute;
+  pointer-events: none;
+}
+
+.city-weather[data-weather="mist"] {
+  inset: 45% -20% 5%;
+  background: radial-gradient(ellipse at 22% 68%, #c4decb55, transparent 40%),
+    radial-gradient(ellipse at 86% 76%, #a9cad14d, transparent 43%);
+  animation: city-mist-drift 15s ease-in-out infinite alternate;
+}
+
+.city-weather[data-weather="rain"] {
+  inset: -18% -6%;
+  background: repeating-linear-gradient(104deg, transparent 0 16px, #c0dcf038 17px, transparent 18px 37px);
+  mask-image: repeating-linear-gradient(168deg, transparent 0 21px, #000 28px, transparent 32px 61px);
+  animation: city-rain-fall 1.1s linear infinite;
+}
+
+@keyframes city-mist-drift {
+  from { transform: translateX(-6%); }
+  to { transform: translateX(7%); }
+}
+
+@keyframes city-rain-fall {
+  to { transform: translate(-13px, 60px); }
+}
+
+html:is(.reduce-motion, .high-contrast) .city-weather { display: none; }
+
+@media (prefers-reduced-motion: reduce) {
+  .city-weather { display: none; }
+}
+
+.combat-enemy-trait {
+  margin: 0;
+  color: #ffe6aa;
+  font-size: .75rem;
+  line-height: 1.25;
+}
+.combat-enemy-trait[data-tone] {
+  border-inline-start: 2px solid currentColor;
+  padding-inline-start: .4rem;
+}
+.combat-enemy-trait[data-tone="exposed"] { color: #aaf2d1; }
+html.high-contrast .combat-enemy-trait { color: var(--foreground); }
+
+.combat-counter-progress {
+  color: #b7ffdf;
+  font-size: .75rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+}
+html.high-contrast .combat-counter-progress { color: var(--foreground); }
+
+@media (max-width: 359px), (orientation: landscape) and (max-height: 480px) {
+  .mobile-game-shell .glass-header .kaczygang-emblem { display: none; }
+}
+
+.combat-target-status .hp-track[data-low] .enemy-hp-value {
+  color: #ffe0dc;
+  background: #441c25;
+  outline: 1px solid #ff9185;
+}
+html.high-contrast .combat-target-status .hp-track[data-low] .enemy-hp-value {
+  color: var(--foreground);
+  background: var(--background);
+  outline-color: currentColor;
+}

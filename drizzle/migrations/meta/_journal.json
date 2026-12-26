@@ -36,6 +36,13 @@
       "when": 1796662800000,
       "tag": "0004_verified_ranked_arena",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797393600000,
+      "tag": "0005_ranked_city_boost",
+      "breakpoints": true
     }
   ]
 }

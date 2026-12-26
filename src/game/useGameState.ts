@@ -1,11 +1,14 @@
-import { useEffect, useReducer, useState } from "react";
-import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
+import { counterMultiplier, type Counter } from "./bossReaction";
+import { enemyPhase } from "./enemyTraits";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
-import { SKILL_BY_ID, emptySkills, activeMultipliers, goldenWaveWindow, isReady, type SkillId, type SkillsState } from "./skills";
+import { SKILL_BY_ID, emptySkills, activeMultipliers, waveDamageMultiplier, goldenWaveWindow, isActive, isReady, startSkill, type SkillId, type SkillsState } from "./skills";
+import { cityCombatEvent, cityFuryBonus } from "./cityCombatEvents";
 import { emptyDaily, rollDailyQuests, todayKey, isQuestComplete, isYesterday, templateFor, type DailyState } from "./quests";
-import { trackEvent } from "./events";
-import { readSavedGame, SAVE_VERSION } from "./savedGame";
+import { formatDuration, trackEvent } from "./events";
+import { readRoundHistory, readSavedGame, ROUND_HISTORY_LIMIT, SAVE_VERSION, type RoundReward } from "./savedGame";
 import { collectExpeditionPostcards, currentExpedition, expeditionRewards, expeditionWeek, type ExpeditionPostcard, type ExpeditionState } from "./expedition";
 import { PASSPORT_REWARD, PASSPORT_ZONES, readCityStamps } from "./cityPassport";
 
@@ -21,6 +24,17 @@ export interface ShopOffer {
   price: number;
 }
 
+export function planBulkPurchase(shop: readonly ShopOffer[], gold: number) {
+  const offers: ShopOffer[] = [];
+  let remaining = gold;
+  for (const offer of [...shop].sort((a, b) => a.price - b.price)) {
+    if (offer.price > remaining) break;
+    offers.push(offer);
+    remaining -= offer.price;
+  }
+  return { offers, remaining, total: gold - remaining };
+}
+
 export interface LifetimeTotals {
   clicks: number;
   kills: number;
@@ -30,6 +44,7 @@ export interface LifetimeTotals {
   dmgDealt: number;
   playSeconds: number;
   skillCasts: number;
+  furyWaves: number;
   /** v4: liczba zdobytych dropów (do misji dziennych). */
   drops: number;
   /** Wszystkie faktycznie wylosowane legendarne przedmioty, także offline. */
@@ -66,6 +81,7 @@ export function nextMobIndex(currentIndex: number, points: number, target: numbe
 }
 
 export interface OfflineSummary {
+  manual?: true;
   seconds: number;
   gold: number;
   xp: number;
@@ -96,6 +112,8 @@ export interface GameState {
 
   log: string[];
   lastDrop: { item: Item; ts: number; autoEquipImpact?: ReturnType<typeof equipmentImpact> } | null;
+  roundHistory: RoundReward[];
+  lastRoundRewardIsLive: boolean;
 
   // v2 additions
   totals: LifetimeTotals;
@@ -145,7 +163,7 @@ type Action =
   | { type: "toggleAutoEquipBetter" }
   | { type: "sellTierAtMost"; maxTier: Tier }
   | { type: "equipBestPerSlot" }
-  | { type: "buyAll" }
+  | { type: "buyAll"; expected?: { ids: string[]; total: number } }
   | { type: "clearLog" }
   | { type: "castSkill"; id: SkillId }
   | { type: "prestige" }
@@ -161,7 +179,7 @@ const SAVE_KEY = "kaczygang.save.v1";
 export { SAVE_VERSION };
 
 const COMMON_SELL_BONUS = 1.5;
-function sellPrice(item: Item): number {
+export function sellPrice(item: Item): number {
   return Math.max(2, Math.round(itemStat(item) * COMMON_SELL_BONUS));
 }
 
@@ -183,13 +201,15 @@ function rollShop(zoneId: number): ShopOffer[] {
   });
 }
 
-export function clickDamage(s: GameState): number {
+type CombatStats = Pick<GameState, "stats" | "equipped" | "prestige">;
+
+export function clickDamage(s: CombatStats): number {
   const wep = s.equipped.weapon;
   const wepDmg = wep ? itemStat(wep) : 0;
   return Math.max(1, Math.round((s.stats.strength * 2 + wepDmg) * prestigeMultiplier(s.prestige)));
 }
 
-export function autoDps(s: GameState): number {
+export function autoDps(s: CombatStats): number {
   let dps = s.stats.dexterity;
   for (const slot of ["helmet", "armor", "amulet"] as Slot[]) {
     const it = s.equipped[slot];
@@ -198,7 +218,7 @@ export function autoDps(s: GameState): number {
   return Math.round(dps * prestigeMultiplier(s.prestige));
 }
 
-export function equipmentImpact(state: GameState, item: Item) {
+export function equipmentImpact(state: CombatStats, item: Item) {
   const isWeapon = item.slot === "weapon";
   const stat = isWeapon ? clickDamage : autoDps;
   const before = stat(state);
@@ -213,10 +233,9 @@ export function equipmentImpact(state: GameState, item: Item) {
 
 export function lootUpgrade(state: GameState, drop: GameState["lastDrop"]) {
   if (!drop || state.offlineSummary || drop.autoEquipImpact) return null;
-  const { item } = drop;
-  return state.inventory.some(entry => entry.id === item.id) && equipmentImpact(state, item).delta > 0
-    ? drop
-    : null;
+  const item = state.inventory.find(entry => entry.id === drop.item.id);
+  if (!item || equipmentImpact(state, item).delta <= 0) return null;
+  return item === drop.item ? drop : { ...drop, item };
 }
 
 function passiveDps(state: GameState, at: number) {
@@ -230,13 +249,50 @@ export function critMult(s: GameState): number {
   return Math.min(5, 2 + s.stats.strength * 0.03);
 }
 
-export function rollAttack(state: GameState, combo: number, now: number, roll: number) {
+export const COMBO_WINDOW_MS = 1500;
+
+export function comboBonus(combo: number) {
+  return Math.min(3, Math.floor(combo / 5));
+}
+
+export function canFinishBoss(state: Pick<GameState, "mobIndex" | "mobHp" | "mobMaxHp">, combo: number) {
+  return combo >= 10 && state.mobIndex === MOBS_PER_BOSS - 1 &&
+    state.mobHp > 0 && state.mobHp <= state.mobMaxHp * .1;
+}
+
+export function rollAttack(state: GameState, combo: number, now: number, roll: number, counter: Counter = false) {
   const mults = activeMultipliers(state.skills, now);
-  const base = Math.round(clickDamage(state) * mults.clickDmgMul);
-  const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus);
-  const comboBonus = Math.min(3, Math.floor(combo / 5));
-  const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus * base;
-  return { dmg, crit };
+  let localBonus = 0;
+  if (state.skills.furia.activeUntil > now) {
+    if (state.mobIndex === MOBS_PER_BOSS - 1) {
+      const opening = goldenWaveWindow(state);
+      if (opening?.timing === "active") localBonus = opening.furyBonus;
+    } else {
+      const event = cityCombatEvent(ZONES[state.zoneId].landmark, state.totals.roundsWon + 1, state.round.points, state.round.target);
+      if (event?.timing === "active") localBonus = cityFuryBonus;
+    }
+  }
+  const base = Math.round(clickDamage(state) * mults.clickDmgMul * (1 + localBonus / 100));
+  const phase = enemyPhase(state);
+  const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus + (phase?.criticalChanceBonus ?? 0));
+  const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus(combo) * base;
+  const adjusted = applyEnemyTrait(state, dmg, combo, crit, now, phase);
+  const damage = counter ? Math.round(adjusted * counterMultiplier(counter)) : adjusted;
+  const finisher = canFinishBoss(state, combo) && damage < state.mobHp &&
+    Math.floor(damage * 1.5) >= state.mobHp;
+  return { dmg: finisher ? state.mobHp : damage, crit, ...(finisher ? { finisher: true } : {}) };
+}
+
+function applyEnemyTrait(state: GameState, damage: number, combo: number, critical: boolean, now: number, phase = enemyPhase(state)) {
+  const modifier = phase?.multiplier;
+  if (!modifier || damage <= 0) return damage;
+  const multiplier = modifier({
+    combo,
+    critical,
+    fury: state.skills.furia.activeUntil > now,
+    health: state.mobHp / state.mobMaxHp,
+  });
+  return Math.max(1, Math.round(damage * multiplier));
 }
 
 function pushLog(log: string[], msg: string) {
@@ -260,7 +316,7 @@ function applyLevelUps(state: GameState, silent = false): GameState {
 }
 
 function emptyTotals(): LifetimeTotals {
-  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0, drops: 0, legendaryDrops: 0, upgrades: 0, roundsWon: 0 };
+  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0, furyWaves: 0, drops: 0, legendaryDrops: 0, upgrades: 0, roundsWon: 0 };
 }
 
 function initialState(): GameState {
@@ -274,6 +330,8 @@ function initialState(): GameState {
     shop: rollShop(0), shopRefreshIn: 15,
     log: ["Witaj w Kaczygangu! Klikaj kacze moby."],
     lastDrop: null,
+    roundHistory: [],
+    lastRoundRewardIsLive: false,
     totals: emptyTotals(),
     achievements: [],
     autoSellCommon: false,
@@ -323,7 +381,7 @@ const MIGRATIONS: Record<number, (raw: any) => any> = {
     ...raw,
     totals: { ...(raw.totals ?? {}), roundsWon: raw.totals?.roundsWon ?? 0 },
     round: { points: 0, target: ROUND_TARGET_DEFAULT, ...(raw.round ?? {}) },
-    mobIndex: raw.mobIndex === MOBS_PER_BOSS - 1 ? 0 : raw.mobIndex,
+    mobIndex: raw.mobIndex === MOBS_PER_BOSS - 1 ? 0 : (raw.mobIndex ?? 0),
   }),
 };
 
@@ -341,7 +399,7 @@ export function migrateSave(raw: any): any {
 
 /** Migrate older saves to current shape. */
 export function hydrate(raw: any): GameState {
-  const loaded = migrateSave(raw);
+  const { lastRoundReward: legacyRoundReward, ...loaded } = migrateSave(raw);
   const base = initialState();
   const roundsWon = loaded?.totals?.roundsWon ?? 0;
   const expedition = currentExpedition(loaded?.expedition, roundsWon);
@@ -359,6 +417,8 @@ export function hydrate(raw: any): GameState {
     lastSavedTs: typeof loaded?.lastSavedTs === "number" ? loaded.lastSavedTs : null,
     offlineSummary: null,
     skills: { ...emptySkills(), ...(loaded?.skills ?? {}) },
+    roundHistory: readRoundHistory(loaded?.roundHistory, legacyRoundReward, roundsWon),
+    lastRoundRewardIsLive: false,
     version: SAVE_VERSION,
     mobAffix: loaded?.mobAffix ?? null,
     prestige: { ...emptyPrestige(), ...(loaded?.prestige ?? {}), history: Array.isArray(loaded?.prestige?.history) ? loaded.prestige.history : [] },
@@ -450,7 +510,8 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   const expeditionGold = isBoss
     ? expeditionRewards(expeditionRounds + 1) - expeditionRewards(expeditionRounds)
     : 0;
-  const stamp = ZONES[s.zoneId].landmark;
+  const zone = ZONES[s.zoneId];
+  const stamp = zone.passport === false ? undefined : zone.landmark;
   const newStamp = isBoss && stamp && !s.cityStamps.includes(stamp) ? stamp : undefined;
   const cityStamps = newStamp ? [...s.cityStamps, newStamp] : s.cityStamps;
   const passportGold = newStamp && cityStamps.length === PASSPORT_ZONES.length ? PASSPORT_REWARD : 0;
@@ -557,6 +618,17 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   const round = s.round;
   if (isBoss) {
     newState.round = { ...round, points: 0 };
+    const reward: RoundReward = {
+      round: newState.totals.roundsWon + 1,
+      zoneId: s.zoneId,
+      gold: killGold,
+      xp,
+      expeditionGold,
+      passportGold,
+      gilded: s.mobAffix === GILDED_BOSS_AFFIX.id,
+    };
+    newState.roundHistory = [reward, ...s.roundHistory].slice(0, ROUND_HISTORY_LIMIT);
+    newState.lastRoundRewardIsLive = !opts.silent;
     newState.totals = {
       ...newState.totals,
       roundsWon: newState.totals.roundsWon + 1,
@@ -655,7 +727,7 @@ function baseReducer(state: GameState, action: Action): GameState {
     case "load": return action.state;
     case "reset": return initialState();
     case "click": {
-      const dmg = action.dmg ?? clickDamage(state);
+      const dmg = action.dmg ?? applyEnemyTrait(state, clickDamage(state), 1, !!action.crit, Date.now());
       const after = dealDamage(state, dmg);
       return {
         ...after,
@@ -814,23 +886,20 @@ function baseReducer(state: GameState, action: Action): GameState {
       return { ...state, inventory: inv, equipped, log: pushLog(state.log, `✨ Założono najlepsze (${swaps} slot${swaps === 1 ? "" : "y"})`) };
     }
     case "buyAll": {
-      let gold = state.gold;
-      let shop = [...state.shop];
-      let inv = [...state.inventory];
-      let bought = 0;
-      // Najtaniej najpierw, by zmaksymalizować liczbę zakupów.
-      const sorted = [...shop].sort((a, b) => a.price - b.price);
-      for (const o of sorted) {
-        if (gold < o.price) continue;
-        gold -= o.price;
-        inv.push(o.item);
-        shop = shop.filter((x) => x.id !== o.id);
-        bought++;
-      }
+      const { offers, remaining, total } = planBulkPurchase(state.shop, state.gold);
+      const bought = offers.length;
       if (bought === 0) return state;
-      return { ...state, gold, shop, inventory: inv, log: pushLog(state.log, `🛒 Kupiono ${bought} przedmiot${bought === 1 ? "" : "y"} ze sklepu`) };
+      if (action.expected && (action.expected.total !== total || action.expected.ids.length !== bought ||
+        offers.some((offer, index) => offer.id !== action.expected?.ids[index]))) return state;
+      const purchasedIds = new Set(offers.map(offer => offer.id));
+      return {
+        ...state, gold: remaining, shop: state.shop.filter(offer => !purchasedIds.has(offer.id)),
+        inventory: [...state.inventory, ...offers.map(offer => offer.item)],
+        log: pushLog(state.log, `🛒 Kupiono ${bought} przedmiot${bought === 1 ? "" : "y"} ze sklepu`),
+      };
     }
     case "castSkill": {
+      state = rolloverDaily(state);
       const def = SKILL_BY_ID[action.id];
       if (!def) return state;
       if (state.level < def.unlockLevel) return state;
@@ -839,7 +908,7 @@ function baseReducer(state: GameState, action: Action): GameState {
       if (!isReady(rt, now)) {
         return { ...state, log: pushLog(state.log, `⏳ ${def.name} niegotowe`) };
       }
-      const newRt = { cdUntil: now + def.cdMs, activeUntil: def.durationMs > 0 ? now + def.durationMs : rt.activeUntil };
+      const newRt = startSkill(def, rt, now);
       let next: GameState = {
         ...state,
         skills: { ...state.skills, [action.id]: newRt },
@@ -847,10 +916,11 @@ function baseReducer(state: GameState, action: Action): GameState {
         log: pushLog(state.log, `${def.icon} ${def.name}!`),
       };
       if (action.id === "fala") {
-        const dmg = clickDamage(state) * (goldenWaveWindow(state)?.active ? 16 : 8);
+        const dmg = Math.round(clickDamage(state) * waveDamageMultiplier(state, now));
         const res = dealDamageEx(next, dmg, { goldMul: 1.5 });
         next = {
           ...res.state,
+          totals: { ...res.state.totals, furyWaves: res.state.totals.furyWaves + Number(isActive(state.skills.furia, now)) },
           log: pushLog(res.state.log, `💰 Złota Fala — ${dmg} dmg`),
         };
       }
@@ -949,6 +1019,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         expedition: state.expedition,
         expeditionPostcards: state.expeditionPostcards,
         cityStamps: state.cityStamps,
+        roundHistory: state.roundHistory,
         round: { points: 0, target: state.round.target },
         log: pushLog(state.log, `🥚 Odrodzenie #${state.prestige.resets + 1}! +${gained} pkt prestiżu (łącznie ${points})`),
       };
@@ -1002,83 +1073,115 @@ export function createInitialState(): GameState {
   return initialState();
 }
 
+export function resumeGame(state: GameState, now: number): GameState {
+  const elapsed = Math.min(8 * 3600, Math.floor((now - (state.lastSavedTs ?? now)) / 1000));
+  const resumed = { ...state, lastSavedTs: now, lastRoundRewardIsLive: false };
+  if (elapsed <= 0) return resumed;
+  if (autoDps(state) <= 0) {
+    if (elapsed <= 30 || state.totals.clicks === 0 || state.totals.roundsWon > 1) return resumed;
+    return {
+      ...resumed,
+      offlineSummary: { manual: true, seconds: elapsed, gold: 0, xp: 0, kills: 0, bossKills: 0, expeditionGold: 0 },
+    };
+  }
+
+  const { state: simulated, gain } = simulateOffline(state, elapsed);
+  return {
+    ...simulated,
+    lastSavedTs: now,
+    lastRoundRewardIsLive: false,
+    offlineSummary: elapsed > 30 ? { seconds: elapsed, ...gain } : state.offlineSummary,
+    log: elapsed > 30
+      ? pushLog(simulated.log, "💤 Powrót do gry po " + formatDuration(elapsed))
+      : simulated.log,
+  };
+}
+
+function readLocalGame(): GameState | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    const parsed = raw ? readSavedGame(JSON.parse(raw)) : null;
+    return parsed ? hydrate(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
 export function useGameState() {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [loaded, setLoaded] = useState(false);
+  const paused = useRef(true);
+  const checkpoint = useRef<GameState | null>(null);
 
-  // Load + offline simulation
   useEffect(() => {
-    try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) {
-        const parsed = readSavedGame(JSON.parse(raw));
-        if (!parsed) throw new Error("Invalid saved game");
-        const hydrated = hydrate(parsed);
-        const now = Date.now();
-        const last = hydrated.lastSavedTs ?? now;
-        const elapsed = Math.max(0, Math.min(8 * 3600, Math.floor((now - last) / 1000)));
-        if (elapsed > 30 && autoDps(hydrated) > 0) {
-          const { state: simulated, gain } = simulateOffline(hydrated, elapsed);
-          // Zdarzenia: legendarne dropy zdobyte pod nieobecność gracza.
-          const offlineLegendaries = simulated.totals.legendaryDrops - hydrated.totals.legendaryDrops;
-          for (let i = 0; i < offlineLegendaries; i++) {
-            trackEvent("drop_legendary", 0, "zdobyte offline");
-          }
-          dispatch({
-            type: "load",
-            state: {
-              ...simulated,
-              lastSavedTs: now,
-              offlineSummary: { seconds: elapsed, ...gain },
-              log: [`💤 Wracasz po przerwie — symulacja ${Math.floor(elapsed / 60)} min`, ...simulated.log].slice(0, 30),
-            },
-          });
-        } else {
-          dispatch({ type: "load", state: { ...hydrated, lastSavedTs: now } });
-        }
+    let timer: number | undefined;
+    function pause() {
+      paused.current = true;
+      window.clearInterval(timer);
+    }
+    function resume() {
+      if (document.hidden || !paused.current) return;
+      paused.current = false;
+      const saved = readLocalGame();
+      const local = checkpoint.current;
+      // Zachowaj otwarte podsumowanie tylko dla tego samego zapisu.
+      const source = local && (!saved || saved.lastSavedTs === local.lastSavedTs) ? local : saved;
+      if (source) {
+        const next = resumeGame(source, Date.now());
+        const legendary = next.totals.legendaryDrops - source.totals.legendaryDrops;
+        for (let i = 0; i < legendary; i++) trackEvent("drop_legendary", 0, "zdobyte offline");
+        dispatch({ type: "load", state: next });
       }
-    } catch {}
-    setLoaded(true);
-  }, []);
-
-  // Zapis z chmury (inne urządzenie) okazał się bardziej zaawansowany — wczytaj go.
-  useEffect(() => {
-    const onReplaced = () => {
-      try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        const save = raw ? readSavedGame(JSON.parse(raw)) : null;
-        if (save) dispatch({ type: "load", state: { ...hydrate(save), lastSavedTs: Date.now(), offlineSummary: null } });
-      } catch {}
-    };
+      setLoaded(true);
+      timer = window.setInterval(() => {
+        if (document.hidden) pause();
+        else dispatch({ type: "tick", dt: 1 });
+      }, 1000);
+    }
+    function onVisibilityChange() {
+      if (document.hidden) pause();
+      else resume();
+    }
+    function onReplaced() {
+      if (paused.current) return;
+      const save = readLocalGame();
+      if (save) dispatch({ type: "load", state: { ...save, lastSavedTs: Date.now() } });
+    }
+    resume();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", pause);
+    window.addEventListener("pageshow", resume);
     window.addEventListener("kaczygang:save-replaced", onReplaced);
-    return () => window.removeEventListener("kaczygang:save-replaced", onReplaced);
+    return () => {
+      pause();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", pause);
+      window.removeEventListener("pageshow", resume);
+      window.removeEventListener("kaczygang:save-replaced", onReplaced);
+    };
   }, []);
 
-  // Save (with timestamp)
   useEffect(() => {
-    if (!loaded) return;
+    if (!loaded || paused.current) return;
+    const snapshot = { ...state, lastSavedTs: Date.now() };
+    checkpoint.current = snapshot;
     try {
-      const toSave = { ...state, lastSavedTs: Date.now(), offlineSummary: null };
+      const toSave = { ...snapshot, lastRoundRewardIsLive: undefined, offlineSummary: null };
       localStorage.setItem(SAVE_KEY, JSON.stringify(toSave));
     } catch {}
   }, [loaded, state]);
 
-  // Tick
-  useEffect(() => {
-    const id = setInterval(() => dispatch({ type: "tick", dt: 1 }), 1000);
-    return () => clearInterval(id);
-  }, []);
-
   /** Wykonaj klik z rzutem krytycznym — zwraca info dla UI. */
-  function performClick(combo = 0): { dmg: number; crit: boolean } {
-    const { dmg, crit } = rollAttack(state, combo, Date.now(), Math.random());
-    dispatch({ type: "click", dmg, crit });
-    return { dmg, crit };
+  function performClick(combo = 0, counter: Counter = false) {
+    const hit = rollAttack(state, combo, Date.now(), Math.random(), counter);
+    dispatch({ type: "click", dmg: hit.dmg, crit: hit.crit });
+    return hit;
   }
 
   return {
     state,
     dispatch,
+    loaded,
     performClick,
     clickDmg: clickDamage(state),
     dps: autoDps(state),

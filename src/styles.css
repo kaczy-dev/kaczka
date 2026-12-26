@@ -315,27 +315,6 @@
 }
 .particle { animation: particle-fly 1.1s ease-out forwards; will-change: transform, opacity; }
 
-/* Combo chip */
-.combo-chip {
-  color: oklch(0.82 0.15 85);
-  text-shadow: 0 0 12px oklch(0.82 0.15 85 / 0.7);
-  animation: combo-pop 0.25s ease-out;
-}
-.combo-fire {
-  color: oklch(0.7 0.22 30);
-  text-shadow: 0 0 16px oklch(0.7 0.22 30 / 0.9);
-  animation: combo-pop 0.25s ease-out, combo-shake 0.5s ease-in-out infinite;
-}
-@keyframes combo-pop {
-  0% { transform: scale(0.5); opacity: 0; }
-  60% { transform: scale(1.3); opacity: 1; }
-  100% { transform: scale(1); }
-}
-@keyframes combo-shake {
-  0%, 100% { transform: translateY(0) rotate(-2deg); }
-  50% { transform: translateY(-2px) rotate(2deg); }
-}
-
 /* Reward banner */
 .reward-banner {
   background: linear-gradient(135deg, oklch(0.40 0.10 88 / 0.95), oklch(0.55 0.18 88 / 0.95));
@@ -366,6 +345,27 @@ html.reduce-motion .reward-banner { animation: none; }
 @keyframes boss-pulse {
   0%, 100% { filter: drop-shadow(0 0 24px oklch(0.58 0.22 25 / 0.6)); }
   50% { filter: drop-shadow(0 0 36px oklch(0.58 0.22 25 / 1)); }
+}
+
+@media (max-width: 767px), (max-height: 480px) {
+  .boss-aura { animation: none; filter: none; isolation: isolate; }
+  .boss-aura::before {
+    content: "";
+    position: absolute;
+    inset: -18%;
+    z-index: -1;
+    pointer-events: none;
+    background: radial-gradient(ellipse, #ffac5980, #ff66452b 48%, transparent 70%);
+    animation: mobile-boss-glow 1.6s ease-in-out infinite alternate;
+    animation-play-state: var(--ambient-animation-state, running);
+  }
+  @keyframes mobile-boss-glow {
+    from { opacity: .65; transform: scale(.9); }
+    to { opacity: 1; transform: scale(1.05); }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .boss-aura, .boss-aura::before { animation: none; }
 }
 
 /* HP bar shine sweep */
@@ -618,22 +618,6 @@ html.reduce-motion .reward-banner { animation: none; }
   );
   mix-blend-mode: screen;
   animation: hp-alarm-sweep 1.4s linear infinite;
-}
-
-/* Floating "LOW HP!" label */
-@keyframes hp-warn-pulse {
-  0%, 100% { transform: translateX(-50%) scale(1); opacity: 0.95; }
-  50% { transform: translateX(-50%) scale(1.08); opacity: 1; }
-}
-.hp-warn-label {
-  animation: hp-warn-pulse 0.7s ease-in-out infinite;
-  background: linear-gradient(135deg, oklch(0.55 0.22 25), oklch(0.45 0.20 25));
-  color: oklch(0.98 0.02 25);
-  text-shadow: 0 1px 2px rgba(0,0,0,0.6);
-  box-shadow:
-    0 0 12px oklch(0.58 0.22 25 / 0.7),
-    0 2px 6px rgba(0,0,0,0.4);
-  border: 1px solid oklch(0.75 0.20 25 / 0.8);
 }
 
 /* === XP level-up flash & burst === */
@@ -1005,18 +989,6 @@ html.high-contrast .hp-track > .flex.items-center.justify-center {
   outline-color: oklch(0.95 0.20 95);
 }
 
-/* "LOW HP" / "KRYTYCZNE HP" warning chip — louder in reading mode */
-:is(html.high-contrast, html.large-text) .hp-warn-label {
-  font-size: 0.8rem !important;
-  padding: 3px 10px !important;
-  letter-spacing: 0.18em !important;
-  background: oklch(0.65 0.28 25) !important;
-  color: oklch(1 0 0) !important;
-  border: 2px solid oklch(1 0 0) !important;
-  box-shadow: 0 0 0 2px oklch(0.05 0 0);
-  animation: none !important;
-}
-
 /* XP bar — paint a readable LVL/XP overlay label on top of the track */
 :is(html.high-contrast, html.large-text) .xp-track {
   position: relative;
@@ -1251,6 +1223,7 @@ html.high-contrast .ambient-layer { display: none; }
 html[data-page-hidden],
 body:has([role="dialog"][aria-modal="true"], [role="dialog"][data-state="open"]) {
   --ambient-animation-state: paused;
+  --ambient-pause-signal: 1px;
 }
 
 html :is(.swamp-fog, .firefly, .arena-diorama-bg, .arena-water, .arena-light,
@@ -1639,7 +1612,7 @@ html.high-contrast [data-slot="card"] {
   backdrop-filter: blur(10px);
 }
 .arena-location { display: grid; gap: 4px; min-width: 0; }
-.arena-kicker, .mob-eyebrow {
+.arena-kicker {
   color: color-mix(in oklab, var(--primary) 76%, var(--muted-foreground));
   font-size: 9px;
   font-weight: 800;
@@ -1647,16 +1620,6 @@ html.high-contrast [data-slot="card"] {
   text-transform: uppercase;
   letter-spacing: 0.12em;
 }
-.combat-readout { display: flex; align-items: stretch; gap: 4px; }
-.combat-readout > span {
-  display: grid;
-  min-width: 48px;
-  padding: 4px 7px;
-  border-left: 1px solid color-mix(in oklab, var(--primary) 22%, transparent);
-  text-align: right;
-}
-.combat-readout small { color: var(--muted-foreground); font-size: 8px; font-weight: 800; line-height: 1; }
-.combat-readout b { color: var(--foreground); font-size: 12px; font-variant-numeric: tabular-nums; }
 .encounter-track {
   position: relative;
   z-index: 6;
@@ -1690,8 +1653,6 @@ html.high-contrast [data-slot="card"] {
 .mob-target:hover { transform: translateZ(36px) translateY(-3px) rotate(-2deg) scale(1.04); }
 .mob-target:active { transform: translateZ(12px) translateY(6px) scale(0.91); filter: drop-shadow(0 2px 2px color-mix(in oklab, var(--background) 80%, transparent)); }
 .mob-floor { transform: translateX(-50%) rotateX(58deg) !important; height: 36px; width: 178px; border: 1px solid color-mix(in oklab, var(--primary) 22%, transparent); }
-.mob-eyebrow { margin-top: 8px; }
-.mob-name { margin-top: 3px; text-shadow: 0 2px 14px color-mix(in oklab, var(--background) 85%, transparent); }
 .impact-ring {
   position: absolute;
   left: 50%;
@@ -1816,9 +1777,6 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   .arena-diorama { min-height: 0; padding: 8px !important; }
   .arena-command-bar { align-items: center; padding: 7px 8px; gap: 6px; }
   .arena-kicker { display: none; }
-  .combat-readout > span { min-width: 40px; padding: 3px 5px; }
-  .combat-readout small { font-size: 7px; }
-  .combat-readout b { font-size: 11px; }
   .encounter-track { margin-inline: 5px; }
   .arena-stage { min-height: 0; padding-block: 10px 12px !important; }
   .mob-target { min-width: 96px; min-height: 96px; font-size: 4.5rem !important; }
@@ -1884,8 +1842,8 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   display: flex;
   align-items: center;
   justify-content: space-around;
-  padding: 6px 4px calc(6px + env(safe-area-inset-bottom, 0px));
-  block-size: calc(58px + env(safe-area-inset-bottom, 0px));
+  padding: 6px 4px calc(6px + var(--mobile-safe-bottom));
+  block-size: var(--mobile-nav-height);
   background: linear-gradient(180deg,
     oklch(0.24 0.05 62 / 0.85) 0%,
     oklch(0.18 0.035 62 / 0.95) 100%);
@@ -1926,32 +1884,6 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   outline-offset: 2px;
 }
 
-.mobile-nav-active {
-  color: oklch(0.95 0.05 62);
-  background: linear-gradient(180deg,
-    oklch(0.78 0.16 88 / 0.18) 0%,
-    oklch(0.78 0.16 88 / 0.06) 100%);
-  box-shadow:
-    inset 0 1px 0 oklch(0.95 0.05 62 / 0.15),
-    0 0 16px oklch(0.78 0.16 88 / 0.25);
-}
-
-.mobile-nav-icon {
-  font-size: 20px;
-  line-height: 1;
-  filter: drop-shadow(0 1px 2px oklch(0 0 0 / 0.3));
-}
-.mobile-nav-active .mobile-nav-icon {
-  filter: drop-shadow(0 0 8px oklch(0.78 0.16 88 / 0.6));
-}
-
-.mobile-nav-label {
-  font-size: 9px;
-  font-weight: 600;
-  letter-spacing: 0.02em;
-  line-height: 1.2;
-}
-
 .mobile-nav-dot {
   position: absolute;
   top: 2px;
@@ -1968,109 +1900,51 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   50% { transform: scale(1.25); opacity: 0.85; }
 }
 
-.mobile-nav-indicator {
-  position: absolute;
-  top: 4px;
-  left: 4px;
-  right: 4px;
-  height: 3px;
-  width: 20%;
-  pointer-events: none;
-  border-radius: 999px;
-  background: linear-gradient(90deg,
-    oklch(0.78 0.16 88 / 0.0) 0%,
-    oklch(0.85 0.18 88 / 0.95) 50%,
-    oklch(0.78 0.16 88 / 0.0) 100%);
-  box-shadow:
-    0 0 10px oklch(0.78 0.16 88 / 0.55),
-    0 0 18px oklch(0.78 0.16 88 / 0.3);
-  will-change: transform, opacity;
-}
-
-.mobile-nav-preview {
-  color: oklch(0.88 0.06 62);
-}
-.mobile-nav-preview .mobile-nav-icon {
-  filter: drop-shadow(0 0 6px oklch(0.78 0.16 88 / 0.4));
-}
-
 /* ============================================================
    MOBILE QUICK ACTIONS (w panelach gry)
    ============================================================ */
+.mobile-game-shell :is(.game-panels, .arena-diorama) {
+  scroll-margin-top: calc(var(--game-header-height, 5rem) + 6px);
+}
+
 .mobile-quick-actions {
-  margin-bottom: .5rem;
-  border-radius: .6rem;
-  display: flex;
-  align-items: stretch;
-  justify-content: space-around;
-  gap: 4px;
-  padding: 6px 6px;
-  background: linear-gradient(180deg,
-    oklch(0.22 0.05 62 / 0.78) 0%,
-    oklch(0.20 0.04 62 / 0.92) 100%);
-  backdrop-filter: blur(14px) saturate(1.15);
-  -webkit-backdrop-filter: blur(14px) saturate(1.15);
-  border-top: 1px solid oklch(0.45 0.06 62 / 0.35);
-  box-shadow: 0 -2px 14px oklch(0.05 0.02 62 / 0.4);
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 7px;
+  margin-bottom: 12px;
 }
-
 .mobile-quick-btn {
-  flex: 1;
-  min-height: 44px;
-  touch-action: manipulation;
+  min-height: 52px;
   display: flex;
-  flex-direction: column;
   align-items: center;
-  justify-content: center;
-  gap: 2px;
-  padding: 6px 4px;
-  border-radius: 6px;
-  background: oklch(0.30 0.04 62 / 0.55);
-  border: 1px solid oklch(0.45 0.06 62 / 0.4);
-  color: oklch(0.92 0.04 62);
-  font-family: inherit;
-  font-size: 10px;
-  font-weight: 600;
-  letter-spacing: 0.01em;
-  cursor: pointer;
-  transition: background 150ms ease, transform 100ms ease, border-color 150ms ease;
-  -webkit-tap-highlight-color: transparent;
-  min-width: 0;
+  gap: 8px;
+  padding: 8px;
+  text-align: left;
+  border-radius: 12px;
+  background: #19314a;
+  border: 1px solid #37526c;
+  color: #eff8ff;
+  touch-action: manipulation;
+  transition: background 150ms, transform 100ms;
 }
-.mobile-quick-btn:active:not(:disabled) {
-  transform: scale(0.95);
+.mobile-quick-btn:only-child { grid-column: 1 / -1; }
+.mobile-quick-btn:active:not(:disabled) { transform: scale(.97); }
+.mobile-quick-btn:disabled { background: #102135; color: #9db1c5; }
+.mobile-quick-active { background: #12443f; border-color: #54cfb2; }
+.mobile-quick-label { font-size: .82rem; line-height: 1.2; overflow-wrap: anywhere; }
+.mobile-quick-label small { display: block; font-size: .75rem; margin-top: 3px; color: #bfd4e8; }
+.mobile-quick-active small { color: #89ffe0; }
+@media (min-width: 580px) {
+  .mobile-quick-actions { grid-template-columns: repeat(4, minmax(0, 1fr)); }
 }
-.mobile-quick-btn:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+@media (max-width: 359px) {
+  .mobile-quick-btn { flex-direction: column; justify-content: center; text-align: center; gap: 4px; }
 }
-.mobile-quick-active {
-  background: linear-gradient(180deg,
-    oklch(0.78 0.16 88 / 0.30) 0%,
-    oklch(0.78 0.16 88 / 0.12) 100%);
-  border-color: oklch(0.78 0.16 88 / 0.6);
-  color: oklch(0.97 0.05 62);
-  box-shadow: inset 0 1px 0 oklch(0.95 0.05 62 / 0.18),
-    0 0 12px oklch(0.78 0.16 88 / 0.30);
-}
-.mobile-quick-icon {
-  font-size: 16px;
-  line-height: 1;
-}
-.mobile-quick-label {
-  font-size: 9px;
-  line-height: 1.1;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  max-width: 100%;
-}
-
-@media (width < 640px) {
+@media (width < 768px), (orientation: landscape) and (max-height: 480px) {
   .mobile-game-shell {
     /* A perspective ancestor confines position: fixed to the game's content. */
     perspective: none;
-    padding-bottom: calc(68px + env(safe-area-inset-bottom, 0px));
+    padding-bottom: calc(var(--mobile-nav-height) + 10px);
   }
 
   .mobile-game-shell,
@@ -2079,7 +1953,7 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   }
 
   .mobile-battle-shell {
-    padding-bottom: max(1rem, env(safe-area-inset-bottom, 0px));
+    padding-bottom: max(1rem, var(--mobile-safe-bottom));
   }
 
   .inventory-item-actions > button {
@@ -2088,13 +1962,14 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   }
 }
 
-@media (width >= 640px) {
+@media (width >= 768px) and (height > 480px) {
   .mobile-bottom-nav,
   .mobile-quick-actions { display: none; }
 }
-
+@media (orientation: landscape) and (max-height: 480px) {
+  .mobile-game-shell .game-panels [role="tablist"] { display: none; }
+}
 @media (prefers-reduced-motion: reduce) {
-  .mobile-nav-indicator,
   .mobile-nav-btn,
   .mobile-quick-btn,
   .game-panel-swipe {
@@ -2103,7 +1978,6 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   .mobile-nav-dot { animation: none; }
 }
 
-.reduce-motion .mobile-nav-indicator,
 .reduce-motion .mobile-nav-btn,
 .reduce-motion .mobile-quick-btn,
 .reduce-motion .game-panel-swipe { transition: none !important; }
@@ -2501,7 +2375,7 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
 /* ---- Pasek punktów rundy ---- */
 .round-track {
   position: relative;
-  height: 1.6rem;
+  min-height: 2.35rem;
   margin: 0.5rem 0 0.25rem;
   border-radius: 999px;
   overflow: hidden;
@@ -2515,23 +2389,51 @@ html.reduce-motion .achievement-progress-fill { transition: none; }
   background: linear-gradient(90deg, color-mix(in oklab, var(--primary) 70%, transparent), var(--primary));
   box-shadow: 0 0 14px color-mix(in oklab, var(--primary) 60%, transparent);
   transition: width 400ms cubic-bezier(.2,.8,.2,1);
+  opacity: .42;
 }
 .round-track-label {
   position: relative;
   display: flex;
-  height: 100%;
+  min-height: 2.25rem;
+  flex-direction: column;
+  gap: .05rem;
+  padding: .18rem 1.15rem .4rem .25rem;
   align-items: center;
   justify-content: center;
   font-family: var(--font-display, inherit);
   font-size: 0.8rem;
   letter-spacing: 0.04em;
+  line-height: 1.12;
+  text-align: center;
   color: var(--foreground);
   text-shadow: 0 1px 2px oklch(0 0 0 / 0.8);
 }
+.round-track-note {
+  color: var(--foreground);
+  font: 600 .68rem/1.1 system-ui, sans-serif;
+  letter-spacing: 0;
+}
+.round-track-mark {
+  position: absolute;
+  inset-block-end: 2px;
+  width: 3px;
+  height: 3px;
+  border-radius: 50%;
+  background: var(--muted-foreground);
+  transform: translateX(-50%);
+}
+.round-track-mark[data-reached="true"] { background: var(--foreground); }
 .round-track.is-boss-round { border-color: var(--destructive); animation: round-boss-pulse 1.4s ease-in-out infinite; }
 .round-track.is-boss-round .round-track-fill { background: linear-gradient(90deg, color-mix(in oklab, var(--destructive) 60%, transparent), var(--destructive)); }
+.round-track[data-gilded="true"] { border-color: var(--gold); }
+.round-track[data-gilded="true"] .round-track-fill { background: var(--gold); }
+.round-track-gilded-note { color: var(--gold); }
 @keyframes round-boss-pulse { 50% { box-shadow: 0 0 18px color-mix(in oklab, var(--destructive) 70%, transparent); } }
 .reduce-motion .round-track.is-boss-round { animation: none; }
+@media (prefers-reduced-motion: reduce) {
+  .round-track.is-boss-round { animation: none; }
+  .round-track-fill { transition: none; }
+}
 
 /* ======================================================
    Wariant „gang” — warstwowa scena areny

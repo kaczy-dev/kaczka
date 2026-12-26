@@ -1,4 +1,5 @@
 import { MOBS_PER_BOSS, ZONES } from "./data";
+import { enemyPhase } from "./enemyTraits";
 
 const waveWindows = {
   opening: { min: 75, max: 100, condition: "od 75% HP wzwyż" },
@@ -12,10 +13,28 @@ export function goldenWaveWindow(state: { zoneId: number; mobIndex: number; mobH
   if (!phase || state.mobIndex !== MOBS_PER_BOSS - 1) return null;
   const { min, max, condition } = waveWindows[phase];
   const hp = state.mobHp * 100;
+  const timing = hp > state.mobMaxHp * max ? "upcoming"
+    : hp < state.mobMaxHp * min ? "passed"
+    : "active";
   return {
-    active: hp >= state.mobMaxHp * min && hp <= state.mobMaxHp * max,
+    timing,
+    min,
+    max,
     condition,
+    furyBonus: ZONES[state.zoneId].furyWhileExposed ?? 0,
   };
+}
+
+export function goldenWaveMultiplier(state: Parameters<typeof goldenWaveWindow>[0]) {
+  const bossBonus = goldenWaveWindow(state)?.timing === "active" ? 2 : 1;
+  return 8 * Math.max(bossBonus, enemyPhase(state)?.waveBonus ?? 1);
+}
+
+export function waveDamageMultiplier(
+  state: Parameters<typeof goldenWaveWindow>[0] & { skills: SkillsState },
+  now: number,
+) {
+  return goldenWaveMultiplier(state) * (isActive(state.skills.furia, now) ? 1.25 : 1);
 }
 
 // Aktywne skille z cooldownem. Wartości balansowalne w jednym miejscu.
@@ -48,7 +67,7 @@ export const SKILL_DEFS: SkillDef[] = [
     name: "Złota Fala",
     icon: "💰",
     hotkey: "W",
-    desc: "Zadaje 8× obrażenia kliku, a odsłoniętemu bossowi 16×. Pokonanie celu Falą daje +50% złota za przeciwnika.",
+    desc: "Zadaje 8× obrażenia kliku, a odsłoniętemu bossowi 16×. Aktywna Furia zwiększa obrażenia Fali o 25%. Pokonanie celu Falą daje +50% złota za przeciwnika.",
     cdMs: 35_000,
     durationMs: 0,
     unlockLevel: 5,
@@ -89,6 +108,13 @@ export function isReady(rt: SkillRuntime, now: number): boolean {
 
 export function isActive(rt: SkillRuntime, now: number): boolean {
   return now < rt.activeUntil;
+}
+
+export function startSkill(def: SkillDef, runtime: SkillRuntime, now: number): SkillRuntime {
+  return {
+    cdUntil: now + def.cdMs,
+    activeUntil: def.durationMs > 0 ? now + def.durationMs : runtime.activeUntil,
+  };
 }
 
 /** Mnożniki wynikające z aktywnych buffów. Pure. */

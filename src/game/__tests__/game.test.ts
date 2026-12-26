@@ -1,11 +1,45 @@
 import { describe, it, expect } from "vitest";
-import { createInitialState, equipmentImpact, gameReducer, hydrate, migrateSave, SAVE_VERSION, clickDamage, autoDps } from "../useGameState";
+import { createInitialState, comboBonus, rollAttack, equipmentImpact, lootUpgrade, gameReducer, hydrate, migrateSave, SAVE_VERSION, clickDamage, autoDps } from "../useGameState";
 import { prestigePointsFor, prestigeMultiplier, canPrestige, PRESTIGE_MIN_LEVEL } from "../prestige";
 import { rollAffix, affixMods, AFFIX_BY_ID, expectedLegendariesPer1000, rollTier, type Item } from "../data";
 import { rollDailyQuests, questProgress, todayKey, QUESTS_PER_DAY } from "../quests";
 import { rolloverDaily } from "../useGameState";
 
+describe("zakup zbiorczy", () => {
+  it("nie kupuje zamiennika po odświeżeniu ofert", () => {
+    const fresh = createInitialState();
+    const offer = { ...fresh.shop[0], price: 20 };
+    const state = { ...fresh, gold: 30, shop: [{ ...offer, id: "nowa-oferta" }] };
+    const result = gameReducer(state, { type: "buyAll", expected: { ids: [offer.id], total: 20 } });
+    expect(result.gold).toBe(30);
+    expect(result.inventory).toEqual(state.inventory);
+    expect(result.shop).toEqual(state.shop);
+  });
+});
+
+describe("seria na Arenie", () => {
+  it.each([[1, 0], [4, 0], [5, 1], [10, 2], [15, 3], [20, 3]])(
+    "dla %i trafień pokazuje tę samą premię co w obliczeniach obrażeń",
+    (hits, bonus) => {
+      const state = createInitialState();
+      expect(comboBonus(hits)).toBe(bonus);
+      expect(rollAttack(state, hits, 1, 1).dmg).toBe(clickDamage(state) * (1 + bonus));
+    },
+  );
+});
+
 describe("porównanie wyposażenia", () => {
+  it("odświeża porównanie łupu po ulepszeniu i usuwa je po sprzedaży lub założeniu", () => {
+    const item: Item = { id: "drop", name: "Korona", slot: "helmet", tier: "rare", level: 0, baseStat: 20, itemLevel: 1 };
+    const state = { ...createInitialState(), inventory: [item], gold: 1000, lastDrop: { item, ts: 1 } };
+    const upgraded = gameReducer(state, { type: "upgrade", itemId: item.id });
+    expect(lootUpgrade(upgraded, upgraded.lastDrop)?.item.level).toBe(1);
+    for (const type of ["equip", "sell"] as const) {
+      const after = gameReducer(upgraded, { type, itemId: item.id });
+      expect(lootUpgrade(after, after.lastDrop)).toBeNull();
+    }
+  });
+
   it.each(["weapon", "helmet"] as const)("pokazuje rzeczywisty spadek po zamianie w slocie %s", (slot) => {
     const item: Item = { id: "new", name: "Przedmiot", slot, tier: "rare", level: 0, baseStat: 3, itemLevel: 1 };
     const equipped = { ...item, id: "old", baseStat: 10 };

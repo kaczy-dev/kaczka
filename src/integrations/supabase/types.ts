@@ -120,6 +120,19 @@ export type Database = {
           retry_after_ms: number
         }[]
       }
+      ranked_arena_event_turn: {
+        Args: { arena_user: string; expected_action?: number; activate_boost?: boolean }
+        Returns: {
+          round_no: number
+          points: number
+          hp: number
+          max_hp: number
+          next_action: number
+          retry_after_ms: number
+          boost_status: "none" | "pending" | "active" | "spent"
+          boost_wait_ms: number
+        }[]
+      }
       ranked_arena_standings: {
         Args: { this_week?: boolean }
         Returns: {

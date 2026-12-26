@@ -28,7 +28,7 @@ export function DailyQuests({ state, onClaim, compact = false }: Props) {
           {state.daily.streak > 0 && (
             <Badge variant="secondary" className="text-[11px]">🔥 seria {state.daily.streak}</Badge>
           )}
-          <Badge variant="outline" className="text-[11px] tabular-nums">
+          <Badge variant="outline" className="text-[11px] tabular-nums" aria-label={`Odebrane nagrody: ${doneCount} z ${quests.length}`}>
             {doneCount}/{quests.length}
           </Badge>
         </div>
@@ -37,9 +37,11 @@ export function DailyQuests({ state, onClaim, compact = false }: Props) {
       {!compact && (
         <p className="text-xs text-muted-foreground">
           Cele losują się codziennie. Odbierz nagrody przed północą — komplet daje bonus złota.
-          {readyCount > 0 && <span className="text-primary font-semibold"> {readyCount} do odebrania!</span>}
         </p>
       )}
+      <div role="status" className={readyCount > 0 ? "quest-claim-status" : "sr-only"}>
+        {readyCount > 0 ? `Nagrody do odebrania · ${readyCount}` : `Odebrane nagrody · ${doneCount} z ${quests.length}`}
+      </div>
 
       {quests.map((q) => (
         <QuestRow
@@ -95,16 +97,17 @@ function QuestRow({
             <span className="quest-pct">{pct}%</span>
           </div>
 
-          <div className="flex items-center justify-between gap-2 mt-2">
+          <div className="quest-reward-row flex flex-wrap items-center justify-between gap-2 mt-2">
             <span className="text-[11px] text-muted-foreground">
               Nagroda: <b className="text-gold">{quest.rewardGold}🪙</b> · <b className="text-primary">{quest.rewardXp} xp</b>
             </span>
             <Button
               size="sm"
               variant={claimable ? "default" : "secondary"}
-              disabled={!claimable}
-              onClick={onClaim}
-              className="h-7 text-[11px] px-2.5"
+              aria-disabled={!claimable}
+              tabIndex={claimable ? 0 : -1}
+              onClick={() => { if (claimable) onClaim(); }}
+              className="quest-claim-button h-7 text-[11px] px-2.5"
               aria-label={
                 quest.claimed
                   ? "Nagroda odebrana"

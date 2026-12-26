@@ -1,0 +1,119 @@
+.street-walk-scene {
+  position: relative;
+  isolation: isolate;
+  min-block-size: clamp(172px, 42vw, 260px);
+  overflow: hidden;
+  border-radius: .65rem;
+  background: #102e40;
+}
+
+.street-walk-scene .szczecin-scene {
+  --panorama-x: var(--street-camera, 50%);
+  --panorama-y: 68%;
+}
+
+.street-walk-sidewalk {
+  position: absolute;
+  inset: auto 0 0;
+  padding: .35rem .5rem 1.65rem;
+  background: linear-gradient(transparent, #151d2ae6);
+  pointer-events: none;
+}
+
+.street-walk-doors {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  justify-items: center;
+  gap: .3rem;
+}
+
+.street-walk-doors span {
+  min-inline-size: 2rem;
+  padding: .125rem .375rem;
+  border: 1px solid #9aadc1;
+  border-radius: .3rem;
+  background: #132d45;
+  color: #f5faff;
+  text-align: center;
+  font: 700 .875rem system-ui, sans-serif;
+}
+
+.street-walk-doors span[data-current="true"] {
+  background: #ffce52;
+  border-color: #ffdf97;
+  color: #251707;
+}
+
+.street-walk-player {
+  position: absolute;
+  inset: auto auto .125rem var(--street-progress);
+  width: 40px;
+  height: 40px;
+  object-fit: contain;
+  translate: -50% 0;
+}
+
+.street-walk-patrol {
+  position: absolute;
+  inset: auto 0 3.35rem;
+  height: 32px;
+}
+
+.street-walk-pigeon {
+  position: absolute;
+  inset-inline-start: 22%;
+  width: 32px;
+  height: 32px;
+  object-fit: contain;
+  filter: drop-shadow(0 3px 2px #121821);
+}
+
+.street-walk-prop {
+  position: absolute;
+  inset: auto auto 2.8rem var(--street-progress);
+  padding: .2rem .4rem;
+  border: 1px solid #ffdc7f;
+  border-radius: .65rem;
+  background: #102338;
+  font-size: 1.2rem;
+  translate: -50% 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .street-walk-player {
+    transition: left 320ms ease-out;
+  }
+  html:not(.reduce-motion) .street-walk-prop { animation: street-discovery 1.4s ease-out both; }
+  html:not(.reduce-motion) .street-walk-pigeon {
+    animation: street-patrol 12s linear infinite, street-pigeon-step .36s ease-in-out infinite alternate;
+  }
+  .street-walk-scene[data-discovery] .street-walk-pigeon {
+    animation-play-state: paused;
+  }
+  .street-walk-scene[data-discovery="41"] .street-walk-patrol {
+    animation: street-pigeon-surprise .65s ease-out;
+  }
+  .street-walk-prop[data-address="41"] { --prop-drift: 15px; }
+  .street-walk-prop[data-address="39"] { --prop-drift: -18px; }
+}
+
+@keyframes street-patrol {
+  0%, 100% { inset-inline-start: 22%; scale: 1 1; }
+  48% { inset-inline-start: 75%; scale: 1 1; }
+  50% { inset-inline-start: 75%; scale: -1 1; }
+  98% { inset-inline-start: 22%; scale: -1 1; }
+}
+
+@keyframes street-pigeon-step {
+  to { translate: 0 -3px; }
+}
+
+@keyframes street-pigeon-surprise {
+  35% { transform: translate(-12px, -15px) rotate(-5deg); }
+}
+
+@keyframes street-discovery {
+  0% { opacity: 0; transform: translateY(8px) scale(.8); }
+  20%, 65% { opacity: 1; transform: translateY(-12px) scale(1); }
+  100% { opacity: 0; transform: translate(var(--prop-drift, 0), -22px); }
+}

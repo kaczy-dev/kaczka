@@ -1,0 +1,572 @@
+.city-gpu {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+.city-graphics-pause-signal {
+  position: absolute;
+  inset: 0 auto auto 0;
+  width: var(--ambient-pause-signal, 0px);
+  height: 1px;
+  visibility: hidden;
+  pointer-events: none;
+}
+
+.szczecin-scene[data-rendering="paused"] {
+  --ambient-animation-state: paused;
+}
+
+.szczecin-scene :is(.city-scene-motion span, .scene-details i) {
+  animation-play-state: var(--ambient-animation-state, running);
+}
+.szczecin-scene:has(.city-gpu) :is(picture, .city-scene-motion, .city-guest-layer) {
+  transform: translateX(var(--drift, 0px)) scale(1.02);
+}
+.szczecin-scene:has(.city-gpu) :is(.city-weather[data-weather="rain"], .odra-reflections, .emerald-reflections, .street-ripples) {
+  display: none;
+}
+.szczecin-scene[data-quality="low"] :is(span, .city-scene-motion) {
+  animation: none !important;
+}
+.szczecin-scene[data-quality="low"] :is(.city-weather, .city-scene-motion) {
+  display: none;
+}
+.szczecin-scene[data-light="golden"] picture img {
+  filter: sepia(0.24) saturate(1.22) brightness(1.03);
+}
+.szczecin-scene[data-light="dawn"] picture img {
+  filter: brightness(0.91) sepia(0.17) hue-rotate(-12deg);
+}
+.szczecin-scene[data-light="night"] ~ * .combat-target-pose {
+  filter: drop-shadow(-2px -1px 3px #98dcff99) brightness(0.93);
+}
+.szczecin-scene[data-light="golden"] ~ * .combat-target-pose {
+  filter: drop-shadow(-2px -1px 3px #ffae4999) sepia(0.12);
+}
+.combat-target-art[data-tired="true"] .combat-target-pose img {
+  rotate: -6deg;
+  translate: 0 4%;
+  filter: saturate(0.7);
+}
+.skill-ready[data-skill] {
+  box-shadow:
+    inset 0 1px 0 #fff6,
+    inset 0 -3px 4px #0005,
+    0 2px 6px #04182766;
+}
+.skill-ready[data-skill]:active {
+  translate: 0 2px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .skill-ready[data-skill] .skill-icon {
+    animation: skill-gleam 3s ease-in-out infinite;
+  }
+  html:not(.reduce-motion) .combat-target-art[data-tired="true"] .combat-target-pose img {
+    animation-duration: 1.1s;
+  }
+}
+@keyframes skill-gleam {
+  0%,
+  75%,
+  100% {
+    filter: none;
+  }
+  88% {
+    filter: drop-shadow(0 0 4px #ffd67b);
+    scale: 1.1;
+  }
+}
+
+.city-discovery-photo .secret-duck {
+  position: absolute;
+  z-index: 1;
+  transform: translate(-50%, -50%);
+  width: 44px;
+  height: 44px;
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  border-radius: 50%;
+}
+.city-discovery-photo .secret-duck img {
+  width: 23px;
+  height: 23px;
+  opacity: 0.72;
+  filter: sepia(0.4);
+}
+.city-discovery-photo .secret-duck:is(:disabled, :focus-visible) img {
+  filter: drop-shadow(0 0 5px #ffe58d);
+  opacity: 1;
+  scale: 1.28;
+}
+.city-discovery-photo .secret-duck:disabled {
+  background: #153845aa;
+  border: 1px solid #ffc250;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .gold-chip .coin {
+    animation: gold-arrival 0.45s ease-out;
+  }
+  html:not(.reduce-motion) .hp-track :is(.hp-bar-normal, .hp-bar-boss) {
+    transition: width 0.12s ease-out;
+  }
+}
+@keyframes gold-arrival {
+  from {
+    transform: translateY(4px) rotateY(90deg);
+  }
+  to {
+    transform: none;
+  }
+}
+
+.scene-details i {
+  position: absolute;
+  translate: -50% -50%;
+  background: radial-gradient(ellipse, currentColor, transparent 71%);
+  mix-blend-mode: screen;
+  animation: city-light 5.3s infinite alternate ease-in-out;
+}
+[data-light="day"] .scene-details {
+  opacity: 0.55;
+}
+[data-landmark="lucznicza"]:is([data-light="day"], [data-light="golden"])
+  .scene-details
+  i:nth-child(-n + 2) {
+  display: none;
+}
+.castle-hand {
+  position: absolute;
+  left: 66.25%;
+  top: 38.97%;
+  height: 3.3%;
+  width: 1px;
+  background: #ffe08c;
+  transform-origin: top;
+  animation: castle-clock 60s steps(60) infinite;
+}
+.lake-dragonfly {
+  position: absolute;
+  left: 42%;
+  top: 66%;
+  width: clamp(5px, 1.7%, 13px);
+  aspect-ratio: 5;
+  border-radius: 100%;
+  background: linear-gradient(90deg, #163d31, #78d6b8);
+  box-shadow: 0 1px 2px #193a31;
+  animation: dragonfly 12s ease-in-out infinite;
+}
+.lake-dragonfly::after {
+  content: "";
+  position: absolute;
+  inset: -220% 16% -220% 25%;
+  background:
+    radial-gradient(ellipse 66% 40% at 63% 22%, #d7fffbe0, transparent 83%),
+    radial-gradient(ellipse 66% 40% at 37% 78%, #c1ffe4cb, transparent 83%);
+  rotate: -20deg;
+}
+@keyframes dragonfly {
+  0%, 8%, 100% { opacity: 0; }
+  14%, 72% { opacity: .94; }
+  28% {
+    transform: translate(11cqw, -2cqh) rotate(-8deg);
+  }
+  40% {
+    transform: translate(15cqw, 1cqh) rotate(13deg);
+  }
+  83% {
+    transform: translate(24cqw, -1cqh) rotate(-12deg);
+    opacity: 0;
+  }
+}
+@keyframes castle-clock {
+  to {
+    rotate: 1turn;
+  }
+}
+@keyframes city-light {
+  0%,
+  29% {
+    opacity: 0.18;
+  }
+  63% {
+    opacity: 0.7;
+  }
+  100% {
+    opacity: 0.44;
+  }
+}
+
+.scene-details :is(.market-vendor, .market-shoppers, .street-car) {
+  position: absolute;
+  background-size: contain;
+  background-position: bottom center;
+  background-repeat: no-repeat;
+  aspect-ratio: 1;
+  transform-origin: 50% 97%;
+  filter: drop-shadow(0 1px 1px #20120885) brightness(0.77);
+}
+.market-vendor {
+  width: 20%;
+  bottom: 42%;
+  left: 54%;
+  background-image: url("../assets/scene-vendor.webp");
+}
+.market-shoppers {
+  width: 11%;
+  bottom: 48%;
+  left: 31%;
+  background-image: url("../assets/scene-shoppers.webp");
+}
+.scene-details .street-car {
+  width: 8%;
+  bottom: 28%;
+  left: 66%;
+  background-image: url("../assets/scene-car.webp");
+  opacity: 0;
+  animation: street-drive 24s linear infinite;
+}
+@keyframes street-drive {
+  0%,
+  54% {
+    opacity: 0;
+    transform: translate(24%, -14%) scale(0.48);
+  }
+  59% {
+    opacity: 0.94;
+    transform: translate(15%, -9%) scale(0.68);
+  }
+  72% {
+    opacity: 1;
+    transform: translate(-18%, 8%) scale(1.04);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-81%, 36%) scale(1.71);
+  }
+  86% {
+    opacity: 1;
+    transform: translate(-232%, 99%) scale(3.2);
+  }
+  91%,
+  100% {
+    opacity: 0;
+    transform: translate(-680%, 345%) scale(8);
+  }
+}
+.szczecin-scene:is([data-light="night"], [data-light="twilight"]) .scene-details span {
+  filter: brightness(0.66) saturate(0.82);
+}
+
+@media (min-height: 650px) and (max-width: 600px) {
+  .battle-target-stage:has([data-landmark="lucznicza"]) .battle-target-button {
+    translate: 0 min(6vh, 56px);
+  }
+  .battle-target-stage:has([data-landmark="zamek"]) .battle-target-button {
+    translate: 0 min(12vh, 105px);
+  }
+  .battle-target-stage:has([data-landmark="lasztownia"]) .battle-target-button {
+    translate: 0 min(4vh, 38px);
+  }
+}
+.battle-target-stage .combat-target-art:has(.mob-portrait)::after {
+  inset: 85% 4% 1%;
+}
+:is(.battle-target-stage, .arena-stage):has(
+    [data-landmark="waly-chrobrego"],
+    [data-landmark="szmaragdowe"],
+    [data-landmark="park-kasprowicza"]
+  )
+  .combat-target-art:has(.mob-portrait)::after {
+  border: 1px solid #e8ffffba;
+  border-radius: 50%;
+  background: radial-gradient(ellipse, #0925329c 12%, #ffffff26 60%, #ceffff8c);
+  box-shadow:
+    0 0 0 3px #12465b35,
+    0 0 0 4px #d8fcff55;
+}
+.combat-target-art[data-exposed="true"]::before {
+  content: "";
+  position: absolute;
+  inset: -4%;
+  border: 2px solid #ffe269;
+  border-radius: 50%;
+  pointer-events: none;
+  mask: conic-gradient(
+    transparent 8%,
+    black 9% 16%,
+    transparent 17% 33%,
+    black 34% 41%,
+    transparent 42% 58%,
+    black 59% 66%,
+    transparent 67% 83%,
+    black 84% 91%,
+    transparent 92%
+  );
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .combat-target-art[data-exposed="true"]::before {
+    animation: weakness 0.5s ease-out both;
+  }
+  html:not(.reduce-motion, .high-contrast) .combat-target-art[data-boss-id] {
+    animation: boss-enter 0.42s ease-out both;
+  }
+  html:not(.reduce-motion, .high-contrast) .kaczygang-logo > span::after,
+  html:not(.reduce-motion, .high-contrast)
+    :is(.drop-card-duck, .drop-card-epic, .drop-card-rare)
+    .drop-item-icon::after {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    right: 9%;
+    top: 3%;
+    width: 13px;
+    height: 13px;
+    background: #fffce2;
+    clip-path: polygon(47% 0, 58% 40%, 100% 50%, 58% 58%, 50% 100%, 41% 58%, 0 50%, 40% 40%);
+    animation: logo-star 1.15s ease-out both;
+  }
+  .drop-item-icon {
+    position: relative;
+  }
+}
+@keyframes logo-star {
+  0%,
+  43%,
+  100% {
+    opacity: 0;
+    transform: scale(0.3);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(1.35) rotate(100deg);
+  }
+}
+@keyframes weakness {
+  from {
+    transform: scale(1.42) rotate(-23deg);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
+@keyframes boss-enter {
+  from {
+    translate: 0 -10%;
+    scale: 0.86;
+  }
+  68% {
+    translate: 0 3%;
+    scale: 1.04;
+  }
+  to {
+    translate: none;
+    scale: 1;
+  }
+}
+.szczecin-scene[data-boss-scene] .city-stage-vignette {
+  box-shadow: inset 0 0 3rem 0.25rem #06101988;
+}
+
+.szczecin-scene[data-boss-scene] .city-weather {
+  mask-image: radial-gradient(ellipse at 50% 54%, transparent 13%, #000 68%);
+}
+
+.emerald-wave-ripples {
+  position: absolute;
+  inset: auto 0 16%;
+  height: 19%;
+  overflow: hidden;
+  pointer-events: none;
+}
+.emerald-wave-ripples span {
+  position: absolute;
+  inset: 20% 27%;
+  border: 2px solid #c3ffe3;
+  border-radius: 50%;
+  box-shadow: 0 0 8px #9affda80;
+  animation: emerald-wave-expand 720ms ease-out both;
+}
+.emerald-wave-ripples span + span { animation-delay: 150ms; }
+@keyframes emerald-wave-expand {
+  from { transform: scale(.2, .4); opacity: .8; }
+  to { transform: scale(2.2, 1.15); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .emerald-wave-ripples { display: none; }
+}
+html.reduce-motion .emerald-wave-ripples { display: none; }
+
+.quistorp-wave-leaves {
+  position: absolute;
+  inset: auto 16% 15%;
+  height: 24%;
+  pointer-events: none;
+}
+.quistorp-wave-leaves span {
+  position: absolute;
+  inset: auto auto 12% 18%;
+  width: 9px;
+  height: 6px;
+  border-radius: 80% 10%;
+  background: #d3b15b;
+  animation: quistorp-leaf-lift 780ms ease-out both;
+}
+.quistorp-wave-leaves span:nth-child(2) { left: 44%; animation-delay: 80ms; }
+.quistorp-wave-leaves span:nth-child(3) { left: 65%; animation-delay: 150ms; }
+@keyframes quistorp-leaf-lift {
+  from { transform: translate(0, 0) rotate(0); opacity: 0; }
+  20% { opacity: .9; }
+  to { transform: translate(52px, -34px) rotate(145deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .quistorp-wave-leaves { display: none; }
+}
+html.reduce-motion .quistorp-wave-leaves { display: none; }
+
+.station-wave-tickets {
+  position: absolute;
+  inset: auto 17% 12%;
+  height: 22%;
+  pointer-events: none;
+}
+.station-wave-tickets span {
+  position: absolute;
+  inset: auto auto 5% 23%;
+  width: 18px;
+  height: 9px;
+  border: 1px solid #774f32;
+  border-radius: 2px;
+  background: repeating-linear-gradient(90deg, #f8dcae 0 4px, #b29a76 4px 5px);
+  animation: station-ticket-gust 740ms ease-out both;
+}
+.station-wave-tickets span + span { left: 58%; animation-delay: 120ms; }
+@keyframes station-ticket-gust {
+  from { transform: translate(0, 0) rotate(-8deg); opacity: 0; }
+  20% { opacity: .95; }
+  to { transform: translate(58px, -38px) rotate(115deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .station-wave-tickets { display: none; }
+}
+html.reduce-motion .station-wave-tickets { display: none; }
+
+.lasztownia-wave-splash {
+  position: absolute;
+  inset: auto 14% 12%;
+  height: 18%;
+  pointer-events: none;
+}
+.lasztownia-wave-splash span {
+  position: absolute;
+  inset: auto 6% 3%;
+  height: 35%;
+  border-top: 2px solid #c7f7ff;
+  border-radius: 50%;
+  box-shadow: 0 -3px 6px #93ebff60;
+  animation: lasztownia-wake 690ms ease-out both;
+}
+.lasztownia-wave-splash span:nth-child(2) { animation-delay: 105ms; }
+.lasztownia-wave-splash span:nth-child(3) { animation-delay: 210ms; }
+@keyframes lasztownia-wake {
+  from { transform: translateX(-8%) scaleX(.24); opacity: 0; }
+  20% { opacity: .85; }
+  to { transform: translateX(9%) translateY(-16px) scaleX(1.1); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .lasztownia-wave-splash { display: none; }
+}
+html.reduce-motion .lasztownia-wave-splash { display: none; }
+
+.pub-wave-coasters {
+  position: absolute;
+  inset: auto 18% 14%;
+  height: 20%;
+  pointer-events: none;
+}
+.pub-wave-coasters span {
+  position: absolute;
+  inset: auto auto 14% 25%;
+  width: 14px;
+  height: 14px;
+  border: 1px solid #fff0bd;
+  border-radius: 50%;
+  background: radial-gradient(circle, #682842 30%, #e1bb79 34% 64%, #682842 68%);
+  animation: pub-coaster-gust 740ms ease-out both;
+}
+.pub-wave-coasters span + span { left: 62%; animation-delay: 110ms; }
+@keyframes pub-coaster-gust {
+  from { transform: translate(0, 0) rotateY(0) rotateZ(-10deg); opacity: 0; }
+  20% { opacity: .95; }
+  to { transform: translate(46px, -38px) rotateY(315deg) rotateZ(50deg); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pub-wave-coasters { display: none; }
+}
+html.reduce-motion .pub-wave-coasters { display: none; }
+
+.waly-wave-reflections {
+  position: absolute;
+  inset: auto 12% 13%;
+  height: 13%;
+  pointer-events: none;
+}
+.waly-wave-reflections span {
+  position: absolute;
+  inset: auto 7% 25%;
+  height: 3px;
+  border-radius: 50%;
+  background: linear-gradient(90deg, transparent, #ffe2a3, #bbf2ff, transparent);
+  animation: waly-reflection-spread 720ms ease-out both;
+}
+.waly-wave-reflections span + span { bottom: 60%; animation-delay: 130ms; }
+@keyframes waly-reflection-spread {
+  from { transform: scaleX(.24); opacity: 0; }
+  24% { opacity: .8; }
+  to { transform: scaleX(1.15) translateY(9px); opacity: 0; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .waly-wave-reflections { display: none; }
+}
+html.reduce-motion .waly-wave-reflections { display: none; }
+
+.rusalka-leaves {
+  position: absolute;
+  inset: 20% 27% 28% 22%;
+  display: none;
+  pointer-events: none;
+}
+
+.rusalka-leaves span {
+  position: absolute;
+  inset-inline-start: 20%;
+  width: clamp(4px, .75cqw, 9px);
+  aspect-ratio: 1.65;
+  border-radius: 85% 12%;
+  background: linear-gradient(155deg, #c0b875, #657641 67%);
+  animation: rusalka-ambient-leaf-drift 9s linear infinite;
+}
+
+.rusalka-leaves span:nth-child(2) { inset-inline-start: 55%; animation-delay: -3s; }
+.rusalka-leaves span:nth-child(3) { inset-inline-start: 74%; animation-delay: -6s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .rusalka-leaves { display: block; }
+}
+
+@keyframes rusalka-ambient-leaf-drift {
+  0% { opacity: 0; transform: translate(0, 0) rotate(18deg); }
+  20% { opacity: .8; transform: translate(11px, 12px) rotate(70deg); }
+  45% { opacity: .8; transform: translate(3px, 28px) rotate(145deg); }
+  70% { opacity: .55; transform: translate(22px, 48px) rotate(235deg); }
+  100% { opacity: 0; transform: translate(36px, 66px) rotate(355deg); }
+}
+
+/* CSS scenery also runs when the optional Pixi renderer is unavailable. */
+.szczecin-scene:is([data-document-hidden], [data-offscreen]) :is(*, *::before, *::after) {
+  animation-play-state: paused !important;
+}
