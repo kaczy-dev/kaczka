@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import walker from "@/assets/mob-mallard.webp";
+import pigeon from "@/assets/mob-pigeon.webp";
 import type { Zone } from "@/game/data";
 import { Button } from "@/components/ui/button";
 import { SzczecinBackdrop } from "@/components/SzczecinScene";
@@ -41,9 +42,13 @@ export function StreetWalk({ zone, progress, onMove, onDiscover, onFight }: {
         event.preventDefault();
         onMove(event.key === "ArrowLeft" ? -1 : 1);
       }}>
-      <div className="street-walk-scene" style={{ "--street-camera": current.camera } as CSSProperties}>
+      <div className="street-walk-scene" data-discovery={effect?.address === current.address ? current.address : undefined}
+        style={{ "--street-camera": current.camera } as CSSProperties}>
         <SzczecinBackdrop zone={zone} isBoss={false} />
         <div className="street-walk-sidewalk" aria-hidden="true">
+          <div className="street-walk-patrol">
+            <img className="street-walk-pigeon" src={pigeon} alt="" width={32} height={32} />
+          </div>
           <div className="street-walk-doors">
             {streetStops.map(({ address }, index) => (
               <span key={address} data-current={index === stop}>{address}</span>

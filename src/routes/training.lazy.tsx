@@ -32,8 +32,10 @@ export const Route = createLazyFileRoute("/training")({
 });
 
 function TrainingRoute() {
-  const { walk, from } = Route.useSearch();
-  return walk === "lucznicza" ? <StreetTraining from={from} /> : <TrainingPage />;
+  const { walk, from, arena } = Route.useSearch();
+  const initialZoneId = arena === "lucznicza" ? streetZone.id : ZONES[0].id;
+  return walk === "lucznicza" ? <StreetTraining from={from} /> :
+    <TrainingPage key={initialZoneId} initialZoneId={initialZoneId} />;
 }
 
 const streetZone = ZONES.find(zone => zone.landmark === "lucznicza")!;
@@ -61,9 +63,9 @@ function StreetTraining({ from }: { from?: "campaign" | "arena" | "training" }) 
       <header className="flex flex-wrap items-center justify-between gap-2">
         <h1 className="font-display text-2xl">Łucznicza 43–39</h1>
         <Button asChild variant="outline" className="min-h-[44px]">
-          <Link to={from === "arena" ? "/battle" : from === "campaign" ? "/" : "/training"} search={{}}>
-            {from === "arena" ? "Wróć na Arenę" : from === "campaign" ? "Wróć do kampanii" : "Trening bossów"}
-          </Link>
+          {from === "arena" ? <Link to="/battle">Wróć na Arenę</Link> :
+            from === "campaign" ? <Link to="/">Wróć do kampanii</Link> :
+            <Link to="/training" search={{ arena: "lucznicza" }}>Trening bossów</Link>}
         </Button>
       </header>
       {fighting ? (
@@ -82,8 +84,8 @@ function StreetTraining({ from }: { from?: "campaign" | "arena" | "training" }) 
   );
 }
 
-function TrainingPage() {
-  const [zoneId, setZoneId] = useState(ZONES[0].id);
+function TrainingPage({ initialZoneId }: { initialZoneId: number }) {
+  const [zoneId, setZoneId] = useState(initialZoneId);
   const [attempt, setAttempt] = useState(0);
   const [showQuay, setShowQuay] = useState(false);
   const [quayDuel, setQuayDuel] = useState(false);

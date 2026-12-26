@@ -5,6 +5,18 @@ import { rollAffix, affixMods, AFFIX_BY_ID, expectedLegendariesPer1000, rollTier
 import { rollDailyQuests, questProgress, todayKey, QUESTS_PER_DAY } from "../quests";
 import { rolloverDaily } from "../useGameState";
 
+describe("zakup zbiorczy", () => {
+  it("nie kupuje zamiennika po odświeżeniu ofert", () => {
+    const fresh = createInitialState();
+    const offer = { ...fresh.shop[0], price: 20 };
+    const state = { ...fresh, gold: 30, shop: [{ ...offer, id: "nowa-oferta" }] };
+    const result = gameReducer(state, { type: "buyAll", expected: { ids: [offer.id], total: 20 } });
+    expect(result.gold).toBe(30);
+    expect(result.inventory).toEqual(state.inventory);
+    expect(result.shop).toEqual(state.shop);
+  });
+});
+
 describe("seria na Arenie", () => {
   it.each([[1, 0], [4, 0], [5, 1], [10, 2], [15, 3], [20, 3]])(
     "dla %i trafień pokazuje tę samą premię co w obliczeniach obrażeń",

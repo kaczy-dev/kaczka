@@ -24,12 +24,18 @@ try {
     const count = total => street.getByText(`Odkrycia ${total}/3`, { exact: true });
     const next = () => street.getByRole("button", { name: "W prawo →" }).tap();
     await heading(43).waitFor();
+    const pigeon = street.locator(".street-walk-pigeon");
+    const patrol = reducedMotion === "reduce" ? "none" : "street-patrol, street-pigeon-step";
+    assert.equal(await pigeon.evaluate(el => getComputedStyle(el).animationName), patrol);
     await street.getByRole("button", { name: "Sprawdź dzwonek" }).tap();
     await count(1).waitFor();
     await next();
     await heading(41).waitFor();
     await street.getByRole("button", { name: "Zobacz, co niesie przechodzień" }).tap();
     await count(2).waitFor();
+    if (reducedMotion !== "reduce") {
+      assert.equal(await pigeon.evaluate(el => getComputedStyle(el).animationPlayState), "paused");
+    }
 
     await page.reload({ waitUntil: "domcontentloaded" });
     await heading(41).waitFor();
@@ -82,8 +88,10 @@ try {
     await page.waitForURL(url => url.searchParams.get("walk") === "lucznicza" && url.searchParams.get("from") === from);
     await page.getByRole("heading", { name: "Łucznicza 43", exact: true }).waitFor();
     await page.getByRole("link", { name: label, exact: true }).tap();
-    await page.waitForURL(url => url.pathname === route && !url.search);
-    if (from !== "training") await page.locator('.szczecin-scene[data-landmark="lucznicza"]').waitFor();
+    await page.waitForURL(url => url.pathname === route &&
+      (from === "training" ? url.searchParams.get("arena") === "lucznicza" : !url.search));
+    if (from === "training") assert.equal(await page.locator("#training-arena").inputValue(), "2");
+    else await page.locator('.szczecin-scene[data-landmark="lucznicza"]').waitFor();
     console.log(`${from}: direct walk entry and return OK`);
     await page.close();
   }

@@ -1,11 +1,56 @@
 import {
-  BoxGeometry, Color, DirectionalLight, Group, HemisphereLight, Mesh, MeshStandardMaterial,
-  PerspectiveCamera, Scene, WebGPURenderer, type Material,
+  BoxGeometry, Color, DirectionalLight, ExtrudeGeometry, Group, HemisphereLight, Mesh,
+  MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene,
+  Shape, WebGPURenderer, type Material,
 } from "three/webgpu";
 import { GLTFLoader } from "three/addons/loaders/GLTFLoader.js";
 import modelUrl from "@/assets/dzwigozaur-pilot.glb?url";
 import { craneCamera, craneFieldOfView, craneTarget, initialCraneAngle, type QuayView } from "./craneView";
 import { quayStops } from "./quayStops";
+
+function createHarborBoat() {
+  const boat = new Group();
+  const hull = new MeshStandardMaterial({ color: 0x8e3931, roughness: 0.62 });
+  const cabin = new MeshStandardMaterial({ color: 0xd1bb97, roughness: 0.74 });
+  const glass = new MeshStandardMaterial({ color: 0x375661, roughness: 0.29 });
+  const outline = new Shape();
+  outline.moveTo(-0.62, -0.15);
+  outline.lineTo(0.27, -0.19);
+  outline.quadraticCurveTo(0.56, -0.17, 0.72, 0);
+  outline.quadraticCurveTo(0.56, 0.17, 0.27, 0.19);
+  outline.lineTo(-0.62, 0.15);
+  outline.closePath();
+  const hullMesh = new Mesh(
+    new ExtrudeGeometry(outline, { depth: 0.14, bevelSize: 0.022, bevelThickness: 0.022, bevelSegments: 1, curveSegments: 5 }),
+    hull,
+  );
+  hullMesh.rotation.x = Math.PI / 2;
+  hullMesh.position.y = 0.12;
+  boat.add(hullMesh);
+  for (const [material, width, height, depth, x, y] of [
+    [cabin, 0.51, 0.23, 0.31, -0.15, 0.23],
+    [glass, 0.39, 0.09, 0.32, -0.15, 0.27],
+    [hull, 0.095, 0.16, 0.095, -0.3, 0.4],
+  ] as const) {
+    const part = new Mesh(new BoxGeometry(width, height, depth), material);
+    part.position.set(x, y, 0);
+    boat.add(part);
+  }
+  const vessel = new Group();
+  vessel.position.set(0, -0.29, 1.55);
+  vessel.add(boat);
+  const wakeMaterial = new MeshBasicMaterial({
+    color: 0xb6d9d7, transparent: true, opacity: 0.45, depthWrite: false,
+  });
+  const wakeGeometry = new PlaneGeometry(0.95, 0.033);
+  for (const side of [-1, 1]) {
+    const foam = new Mesh(wakeGeometry, wakeMaterial);
+    foam.rotation.set(-Math.PI / 2, 0, side * 0.21, "YXZ");
+    foam.position.set(-1.04, -0.013, side * 0.21);
+    vessel.add(foam);
+  }
+  return { vessel, boat, wakeMaterial };
+}
 
 function createQuay(explore: boolean) {
   const quay = new Group();
@@ -69,11 +114,19 @@ export async function createCraneView(
   const renderer = new WebGPURenderer({ antialias: true, forceWebGL: true, alpha: mode !== "gallery" });
   const scene = new Scene();
   if (mode === "gallery") scene.background = new Color(0x171f32);
-  const camera = new PerspectiveCamera(craneFieldOfView, 1, 0.1, 50);
+  const camera = new PerspectiveCamera(mode === "explore" ? 46 : craneFieldOfView, 1, 0.1, 50);
   let angle = initialCraneAngle;
   let hookProgress = 0;
   let quayPosition = 0;
   let size: ResizeObserver | undefined;
+  let visibility: IntersectionObserver | undefined;
+  let animation = 0;
+  let elapsed = 0;
+  let previousFrame: number | undefined;
+  let inView = false;
+  const motion = window.matchMedia("(prefers-reduced-motion: reduce)");
+  const boat = mode === "explore" ? createHarborBoat() : undefined;
+  if (boat) scene.add(boat.vessel);
   let destroyed = false;
   const canvas = renderer.domElement;
 
@@ -81,6 +134,12 @@ export async function createCraneView(
     if (destroyed) return;
     destroyed = true;
     size?.disconnect();
+    visibility?.disconnect();
+    if (boat) {
+      document.removeEventListener("visibilitychange", syncAnimation);
+      motion.removeEventListener("change", syncAnimation);
+      cancelAnimationFrame(animation);
+    }
     const geometries = new Set<Mesh["geometry"]>();
     const materials = new Set<Material>();
     scene.traverse((node) => {
@@ -99,8 +158,8 @@ export async function createCraneView(
   function draw() {
     if (destroyed) return;
     if (mode === "explore") {
-      camera.position.set(quayPosition + 0.45, 1.7, 5.2);
-      camera.lookAt(quayPosition, 1.58, -0.45);
+      camera.position.set(quayPosition + 0.45, 1.85, 6.7);
+      camera.lookAt(quayPosition, 1.12, -0.45);
     } else {
       const position = craneCamera(angle + (transparent ? 0.12 * hookProgress : 0), camera.aspect);
       camera.position.set(position.x, position.y, position.z);
@@ -116,6 +175,29 @@ export async function createCraneView(
     camera.updateProjectionMatrix();
     renderer.setSize(width, height);
     draw();
+  }
+
+  function syncAnimation() {
+    cancelAnimationFrame(animation);
+    previousFrame = undefined;
+    if (!destroyed && inView && !document.hidden && !motion.matches) {
+      animation = requestAnimationFrame(animateBoat);
+    }
+  }
+
+  function animateBoat(now: number) {
+    if (!boat || destroyed || !inView || document.hidden || motion.matches) return;
+    if (previousFrame !== undefined) elapsed += Math.min(now - previousFrame, 50) / 1000;
+    previousFrame = now;
+    const course = elapsed / 7;
+    boat.vessel.position.x = 5.6 * Math.sin(course);
+    boat.vessel.position.z = 2.45 - 0.9 * Math.cos(course);
+    boat.vessel.rotation.y = -Math.atan2(0.9 * Math.sin(course), 5.6 * Math.cos(course));
+    boat.boat.position.y = 0.027 * Math.sin(elapsed * 2.4);
+    boat.boat.rotation.x = 0.06 * Math.sin(elapsed * 1.8);
+    boat.wakeMaterial.opacity = 0.4 + 0.12 * Math.sin(elapsed * 2.8);
+    draw();
+    animation = requestAnimationFrame(animateBoat);
   }
 
   try {
@@ -146,6 +228,15 @@ export async function createCraneView(
     resize();
     size = new ResizeObserver(resize);
     size.observe(host);
+    if (boat) {
+      visibility = new IntersectionObserver(([entry]) => {
+        inView = entry.isIntersecting;
+        syncAnimation();
+      });
+      visibility.observe(host);
+      document.addEventListener("visibilitychange", syncAnimation);
+      motion.addEventListener("change", syncAnimation);
+    }
     const boom = model.scene.getObjectByName("CraneBoom");
     const hook = model.scene.getObjectByName("CraneHook");
     const cable = model.scene.getObjectByName("CraneCable");

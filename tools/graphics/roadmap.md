@@ -42,6 +42,15 @@ Eksperymentalne ramię i hak 3D uruchamia parametr `?crane=3d` przy jakości Ult
 
 W pięciu lokalnych próbach na wariant przy 390 × 800 px mediana p95 odstępów klatek wyniosła 16,8 ms w obu wariantach. Mediana od dotknięcia do dwóch klatek po pojawieniu się obrażeń wyniosła 36,3 ms dla 2,5D i 48,1 ms dla 3D. To ponad budżet 10% dla dotyku. Domyślna Łasztownia zachowuje 2,5D, a model 3D pozostaje opcjonalną próbą.
 
+## Następny cykl 3D i żywych map
+
+1. **Łasztownia.** Spacer 3D ma łódź z profilowanym kadłubem i śladem na wodzie. Poszerzony kadr obejmuje nabrzeże i rzekę. Playwright przy 390 × 844 px potwierdził ruch w kadrze, statyczny widok przy ograniczonym ruchu, dotykową zmianę przystanków oraz powrót ze starcia. Do osobnego sprawdzenia zostały widoczność łodzi z każdego przystanku i pauza poza ekranem.
+2. **Łucznicza i Niebuszewo.** Podzielić scenę na budynki, chodnik i jezdnię. Prowadzić postacie po wyznaczonych trasach, zatrzymywać je przy interakcjach i dać każdej mapie własną krótką scenkę. Porównać kadr z referencjami architektury. W pierwszej kolejności sprawdzić pionowy ekran 320 px.
+3. **Zasoby.** Przygotować w Blenderze modułowe fasady, rekwizyty i postacie. Eksportować GLB do Three.js. Dla każdego zasobu z zewnętrznej biblioteki zapisać źródło, licencję i wymagany podpis. Porównać rozmiar i czas wczytania przed dodaniem tekstur KTX2.
+4. **Pozostałe mapy.** Wprowadzać po jednej scenie. Manhattan dostaje ruch przy straganach, Klatka 43 krótkie scenki przy wejściu, a tereny zielone ruch gałęzi i tafli wody. Na każdej arenie sprawdzić czytelność HP, przeciwnika i ostrzeżenia o ataku.
+5. **Hybryda spaceru i walki.** Zachować punkt powrotu po pojedynku. Podczas wejścia na arenę przekazać kamerę walce, a po pojedynku odtworzyć pozycję spaceru. Three.js ładować przy wejściu do 3D, a panoramę i efekty areny obsługiwać przez bieżący renderer PixiJS.
+6. **Odbiór mobilny.** Sprawdzić dotyk, obrót ekranu, pauzę po ukryciu karty, ograniczony ruch i powrót do panoramy przy braku GPU. Porównać p95 czasu klatki i opóźnienie dotyku z ekranem 2,5D, zanim scena przejdzie z pilotażu do domyślnego trybu.
+
 ## Pomiary i narzędzia
 
 Próba zamykająca oprawę walki w Edge objęła dziesięć aren, Furię, Wir oraz ograniczony ruch.

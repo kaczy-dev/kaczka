@@ -24,6 +24,17 @@ export interface ShopOffer {
   price: number;
 }
 
+export function planBulkPurchase(shop: readonly ShopOffer[], gold: number) {
+  const offers: ShopOffer[] = [];
+  let remaining = gold;
+  for (const offer of [...shop].sort((a, b) => a.price - b.price)) {
+    if (offer.price > remaining) break;
+    offers.push(offer);
+    remaining -= offer.price;
+  }
+  return { offers, remaining, total: gold - remaining };
+}
+
 export interface LifetimeTotals {
   clicks: number;
   kills: number;
@@ -152,7 +163,7 @@ type Action =
   | { type: "toggleAutoEquipBetter" }
   | { type: "sellTierAtMost"; maxTier: Tier }
   | { type: "equipBestPerSlot" }
-  | { type: "buyAll" }
+  | { type: "buyAll"; expected?: { ids: string[]; total: number } }
   | { type: "clearLog" }
   | { type: "castSkill"; id: SkillId }
   | { type: "prestige" }
@@ -875,21 +886,17 @@ function baseReducer(state: GameState, action: Action): GameState {
       return { ...state, inventory: inv, equipped, log: pushLog(state.log, `✨ Założono najlepsze (${swaps} slot${swaps === 1 ? "" : "y"})`) };
     }
     case "buyAll": {
-      let gold = state.gold;
-      let shop = [...state.shop];
-      let inv = [...state.inventory];
-      let bought = 0;
-      // Najtaniej najpierw, by zmaksymalizować liczbę zakupów.
-      const sorted = [...shop].sort((a, b) => a.price - b.price);
-      for (const o of sorted) {
-        if (gold < o.price) continue;
-        gold -= o.price;
-        inv.push(o.item);
-        shop = shop.filter((x) => x.id !== o.id);
-        bought++;
-      }
+      const { offers, remaining, total } = planBulkPurchase(state.shop, state.gold);
+      const bought = offers.length;
       if (bought === 0) return state;
-      return { ...state, gold, shop, inventory: inv, log: pushLog(state.log, `🛒 Kupiono ${bought} przedmiot${bought === 1 ? "" : "y"} ze sklepu`) };
+      if (action.expected && (action.expected.total !== total || action.expected.ids.length !== bought ||
+        offers.some((offer, index) => offer.id !== action.expected?.ids[index]))) return state;
+      const purchasedIds = new Set(offers.map(offer => offer.id));
+      return {
+        ...state, gold: remaining, shop: state.shop.filter(offer => !purchasedIds.has(offer.id)),
+        inventory: [...state.inventory, ...offers.map(offer => offer.item)],
+        log: pushLog(state.log, `🛒 Kupiono ${bought} przedmiot${bought === 1 ? "" : "y"} ze sklepu`),
+      };
     }
     case "castSkill": {
       state = rolloverDaily(state);

@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { sellPrice, type GameState, type useGameState } from "@/game/useGameState";
+import { planBulkPurchase, sellPrice, type GameState, type useGameState } from "@/game/useGameState";
 import type { Item, Tier } from "@/game/data";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -32,11 +32,18 @@ function saleSummary(items: Item[]) {
 
 export function MobileQuickActions({ tab, state, dispatch, setTab }: Props) {
   const [sale, setSale] = useState<"common" | "rare" | null>(null);
+  const [confirmPurchase, setConfirmPurchase] = useState(false);
   const group = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
   const common = tab === "inv" ? state.inventory.filter(item => item.tier === "common") : [];
   const rareOrLess = tab === "inv" ? state.inventory.filter(item => TIER_ORDER.indexOf(item.tier) <= 1) : [];
   const selectedItems = sale === "common" ? common : rareOrLess;
+  const purchase = tab === "shop" ? planBulkPurchase(state.shop, state.gold) : null;
+  const restoreFocus = (event: Event) => {
+    event.preventDefault();
+    const button = trigger.current;
+    (button?.isConnected && !button.disabled ? button : group.current)?.focus({ preventScroll: true });
+  };
   let actions: QuickAction[] = [];
 
   if (tab === "inv") {
@@ -49,7 +56,7 @@ export function MobileQuickActions({ tab, state, dispatch, setTab }: Props) {
   } else if (tab === "shop") {
     const canAfford = state.shop.some(offer => state.gold >= offer.price);
     actions = [
-      { label: "Kup co się da", icon: "🛒", onClick: () => dispatch({ type: "buyAll" }), disabled: !canAfford },
+      { label: "Kup co się da", icon: "🛒", onClick: () => setConfirmPurchase(true), disabled: !canAfford },
       { label: "Autozakładanie", icon: "🪄", onClick: () => dispatch({ type: "toggleAutoEquipBetter" }), active: state.autoEquipBetter },
       { label: "Sprzęt", icon: "🎒", onClick: () => setTab("inv") },
     ];
@@ -93,11 +100,7 @@ export function MobileQuickActions({ tab, state, dispatch, setTab }: Props) {
       <AlertDialog open={sale !== null && tab === "inv"} onOpenChange={open => {
         if (!open) setSale(null);
       }}>
-        <AlertDialogContent className="mobile-sale-dialog" onCloseAutoFocus={event => {
-          event.preventDefault();
-          const button = trigger.current;
-          (button?.isConnected && !button.disabled ? button : group.current)?.focus({ preventScroll: true });
-        }}>
+        <AlertDialogContent className="mobile-sale-dialog" onCloseAutoFocus={restoreFocus}>
           <AlertDialogHeader>
             <AlertDialogTitle>Sprzedać przedmioty?</AlertDialogTitle>
             <AlertDialogDescription>
@@ -110,6 +113,30 @@ export function MobileQuickActions({ tab, state, dispatch, setTab }: Props) {
               if (!sale || !selectedItems.length) return;
               dispatch(sale === "common" ? { type: "sellAllCommon" } : { type: "sellTierAtMost", maxTier: "rare" });
             }}>Sprzedaj</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+      <AlertDialog open={confirmPurchase && tab === "shop"} onOpenChange={setConfirmPurchase}>
+        <AlertDialogContent className="mobile-sale-dialog" onCloseAutoFocus={restoreFocus}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Kupić przedmioty?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {purchase?.offers.length
+                ? `${purchase.offers.length} szt. za ${purchase.total.toLocaleString("pl-PL")} złota · Zostanie ${purchase.remaining.toLocaleString("pl-PL")} złota`
+                : "Brak ofert mieszczących się w budżecie."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          {!!purchase?.offers.length && (
+            <ul className="max-h-40 space-y-1 overflow-y-auto text-sm">
+              {purchase.offers.map(offer => <li key={offer.id}>{offer.item.name} · {offer.price.toLocaleString("pl-PL")} złota</li>)}
+            </ul>
+          )}
+          <AlertDialogFooter className="grid grid-cols-2 gap-2">
+            <AlertDialogCancel className="m-0 min-h-[44px]">Anuluj</AlertDialogCancel>
+            <AlertDialogAction className="min-h-[44px]" disabled={!purchase?.offers.length} onClick={() => {
+              if (!purchase?.offers.length) return;
+              dispatch({ type: "buyAll", expected: { ids: purchase.offers.map(offer => offer.id), total: purchase.total } });
+            }}>Kup przedmioty</AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>

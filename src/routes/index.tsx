@@ -10,7 +10,9 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { lazy, memo, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { hasPublicSupabaseConfig } from "@/integrations/supabase/publicConfig";
-import { useGameState, equipmentImpact, lootUpgrade, type GameState } from "@/game/useGameState";
+import { useGameState, equipmentImpact, lootUpgrade, sellPrice, type GameState } from "@/game/useGameState";
+import { useMobileCombat } from "@/hooks/use-mobile";
+import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useAutoRankSubmit } from "@/hooks/useAutoRankSubmit";
 import { StrategyHud } from "@/components/StrategyHud";
 import { ZONES, MAX_UPGRADE, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
@@ -227,6 +229,12 @@ function KaczygangPage() {
     }
   }, []);
   const openShop = useCallback(() => openMobilePanel("shop"), [openMobilePanel]);
+  const [lastPurchasedId, setLastPurchasedId] = useState<string | null>(null);
+  const showPurchasedItem = useCallback((itemId: string) => {
+    setLastPurchasedId(itemId);
+    openMobilePanel("inv");
+  }, [openMobilePanel]);
+  const clearPurchasedItem = useCallback(() => setLastPurchasedId(null), []);
 
   const zone = ZONES[state.zoneId];
   const selectZone = useCallback((zoneId: number) => dispatch({ type: "selectZone", zoneId }), [dispatch]);
@@ -542,9 +550,11 @@ function KaczygangPage() {
                 dispatch={dispatch}
                 returnToCombat={returnToCombat}
                 onOpenShop={openShop}
+                lastPurchasedId={lastPurchasedId}
+                onDismissPurchase={clearPurchasedItem}
               />
             </TabsContent>
-            <TabsContent value="shop"><ShopPanel state={state} dispatch={dispatch} /></TabsContent>
+            <TabsContent value="shop"><ShopPanel state={state} dispatch={dispatch} onShowPurchased={showPurchasedItem} /></TabsContent>
             <TabsContent value="quests">
               <div className="space-y-4">
                 {panel === "quests" && (
@@ -647,9 +657,16 @@ type InventoryProps = Pick<GameState, "inventory" | "equipped" | "gold" | "stats
   dispatch: ReturnType<typeof useGameState>["dispatch"];
   returnToCombat: () => void;
   onOpenShop: () => void;
+  lastPurchasedId: string | null;
+  onDismissPurchase: () => void;
 };
 
-const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, onOpenShop, ...state }: InventoryProps) {
+const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, onOpenShop, lastPurchasedId, onDismissPurchase, ...state }: InventoryProps) {
+  const mobile = useMobileCombat();
+  const [saleId, setSaleId] = useState<string | null>(null);
+  const saleTrigger = useRef<HTMLButtonElement>(null);
+  const saleItem = saleId ? state.inventory.find(item => item.id === saleId) : undefined;
+
   function onEquip(item: Item) {
     const { label, before, after } = equipmentImpact(state, item);
     dispatch({ type: "equip", itemId: item.id });
@@ -670,6 +687,13 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   const comparisonId = useId();
   const searchId = useId();
   const searchRef = useRef<HTMLInputElement>(null);
+  const purchaseRef = useRef<HTMLElement>(null);
+  const purchased = lastPurchasedId ? state.inventory.find(item => item.id === lastPurchasedId) : undefined;
+
+  useEffect(() => {
+    if (!lastPurchasedId) return;
+    purchaseRef.current?.focus();
+  }, [lastPurchasedId]);
 
   useEffect(() => setFilters(readInventoryFilters()), []);
   useEffect(() => {
@@ -719,6 +743,21 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
 
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
+      {purchased && (
+        <section ref={purchaseRef} tabIndex={-1} aria-label="Ostatni zakup"
+          className="space-y-2 rounded-lg border border-primary/40 bg-background p-2 focus-visible:outline-2 focus-visible:outline-primary">
+          <h3 className="font-display text-sm">Ostatni zakup</h3>
+          <EquipmentItem item={purchased} />
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" className="min-h-[44px]" disabled={state.equipped[purchased.slot]?.id === purchased.id}
+              onClick={() => { onDismissPurchase(); onEquip(purchased); }}>Załóż zakup</Button>
+            <Button type="button" variant="outline" className="min-h-[44px]" onClick={() => {
+              onDismissPurchase();
+              searchRef.current?.focus();
+            }}>Zamknij podgląd zakupu</Button>
+          </div>
+        </section>
+      )}
       <div>
         <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
           <h3 className="font-display text-base">Założone</h3>
@@ -980,7 +1019,12 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                   </Button>
                   <Button size="sm" variant="ghost" className="h-11 min-w-11 sm:h-8 sm:min-w-0 px-2 text-xs text-destructive"
                     aria-label={`Sprzedaj ${it.name}`}
-                    onClick={() => dispatch({ type: "sell", itemId: it.id })}>💰</Button>
+                    onClick={event => {
+                      if (mobile) {
+                        saleTrigger.current = event.currentTarget;
+                        setSaleId(it.id);
+                      } else dispatch({ type: "sell", itemId: it.id });
+                    }}>💰</Button>
                 </div>
               </div>
               <div id={isExpanded ? comparisonId : undefined} className={`cmp-panel tier-${it.tier} ${isExpanded ? "cmp-panel-open" : ""}`}>
@@ -1076,16 +1120,38 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
           </div>
         )}
       </div>
+      <AlertDialog open={saleId !== null} onOpenChange={open => { if (!open) setSaleId(null); }}>
+        <AlertDialogContent className="mobile-sale-dialog" onCloseAutoFocus={event => {
+          event.preventDefault();
+          const trigger = saleTrigger.current;
+          (trigger?.isConnected ? trigger : searchRef.current)?.focus({ preventScroll: true });
+        }}>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Sprzedać przedmiot?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {saleItem ? `${saleItem.name} · +${sellPrice(saleItem).toLocaleString("pl-PL")} złota.` : "Przedmiot jest już niedostępny."}
+              {saleItem && state.equipped[saleItem.slot]?.id === saleItem.id && " Przedmiot jest założony. Sprzedaż zwolni jego slot."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter className="grid grid-cols-2 gap-2">
+            <AlertDialogCancel className="m-0 min-h-[44px]">Anuluj</AlertDialogCancel>
+            <AlertDialogAction className="min-h-[44px]" disabled={!saleItem} onClick={() => {
+              if (saleItem) dispatch({ type: "sell", itemId: saleItem.id });
+            }}>Sprzedaj</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 });
 
-function ShopPanel({ state, dispatch }: {
+function ShopPanel({ state, dispatch, onShowPurchased }: {
   state: Pick<GameState, "gold" | "shop" | "shopRefreshIn" | "equipped" | "stats" | "prestige" | "inventory">;
   dispatch: InventoryProps["dispatch"];
+  onShowPurchased: (itemId: string) => void;
 }) {
   const [pending, setPending] = useState<{ offerId: string; itemId: string; index: number } | null>(null);
-  const [purchaseNotice, setPurchaseNotice] = useState("");
+  const [purchasedItem, setPurchasedItem] = useState<Item | null>(null);
   const titleRef = useRef<HTMLHeadingElement>(null);
   const offersRef = useRef<HTMLDivElement>(null);
 
@@ -1094,7 +1160,7 @@ function ShopPanel({ state, dispatch }: {
     const purchased = state.inventory.find(item => item.id === pending.itemId);
     setPending(null);
     if (!purchased || state.shop.some(offer => offer.id === pending.offerId)) return;
-    setPurchaseNotice(`Kupiono ${purchased.name}. Przedmiot jest w plecaku.`);
+    setPurchasedItem(purchased);
     const buttons = Array.from(offersRef.current?.querySelectorAll<HTMLButtonElement>("[data-shop-buy]") ?? []);
     const next = buttons.slice(pending.index).find(button => !button.disabled)
       ?? buttons.slice(0, pending.index).reverse().find(button => !button.disabled)
@@ -1108,12 +1174,19 @@ function ShopPanel({ state, dispatch }: {
         <div>
           <h3 ref={titleRef} tabIndex={-1} className="font-display text-base">Bagienny Sklep</h3>
           <p className="text-xs text-muted-foreground">Masz {state.gold.toLocaleString("pl-PL")} złota</p>
-          <p role="status" aria-atomic="true" className="text-xs text-muted-foreground">{purchaseNotice}</p>
+          <p role="status" aria-atomic="true" className="text-xs text-muted-foreground">
+            {purchasedItem && `Kupiono ${purchasedItem.name}. Przedmiot jest w plecaku.`}
+          </p>
         </div>
         <Button size="sm" variant="outline" className="min-h-[44px]" onClick={() => dispatch({ type: "refreshShop" })} disabled={state.gold < 25}>
           <RefreshCw aria-hidden /> Odśwież · 25 złota
         </Button>
       </div>
+      {purchasedItem && state.inventory.some(item => item.id === purchasedItem.id) && (
+        <Button type="button" variant="outline" className="min-h-[44px]" onClick={() => onShowPurchased(purchasedItem.id)}>
+          Pokaż w plecaku
+        </Button>
+      )}
       <p className="text-xs text-muted-foreground">Auto-odświeżenie za {state.shopRefreshIn} pokonanych przeciwników</p>
       {state.shop.length === 0 && <p className="text-sm italic">Pusto — wykupiłeś wszystko!</p>}
       <div ref={offersRef} className="space-y-2">
