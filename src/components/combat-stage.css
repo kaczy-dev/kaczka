@@ -140,7 +140,7 @@ html.high-contrast .combat-level-notice {
   }
 
   :is(.arena-stage, .battle-target-stage):has(> .szczecin-scene[data-landmark="pub-klatka-43"]) > .combat-target-status {
-    width: min(74%, 26rem);
+    width: min(70%, 26rem);
     margin-inline: .5rem auto;
   }
 

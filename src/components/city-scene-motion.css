@@ -35,14 +35,17 @@
 .city-local-guest[data-place="lucznicza"] { left: 67%; bottom: 12%; }
 .city-local-guest[data-place="dworzec-niebuszewo"] { left: 67%; bottom: 39%; width: 3%; }
 .city-local-guest[data-place="manhattan"] { left: 38%; bottom: 17%; width: 6%; }
-.city-local-guest[data-place="pub-klatka-43"] { left: 73%; bottom: 55.8%; width: 12%; }
+.city-local-guest[data-place="pub-klatka-43"] { left: 70.5%; bottom: 55.4%; width: 12%; }
 .city-local-guest[data-place="pub-klatka-43"] .city-guest-portrait {
   /* Match the slope of the counter in the panorama and hide the lower apron. */
-  clip-path: polygon(0 0, 100% 0, 100% 99%, 0 92%);
+  clip-path: polygon(0 0, 100% 0, 100% 94%, 0 84%);
 }
 .city-local-guest[data-guest="polo"][data-place="lucznicza"] { left: 61%; bottom: 11%; width: 4.7%; }
 .city-local-guest[data-guest="polo"][data-place="dworzec-niebuszewo"] { left: 61%; bottom: 38%; width: 3.5%; }
 .szczecin-scene[data-light="night"] .city-local-guest img { filter: brightness(.65) saturate(.73); }
+.szczecin-scene .city-local-guest[data-place="pub-klatka-43"] img {
+  filter: brightness(.83) sepia(.24) saturate(1.15);
+}
 .city-guest-prop {
   position: absolute;
   inset: 18% auto auto 70%;
