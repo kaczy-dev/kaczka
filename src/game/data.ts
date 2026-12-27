@@ -1,4 +1,5 @@
 import { streetPieces } from "./streetSet";
+import { rusalkaPieces } from "./rusalkaSet";
 
 export type Tier = "common" | "rare" | "epic" | "duck";
 export type Slot = "weapon" | "helmet" | "armor" | "amulet";
@@ -44,6 +45,7 @@ export const ZONES: Zone[] = [
   },
   {
     id: 1, name: "Park Kasprowicza", landmark: "park-kasprowicza", unlockLevel: 5,
+    souvenirs: { armor: [rusalkaPieces.armor], amulet: [rusalkaPieces.amulet] },
     place: "Mostek nad Rusałką", waveWeakness: "finisher",
     baseHp: 80, baseGold: 9, baseXp: 14,
     mobs: [

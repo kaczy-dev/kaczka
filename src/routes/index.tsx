@@ -2,8 +2,10 @@ import { useCombatCombo } from "@/hooks/useCombatCombo";
 import { campaignComboTalentMs } from "@/game/campaignTalents";
 import type { CSSProperties } from "react";
 import { scenes } from "@/graphics/scenes";
-import { brokenEquipmentSet, breaksPortSet, isPortPiece, missingPortPieces, portPieceName, portRewardWins, portSetCount } from "@/game/portSet";
+import { brokenEquipmentSet, breaksPortSet, isPortPiece, portSetCount } from "@/game/portSet";
+import { missingSetPieces, setRewards, setRewardWins, type SetRewardKey } from "@/game/setRewards";
 import { isStreetPiece, streetComboGraceMs, streetSetCount } from "@/game/streetSet";
+import { isRusalkaPiece, rusalkaSetCount } from "@/game/rusalkaSet";
 import { ComboMeter } from "@/components/ComboMeter";
 import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
@@ -579,6 +581,7 @@ function KaczygangPage() {
             <TabsContent value="inv">
               <InventoryPanel
                 portReward={state.portReward}
+                rusalkaReward={state.rusalkaReward}
                 inventory={state.inventory}
                 equipped={state.equipped}
                 gold={state.gold}
@@ -727,7 +730,7 @@ function CampaignForge({ inventory, equipped, gold, dispatch }: Pick<InventoryPr
   );
 }
 
-type InventoryProps = Pick<GameState, "inventory" | "equipped" | "gold" | "stats" | "prestige" | "portReward"> & {
+type InventoryProps = Pick<GameState, "inventory" | "equipped" | "gold" | "stats" | "prestige" | SetRewardKey> & {
   dispatch: ReturnType<typeof useGameState>["dispatch"];
   returnToCombat: () => void;
   onOpenShop: () => void;
@@ -821,29 +824,34 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   const shown = filtered.slice(0, visibleCount);
   const nextCount = Math.min(INVENTORY_BATCH_SIZE, filtered.length - shown.length);
   const filtersActive = tierFilter !== "all" || slotFilter !== "all" || query.trim() !== "";
-  const portWins = state.portReward?.wins ?? 0;
-  const missingPort = missingPortPieces(state.inventory, state.equipped);
 
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
       <CampaignForge inventory={state.inventory} equipped={state.equipped} gold={state.gold} dispatch={dispatch} />
-      {portWins > 0 && !state.portReward?.claimed && (
-        <section className="space-y-2 rounded-lg border p-3" aria-label="Nagroda za Łasztownię">
-          <h3 className="font-display text-sm">Zestaw portowy · {portWins}/{portRewardWins}</h3>
-          {portWins < portRewardWins ? (
-            <p className="text-sm">Pokonaj bossa Łasztowni w kampanii {portRewardWins - portWins} {portWins === 2 ? "raz" : "razy"}, aby odebrać brakującą część.</p>
-          ) : missingPort.length > 0 ? (
+      {(Object.keys(setRewards) as SetRewardKey[]).map(key => {
+        const progress = state[key];
+        if (!progress?.wins || progress.claimed) return null;
+        const reward = setRewards[key];
+        const missing = missingSetPieces(key, state.inventory, state.equipped);
+        const remaining = setRewardWins - progress.wins;
+        return (
+          <section key={key} className="space-y-2 rounded-lg border p-3" aria-label={`Nagroda · ${reward.title}`}>
+          <h3 className="font-display text-sm">{reward.title} · {progress.wins}/{setRewardWins}</h3>
+          {remaining > 0 ? (
+            <p className="text-sm">Pokonaj bossa {reward.place} w kampanii jeszcze {remaining} {remaining === 1 ? "raz" : "razy"}, aby odebrać brakującą część.</p>
+          ) : missing.length > 0 ? (
             <div className="flex flex-wrap gap-2">
-              {missingPort.map(slot => (
+              {missing.map(({ slot, name }) => (
                 <Button key={slot} type="button" className="min-h-11"
-                  onClick={() => dispatch({ type: "claimPortPiece", slot })}>
-                  Odbierz {portPieceName(slot)}
+                  onClick={() => dispatch({ type: "claimSetPiece", reward: key, slot })}>
+                  Odbierz {name}
                 </Button>
               ))}
             </div>
           ) : <p className="text-sm">Masz już obie części zestawu.</p>}
-        </section>
-      )}
+          </section>
+        );
+      })}
       {purchased && (
         <section ref={purchaseRef} tabIndex={-1} aria-label="Ostatni zakup"
           className="space-y-2 rounded-lg border border-primary/40 bg-background p-2 focus-visible:outline-2 focus-visible:outline-primary">
@@ -1136,6 +1144,13 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                     {it.saleLocked ? "Odblokuj sprzedaż" : "Zablokuj sprzedaż"}
                   </Button>
                   <section className="inventory-comparison-summary" aria-label="Wynik porównania">
+                    {(isRusalkaPiece(it) || brokenEquipmentSet(state.equipped, it) === "Wiatr znad Rusałki") && (
+                      <p className="mb-2 text-sm">
+                        <strong>Wiatr znad Rusałki</strong> · {rusalkaSetCount(state.equipped)}/2
+                        {!isEquipped && ` → ${rusalkaSetCount({ ...state.equipped, [it.slot]: it })}/2 po założeniu`}
+                        <span className="block">Pierwsze pokonanie celu podczas Piórowego Wiru wydłuża go o 1 s w kampanii.</span>
+                      </p>
+                    )}
                     {(isStreetPiece(it) || brokenEquipmentSet(state.equipped, it) === "Ekipa spod 43") && (
                       <p className="mb-2 text-sm">
                         <strong>Ekipa spod 43</strong> · {streetSetCount(state.equipped)}/2

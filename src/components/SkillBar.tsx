@@ -200,7 +200,7 @@ export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
           const cdPct = cd ? Math.min(1, cdLeft / def.cdMs) : 0;
           const readyPct = Math.round((1 - cdPct) * 100);
           const activePct = active && def.durationMs > 0
-            ? Math.round(((rt.activeUntil - now) / def.durationMs) * 100)
+            ? Math.min(100, Math.round(((rt.activeUntil - now) / def.durationMs) * 100))
             : 0;
           const cdSec = countdown(cdLeft, cdLeft < 3000 ? 100 : 1000);
           const activeSec = countdown(Math.max(0, rt.activeUntil - now), 100);

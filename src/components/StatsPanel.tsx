@@ -16,6 +16,7 @@ import { ACHIEVEMENTS } from "@/game/achievements";
 import { furyStyles, isActive, SKILL_BY_ID, waveStyles, whirlwindStyles } from "@/game/skills";
 import { portSetCount } from "@/game/portSet";
 import { streetSetCount } from "@/game/streetSet";
+import { rusalkaSetCount } from "@/game/rusalkaSet";
 import { campaignTalentLevel, campaignTalents, campaignTalentTiers } from "@/game/campaignTalents";
 import { expectedLegendariesPer1000 } from "@/game/data";
 import { formatDuration } from "@/game/events";
@@ -82,7 +83,7 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
             ].map(style => style && style.id !== "base" ? style.name : "").filter(Boolean).join(" · ") || "Podstawowe"}</dd>
           </div>
           <div><dt className="text-muted-foreground">Założone zestawy</dt>
-            <dd>Portowy {portSetCount(state.equipped)}/2 · Ekipa spod 43 {streetSetCount(state.equipped)}/2</dd>
+            <dd>Portowy {portSetCount(state.equipped)}/2 · Ekipa spod 43 {streetSetCount(state.equipped)}/2 · Wiatr znad Rusałki {rusalkaSetCount(state.equipped)}/2</dd>
           </div>
         </dl>
         {t.bossKills === 0 ? <p className="text-sm">Następny cel · Pokonaj pierwszego bossa, by odblokować specjalizacje.</p>

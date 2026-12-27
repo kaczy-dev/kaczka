@@ -1,17 +1,10 @@
 import type { Item } from "./data";
 import { isStreetPiece, streetSetCount } from "./streetSet";
+import { isRusalkaPiece, rusalkaSetCount } from "./rusalkaSet";
 
 const portPieces = { weapon: "Hak Dźwigozaura", amulet: "Zawieszka z puszki paprykarza" };
-export const portRewardWins = 3;
-export const portRewardSlots = ["weapon", "amulet"] as const;
-export type PortRewardSlot = typeof portRewardSlots[number];
+export type PortRewardSlot = keyof typeof portPieces;
 type Equipment = Partial<Record<Item["slot"], Item>>;
-
-export function missingPortPieces(inventory: readonly Item[], equipped: Equipment) {
-  return portRewardSlots.filter(slot =>
-    equipped[slot]?.name !== portPieces[slot] &&
-    !inventory.some(item => item.slot === slot && item.name === portPieces[slot]));
-}
 
 export function portPieceName(slot: PortRewardSlot) {
   return portPieces[slot];
@@ -35,6 +28,9 @@ export function brokenEquipmentSet(equipped: Equipment, item: Item) {
   const current = equipped[item.slot];
   if (current && isStreetPiece(current) && !isStreetPiece(item) && streetSetCount(equipped) === 2) {
     return "Ekipa spod 43";
+  }
+  if (current && isRusalkaPiece(current) && !isRusalkaPiece(item) && rusalkaSetCount(equipped) === 2) {
+    return "Wiatr znad Rusałki";
   }
 }
 

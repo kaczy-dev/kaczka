@@ -1,8 +1,10 @@
 import { counterMultiplier, type Counter } from "./bossReaction";
 import { enemyPhase } from "./enemyTraits";
+import { extendRusalkaWhirlwind, rusalkaSetCount } from "./rusalkaSet";
 import { campaignWaveTalentMultiplier, campaignTalentLevel, campaignTalents, type CampaignTalent } from "./campaignTalents";
 import { campaignTalentTiers, readAdvancedCampaignTalents, talentCooldownReduction, type AdvancedCampaignTalents } from "./campaignTalents";
-import { brokenEquipmentSet, missingPortPieces, portPieceName, portRewardWins, portSetCount, portWaveMultiplier, type PortRewardSlot } from "./portSet";
+import { brokenEquipmentSet, portSetCount, portWaveMultiplier, type PortRewardSlot } from "./portSet";
+import { missingSetPieces, readSetReward, setRewards, setRewardWins, setRewardZone, type SetRewardKey, type SetRewardProgress } from "./setRewards";
 import { furyStyles, triggerFury, waveStyles, whirlwindProfile, type FuryStyle, type WaveStyle, type WhirlwindStyle } from "./skills";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
@@ -133,7 +135,8 @@ export interface GameState {
   campaignTalent?: CampaignTalent;
   advancedCampaignTalents?: AdvancedCampaignTalents;
   portWave?: "ready" | "spent";
-  portReward?: { wins: number; claimed: boolean };
+  portReward?: SetRewardProgress;
+  rusalkaReward?: SetRewardProgress;
   whirlwindStyle: WhirlwindStyle;
 
   // v3 additions
@@ -159,6 +162,7 @@ type Action =
   | { type: "tick"; dt: number; campaign?: boolean }
   | { type: "click"; dmg?: number; crit?: boolean; combo?: number; counter?: Counter; at?: number; campaign?: boolean }
   | { type: "claimPortPiece"; slot: PortRewardSlot }
+  | { type: "claimSetPiece"; reward: SetRewardKey; slot: Slot }
   | { type: "setFuryStyle"; style: FuryStyle }
   | { type: "selectZone"; zoneId: number }
   | { type: "spendPoint"; stat: keyof PlayerStats }
@@ -448,10 +452,8 @@ export function hydrate(raw: any): GameState {
     campaignTalent: campaignTalents.find(talent => talent.id === loaded?.campaignTalent)?.id,
     advancedCampaignTalents: readAdvancedCampaignTalents(loaded?.advancedCampaignTalents),
     portWave: loaded?.portWave === "ready" || loaded?.portWave === "spent" ? loaded.portWave : undefined,
-    portReward: {
-      wins: Number.isSafeInteger(loaded?.portReward?.wins) ? Math.min(portRewardWins, Math.max(0, loaded.portReward.wins)) : 0,
-      claimed: loaded?.portReward?.claimed === true,
-    },
+    portReward: readSetReward(loaded?.portReward),
+    rusalkaReward: readSetReward(loaded?.rusalkaReward),
     whirlwindStyle: whirlwindProfile(loaded?.whirlwindStyle).id,
     roundHistory: readRoundHistory(loaded?.roundHistory, legacyRoundReward, roundsWon),
     lastRoundRewardIsLive: false,
@@ -693,11 +695,16 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   newState.mobHp = nextHp;
   newState.mobMaxHp = nextHp;
   newState.portWave = undefined;
-  if (opts.campaign && isBoss && ZONES[s.zoneId].landmark === "lasztownia") {
-    newState.portReward = {
-      wins: Math.min(portRewardWins, (s.portReward?.wins ?? 0) + 1),
-      claimed: s.portReward?.claimed ?? false,
-    };
+  if (opts.campaign && rusalkaSetCount(s.equipped) === 2) {
+    const wir = extendRusalkaWhirlwind(newState.skills.wir, Date.now());
+    if (wir !== newState.skills.wir) newState.skills = { ...newState.skills, wir };
+  }
+  if (opts.campaign && isBoss) {
+    const key = (Object.keys(setRewards) as SetRewardKey[]).find(reward => setRewards[reward].landmark === ZONES[s.zoneId].landmark);
+    if (key) {
+      const progress = readSetReward(s[key]);
+      newState[key] = { ...progress, wins: Math.min(setRewardWins, progress.wins + 1) };
+    }
   }
 
   return { state: newState, killed: true, goldGain: gold, xpGain: xp, wasBoss: isBoss };
@@ -843,14 +850,19 @@ function baseReducer(state: GameState, action: Action): GameState {
         stats: { ...state.stats, [action.stat]: state.stats[action.stat] + 1 },
       };
     }
-    case "claimPortPiece": {
-      if (!state.portReward || state.portReward.claimed || state.portReward.wins < portRewardWins ||
-          !missingPortPieces(state.inventory, state.equipped).includes(action.slot)) return state;
-      const item = { ...generateItem(6, action.slot, "rare"), name: portPieceName(action.slot) };
+    case "claimPortPiece":
+    case "claimSetPiece": {
+      const key = action.type === "claimPortPiece" ? "portReward" : action.reward;
+      const progress = state[key];
+      if (!progress || progress.claimed || progress.wins < setRewardWins) return state;
+      const piece = missingSetPieces(key, state.inventory, state.equipped).find(piece => piece.slot === action.slot);
+      const zone = setRewardZone(key);
+      if (!piece || !zone) return state;
+      const item = { ...generateItem(zone.id, piece.slot, "rare"), name: piece.name };
       return {
         ...state,
         inventory: [...state.inventory, item],
-        portReward: { ...state.portReward, claimed: true },
+        [key]: { ...progress, claimed: true },
       };
     }
     case "equip": {
@@ -1113,6 +1125,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         campaignTalent: state.campaignTalent,
         advancedCampaignTalents: state.advancedCampaignTalents,
         portReward: state.portReward,
+        rusalkaReward: state.rusalkaReward,
         whirlwindStyle: state.whirlwindStyle,
         totals: state.totals,
         achievements: state.achievements,
@@ -1217,10 +1230,24 @@ export function useGameState(mode: "campaign" | "standard" = "standard") {
   const [loaded, setLoaded] = useState(false);
   const paused = useRef(true);
   const checkpoint = useRef<GameState | null>(null);
+  const pendingSave = useRef<number | undefined>(undefined);
+
+  function flushCheckpoint() {
+    window.clearTimeout(pendingSave.current);
+    pendingSave.current = undefined;
+    const snapshot = checkpoint.current;
+    if (!snapshot) return;
+    try {
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        ...snapshot, lastRoundRewardIsLive: undefined, offlineSummary: null,
+      }));
+    } catch {}
+  }
 
   useEffect(() => {
     let timer: number | undefined;
     function pause() {
+      if (pendingSave.current !== undefined) flushCheckpoint();
       paused.current = true;
       window.clearInterval(timer);
     }
@@ -1248,6 +1275,8 @@ export function useGameState(mode: "campaign" | "standard" = "standard") {
       else resume();
     }
     function onReplaced() {
+      window.clearTimeout(pendingSave.current);
+      pendingSave.current = undefined;
       if (paused.current) return;
       const save = readLocalGame();
       if (save) dispatch({ type: "load", state: { ...save, lastSavedTs: Date.now() } });
@@ -1268,12 +1297,8 @@ export function useGameState(mode: "campaign" | "standard" = "standard") {
 
   useEffect(() => {
     if (!loaded || paused.current) return;
-    const snapshot = { ...state, lastSavedTs: Date.now() };
-    checkpoint.current = snapshot;
-    try {
-      const toSave = { ...snapshot, lastRoundRewardIsLive: undefined, offlineSummary: null };
-      localStorage.setItem(SAVE_KEY, JSON.stringify(toSave));
-    } catch {}
+    checkpoint.current = { ...state, lastSavedTs: Date.now() };
+    if (pendingSave.current === undefined) pendingSave.current = window.setTimeout(flushCheckpoint, 400);
   }, [loaded, state]);
 
   /** Wykonaj klik z rzutem krytycznym — zwraca info dla UI. */

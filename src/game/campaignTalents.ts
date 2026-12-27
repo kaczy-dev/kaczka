@@ -1,5 +1,6 @@
 import { portSetCount } from "./portSet";
 import { streetSetCount } from "./streetSet";
+import { rusalkaSetCount } from "./rusalkaSet";
 import type { Item } from "./data";
 
 export const campaignTalentLevel = 5;
@@ -15,7 +16,7 @@ export const campaignTalentTiers = {
     { id: "steady-wind", name: "Stały wiatr", description: "Piórowy Wir odnawia się o 5 s szybciej." },
   ],
   20: [
-    { id: "set-mastery", name: "Mistrz kompletu", description: "Pełny Zestaw portowy lub Ekipa spod 43 daje +0,12 s na kolejny cios combo." },
+    { id: "set-mastery", name: "Mistrz kompletu", description: "Dowolny pełny zestaw daje +0,12 s na kolejny cios combo." },
     { id: "independent", name: "Własna droga", description: "Bez pełnego zestawu masz +0,12 s na kolejny cios combo." },
   ],
 } as const;
@@ -43,7 +44,7 @@ export function campaignComboTalentMs(state: Parameters<typeof activeCampaignTal
 }) {
   const base = activeCampaignTalent(state) === "rhythm" ? 100 : 0;
   const talent = state.level >= 20 ? state.advancedCampaignTalents?.[20] : undefined;
-  const complete = portSetCount(state.equipped) === 2 || streetSetCount(state.equipped) === 2;
+  const complete = portSetCount(state.equipped) === 2 || streetSetCount(state.equipped) === 2 || rusalkaSetCount(state.equipped) === 2;
   return base + ((talent === "set-mastery" && complete) || (talent === "independent" && !complete) ? 120 : 0);
 }
 

@@ -4,6 +4,23 @@ import { prestigePointsFor, prestigeMultiplier, canPrestige, PRESTIGE_MIN_LEVEL 
 import { rollAffix, affixMods, AFFIX_BY_ID, expectedLegendariesPer1000, rollTier, type Item } from "../data";
 import { rollDailyQuests, questProgress, todayKey, QUESTS_PER_DAY } from "../quests";
 import { comboWindowMs, rolloverDaily } from "../useGameState";
+import { rusalkaPieces } from "../rusalkaSet";
+
+it("przedłuża Wir za pokonanie celu tylko raz na użycie w kampanii", () => {
+  const base = createInitialState();
+  const item = base.shop[0].item;
+  const state = { ...base, level: 12, mobHp: 1, equipped: {
+    armor: { ...item, id: "coat", slot: "armor" as const, name: rusalkaPieces.armor },
+    amulet: { ...item, id: "medal", slot: "amulet" as const, name: rusalkaPieces.amulet },
+  } };
+  const active = gameReducer(state, { type: "castSkill", id: "wir", campaign: true });
+  const hit = { type: "click", campaign: true, dmg: 1 } as const;
+  expect(gameReducer(active, { ...hit, campaign: false }).skills.wir).toEqual(active.skills.wir);
+  const extended = gameReducer(active, hit);
+  expect(extended.skills.wir.activeUntil).toBe(active.skills.wir.activeUntil + 1000);
+  const loaded = hydrate({ ...extended, mobHp: 1 });
+  expect(gameReducer(loaded, hit).skills.wir).toEqual(extended.skills.wir);
+});
 
 describe("Specjalizacje Furii w kampanii", () => {
   it("odblokowuje wybór po bossie i przedłuża Furię tylko raz", () => {

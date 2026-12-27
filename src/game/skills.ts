@@ -101,6 +101,7 @@ export interface SkillRuntime {
   activeUntil: number;
   furyTriggered?: boolean;
   whirlwindStyle?: WhirlwindStyle;
+  rusalkaExtended?: boolean;
 }
 
 export const whirlwindStyles = [
