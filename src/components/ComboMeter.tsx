@@ -1,6 +1,6 @@
 import { COMBO_WINDOW_MS, canFinishBoss, comboBonus, type GameState } from "@/game/useGameState";
 
-export function ComboMeter({ combo, state }: { combo: number; state: GameState }) {
+export function ComboMeter({ combo, state, windowMs = COMBO_WINDOW_MS }: { combo: number; state: GameState; windowMs?: number }) {
   const bonus = comboBonus(combo);
   const finishingRange = combo > 0 && canFinishBoss(state, combo + 1);
   return (
@@ -15,7 +15,7 @@ export function ComboMeter({ combo, state }: { combo: number; state: GameState }
         ))}
       </span>}
       {combo > 0 && <span key={combo} className="combo-window" aria-hidden
-        style={{ animationDuration: `${COMBO_WINDOW_MS}ms` }} />}
+        style={{ animationDuration: `${windowMs}ms` }} />}
     </div>
   );
 }

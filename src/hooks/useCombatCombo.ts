@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, useState } from "react";
 import { COMBO_WINDOW_MS } from "@/game/useGameState";
 
-export function useCombatCombo(encounter: string) {
+export function useCombatCombo(encounter: string, windowMs = COMBO_WINDOW_MS) {
   const [combo, setCombo] = useState(0);
   const hits = useRef(0);
   const lastHit = useRef(-Infinity);
@@ -12,15 +12,15 @@ export function useCombatCombo(encounter: string) {
     lastHit.current = -Infinity;
     setCombo(0);
     return () => window.clearTimeout(timer.current);
-  }, [encounter]);
+  }, [encounter, windowMs]);
 
   function registerHit() {
     const now = performance.now();
-    hits.current = now - lastHit.current < COMBO_WINDOW_MS ? hits.current + 1 : 1;
+    hits.current = now - lastHit.current < windowMs ? hits.current + 1 : 1;
     lastHit.current = now;
     setCombo(hits.current);
     window.clearTimeout(timer.current);
-    timer.current = window.setTimeout(() => setCombo(0), COMBO_WINDOW_MS);
+    timer.current = window.setTimeout(() => setCombo(0), windowMs);
     return hits.current;
   }
 

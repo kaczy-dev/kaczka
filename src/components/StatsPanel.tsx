@@ -13,9 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ACHIEVEMENTS } from "@/game/achievements";
+import { furyStyles, isActive, SKILL_BY_ID, waveStyles } from "@/game/skills";
 import { expectedLegendariesPer1000 } from "@/game/data";
 import { formatDuration } from "@/game/events";
-import type { useGameState } from "@/game/useGameState";
+import { autoDps, clickDamage, comboWindowMs, critChance, critMult, MAX_VITALITY, type useGameState } from "@/game/useGameState";
 
 const EventsCharts = lazy(() =>
   import("@/components/EventsCharts").then(({ EventsCharts }) => ({ default: EventsCharts })),
@@ -24,18 +25,40 @@ const ScreenshotGallery = lazy(() =>
   import("@/components/ScreenshotGallery").then(({ ScreenshotGallery }) => ({ default: ScreenshotGallery })),
 );
 
+function StylePicker<T extends string>({ name, options, selected, onSelect }: {
+  name: string;
+  options: readonly { id: T; name: string; description: string }[];
+  selected: T;
+  onSelect: (id: T) => void;
+}) {
+  return options.map(style => (
+    <label key={style.id} className="flex min-h-11 items-center gap-3 rounded-lg border p-2 has-checked:border-primary has-checked:bg-primary/10">
+      <input type="radio" name={name} className="size-5 shrink-0 accent-primary"
+        checked={selected === style.id} onChange={() => onSelect(style.id)} />
+      <span className="text-sm"><strong className="block">{style.name}</strong>{style.description}</span>
+    </label>
+  ));
+}
+
 export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
   state: ReturnType<typeof useGameState>["state"];
   dispatch: ReturnType<typeof useGameState>["dispatch"];
   dps: number;
   clickDmg: number;
 }) {
-  const rows: { key: "strength"|"dexterity"|"vitality"; label: string; desc: string }[] = [
-    { key: "strength",  label: "💪 Siła",      desc: "+2 dmg / +0.03× mnożnik krytu" },
-    { key: "dexterity", label: "🏹 Zręczność", desc: "+1 auto DPS / +0.5% szans krytu" },
-    { key: "vitality",  label: "❤️ Witalność", desc: "rezerwa na przyszłość" },
-  ];
+  const { strength, dexterity, vitality } = state.stats;
+  const stronger = { ...state, stats: { ...state.stats, strength: strength + 1 } };
+  const quicker = { ...state, stats: { ...state.stats, dexterity: dexterity + 1 } };
+  const preview = (before: number, after: number) => before === after
+    ? before.toLocaleString("pl-PL")
+    : `${before.toLocaleString("pl-PL")} → ${after.toLocaleString("pl-PL")}`;
+  const rows = [
+    { key: "strength", label: "💪 Siła", desc: `Cios ${preview(clickDamage(state), clickDamage(stronger))} · Krytyk ${preview(critMult(state), critMult(stronger))}×` },
+    { key: "dexterity", label: "🏹 Zręczność", desc: `DPS ${preview(autoDps(state), autoDps(quicker))} · Szansa krytyka ${preview(critChance(state) * 100, critChance(quicker) * 100)}%` },
+    { key: "vitality", label: "❤️ Witalność", desc: `Czas na kolejny cios combo ${preview(comboWindowMs(vitality) / 1000, comboWindowMs(vitality + 1) / 1000)} s` },
+  ] as const;
   const t = state.totals;
+  const furyActive = isActive(state.skills.furia, Date.now());
   const expectedPer1000 = expectedLegendariesPer1000();
   const actualPer1000 = t.kills > 0 ? (t.legendaryDrops / t.kills) * 1000 : 0;
   return (
@@ -48,17 +71,45 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
           </Badge>
         </div>
         {rows.map(r => (
-          <div key={r.key} className="flex flex-col sm:flex-row items-start sm:items-center gap-2">
+          <div key={r.key} className="flex items-center gap-2">
             <div className="flex-1">
               <div className="font-semibold">{r.label}: {state.stats[r.key]}</div>
               <div className="text-xs text-muted-foreground">{r.desc}</div>
             </div>
-            <Button size="sm" disabled={state.unspentPoints <= 0}
-              onClick={() => dispatch({ type: "spendPoint", stat: r.key })}>+1</Button>
+            <Button size="sm" className="min-h-11 min-w-11" aria-label={`${r.label} +1`}
+              disabled={state.unspentPoints <= 0 || (r.key === "vitality" && vitality >= MAX_VITALITY)}
+              onClick={() => dispatch({ type: "spendPoint", stat: r.key })}>
+              {r.key === "vitality" && vitality >= MAX_VITALITY ? "Maks." : "+1"}
+            </Button>
           </div>
         ))}
       </Card>
 
+      <Card className="space-y-2 p-3">
+        <h3 className="font-display text-base">Furia Dzioba · kampania</h3>
+        {t.bossKills === 0 ? <p className="text-sm">Pokonaj pierwszego bossa, żeby wybrać specjalizację.</p> : (
+          <fieldset disabled={furyActive} className="grid gap-2">
+            <legend className="mb-2 text-sm text-muted-foreground">
+              {furyActive ? "Poczekaj, aż Furia wygaśnie." : "Premia działa raz na użycie Furii. Zmiana jest darmowa."}
+            </legend>
+            <StylePicker name="campaign-fury" options={furyStyles} selected={state.furyStyle}
+              onSelect={style => dispatch({ type: "setFuryStyle", style })} />
+          </fieldset>
+        )}
+      </Card>
+
+      {t.bossKills > 0 && (
+        <Card className="space-y-2 p-3">
+          <h3 className="font-display text-base">Złota Fala · kampania</h3>
+          {state.level < SKILL_BY_ID.fala.unlockLevel
+            ? <p className="text-sm">Wybór od poziomu {SKILL_BY_ID.fala.unlockLevel}.</p>
+            : <fieldset className="grid gap-2">
+                <legend className="mb-2 text-sm text-muted-foreground">Wariant zadziała przy kolejnym użyciu Fali.</legend>
+                <StylePicker name="campaign-wave" options={waveStyles} selected={state.waveStyle}
+                  onSelect={style => dispatch({ type: "setWaveStyle", style })} />
+              </fieldset>}
+        </Card>
+      )}
       <Card className="p-2 sm:p-3 space-y-2">
         <h3 className="font-display text-base">📊 Łącznie</h3>
         <div className="grid grid-cols-2 gap-x-3 gap-y-1 text-sm">

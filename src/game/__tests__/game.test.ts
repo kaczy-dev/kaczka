@@ -3,7 +3,70 @@ import { createInitialState, comboBonus, rollAttack, equipmentImpact, lootUpgrad
 import { prestigePointsFor, prestigeMultiplier, canPrestige, PRESTIGE_MIN_LEVEL } from "../prestige";
 import { rollAffix, affixMods, AFFIX_BY_ID, expectedLegendariesPer1000, rollTier, type Item } from "../data";
 import { rollDailyQuests, questProgress, todayKey, QUESTS_PER_DAY } from "../quests";
-import { rolloverDaily } from "../useGameState";
+import { comboWindowMs, rolloverDaily } from "../useGameState";
+
+describe("Specjalizacje Furii w kampanii", () => {
+  it("odblokowuje wybór po bossie i przedłuża Furię tylko raz", () => {
+    const base = createInitialState();
+    const select = { type: "setFuryStyle", style: "shift" } as const;
+    expect(gameReducer(base, select).furyStyle).toBe("base");
+    const unlocked = gameReducer({ ...base, totals: { ...base.totals, bossKills: 1 } }, select);
+    const active = gameReducer(hydrate(unlocked), { type: "castSkill", id: "furia" });
+    const hit = { type: "click", combo: 5, dmg: 1 } as const;
+    const extended = gameReducer(active, hit);
+    expect(extended.skills.furia.activeUntil).toBe(active.skills.furia.activeUntil + 1000);
+    expect(gameReducer(hydrate(extended), hit).skills.furia).toEqual(extended.skills.furia);
+    expect(gameReducer(extended, { ...select, style: "riposte" }).furyStyle).toBe("shift");
+  });
+
+  it("rozróżnia kontrę i zwykły atak na odsłoniętego bossa", () => {
+    const base = createInitialState();
+    const active = gameReducer({ ...base, furyStyle: "riposte" }, { type: "castSkill", id: "furia" });
+    const hit = { type: "click", dmg: 1 } as const;
+    expect(gameReducer(active, { ...hit, counter: "exposed" }).skills).toEqual(active.skills);
+    const riposte = gameReducer(active, { ...hit, counter: "perfect" });
+    expect(riposte.skills.furia.cdUntil).toBe(active.skills.furia.cdUntil - 3000);
+    expect(gameReducer(riposte, { ...hit, counter: true }).skills).toEqual(riposte.skills);
+  });
+});
+
+describe("Złota Fala w kampanii", () => {
+  const cast = { type: "castSkill", id: "fala", campaign: true } as const;
+  it("Przypływ skraca odnowienie tylko w oknie bossa kampanii", () => {
+    const base = createInitialState();
+    const boss = { ...base, level: 5, mobIndex: 9, mobHp: 900, mobMaxHp: 1000,
+      totals: { ...base.totals, bossKills: 1 } };
+    const tide = gameReducer(boss, { type: "setWaveStyle", style: "tide" });
+    const start = Date.now();
+    const after = gameReducer(tide, cast);
+    expect(after.skills.fala.cdUntil).toBeLessThan(start + 32000);
+    expect(after.skills.fala.cdUntil).toBeGreaterThanOrEqual(start + 31000);
+    expect(gameReducer(tide, { ...cast, campaign: false }).skills.fala.cdUntil).toBeGreaterThanOrEqual(start + 35000);
+    expect(gameReducer({ ...tide, mobHp: 500 }, cast).skills.fala.cdUntil).toBeGreaterThanOrEqual(start + 35000);
+    expect(gameReducer(after, { type: "setWaveStyle", style: "ferry" }).skills).toEqual(after.skills);
+  });
+  it("Ostatni prom działa od dokładnie 20% HP po wczytaniu zapisu", () => {
+    const base = createInitialState();
+    const state = hydrate({ ...base, level: 5, waveStyle: "ferry", mobHp: 200, mobMaxHp: 1000,
+      totals: { ...base.totals, bossKills: 1 } });
+    expect(gameReducer(state, cast).mobHp).toBe(200 - Math.round(clickDamage(state) * 8 * 1.15));
+    expect(gameReducer({ ...state, mobHp: 201 }, cast).mobHp).toBe(201 - clickDamage(state) * 8);
+  });
+});
+
+describe("Witalność", () => {
+  it("wydłuża serię i zwraca nadwyżkę z dawnego zapisu tylko raz", () => {
+    expect(comboWindowMs(1)).toBe(1500);
+    expect(comboWindowMs(2)).toBe(1520);
+    const base = createInitialState();
+    const loaded = hydrate({ ...base, stats: { ...base.stats, vitality: 19 }, unspentPoints: 2 });
+    expect(loaded.stats.vitality).toBe(16);
+    expect(comboWindowMs(loaded.stats.vitality)).toBe(1800);
+    expect(loaded.unspentPoints).toBe(5);
+    expect(hydrate(loaded).unspentPoints).toBe(5);
+    expect(gameReducer(loaded, { type: "spendPoint", stat: "vitality" }).unspentPoints).toBe(5);
+  });
+});
 
 describe("zakup zbiorczy", () => {
   it("nie kupuje zamiennika po odświeżeniu ofert", () => {

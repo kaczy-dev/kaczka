@@ -7,6 +7,7 @@ import type { GameState } from "@/game/useGameState";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface Props {
+  campaign?: boolean;
   state: GameState;
   onCast: (id: SkillId) => void;
   visibleSkills?: readonly SkillId[];
@@ -86,10 +87,10 @@ function SkillTooltipBody({
   );
 }
 
-export function SkillBar({ state, onCast, visibleSkills }: Props) {
+export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const terrainWaveBonus = goldenWaveMultiplier(state) / 8;
-  const waveBonus = waveDamageMultiplier(state, now) / 8;
+  const waveBonus = waveDamageMultiplier(state, now, campaign ? state.waveStyle : "base") / 8;
   const bar = useRef<HTMLDivElement>(null);
   const previousTime = useRef(now);
   useEffect(() => {

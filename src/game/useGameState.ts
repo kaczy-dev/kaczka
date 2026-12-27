@@ -1,5 +1,6 @@
 import { counterMultiplier, type Counter } from "./bossReaction";
 import { enemyPhase } from "./enemyTraits";
+import { furyStyles, triggerFury, waveStyles, type FuryStyle, type WaveStyle } from "./skills";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
@@ -124,6 +125,8 @@ export interface GameState {
   lastSavedTs: number | null;
   offlineSummary: OfflineSummary | null;
   skills: SkillsState;
+  furyStyle: FuryStyle;
+  waveStyle: WaveStyle;
 
   // v3 additions
   /** Wersja zapisu — używana przez migracje. */
@@ -146,7 +149,8 @@ export interface GameState {
 type Action =
   | { type: "setRoundTarget"; target: number }
   | { type: "tick"; dt: number }
-  | { type: "click"; dmg?: number; crit?: boolean }
+  | { type: "click"; dmg?: number; crit?: boolean; combo?: number; counter?: Counter; at?: number }
+  | { type: "setFuryStyle"; style: FuryStyle }
   | { type: "selectZone"; zoneId: number }
   | { type: "spendPoint"; stat: keyof PlayerStats }
   | { type: "equip"; itemId: string }
@@ -165,7 +169,8 @@ type Action =
   | { type: "equipBestPerSlot" }
   | { type: "buyAll"; expected?: { ids: string[]; total: number } }
   | { type: "clearLog" }
-  | { type: "castSkill"; id: SkillId }
+  | { type: "castSkill"; id: SkillId; campaign?: boolean }
+  | { type: "setWaveStyle"; style: WaveStyle }
   | { type: "prestige" }
   | { type: "claimQuest"; questId: string }
   | { type: "refreshDaily" }
@@ -250,6 +255,11 @@ export function critMult(s: GameState): number {
 }
 
 export const COMBO_WINDOW_MS = 1500;
+export const MAX_VITALITY = 16;
+
+export function comboWindowMs(vitality: number) {
+  return COMBO_WINDOW_MS + (Math.min(MAX_VITALITY, Math.max(1, vitality)) - 1) * 20;
+}
 
 export function comboBonus(combo: number) {
   return Math.min(3, Math.floor(combo / 5));
@@ -340,6 +350,8 @@ function initialState(): GameState {
     lastSavedTs: Date.now(),
     offlineSummary: null,
     skills: emptySkills(),
+    furyStyle: "base",
+    waveStyle: "base",
     version: SAVE_VERSION,
     mobAffix: null,
     prestige: emptyPrestige(),
@@ -417,6 +429,8 @@ export function hydrate(raw: any): GameState {
     lastSavedTs: typeof loaded?.lastSavedTs === "number" ? loaded.lastSavedTs : null,
     offlineSummary: null,
     skills: { ...emptySkills(), ...(loaded?.skills ?? {}) },
+    furyStyle: furyStyles.find(style => style.id === loaded?.furyStyle)?.id ?? "base",
+    waveStyle: waveStyles.find(style => style.id === loaded?.waveStyle)?.id ?? "base",
     roundHistory: readRoundHistory(loaded?.roundHistory, legacyRoundReward, roundsWon),
     lastRoundRewardIsLive: false,
     version: SAVE_VERSION,
@@ -435,6 +449,10 @@ export function hydrate(raw: any): GameState {
     expeditionPostcards: collectExpeditionPostcards(loaded?.expeditionPostcards, roundsWon - expedition.startRounds),
     cityStamps: readCityStamps(loaded?.cityStamps),
   };
+  if (Number.isSafeInteger(merged.stats.vitality) && merged.stats.vitality > MAX_VITALITY) {
+    merged.unspentPoints += merged.stats.vitality - MAX_VITALITY;
+    merged.stats.vitality = MAX_VITALITY;
+  }
   return rolloverDaily(merged);
 }
 
@@ -726,11 +744,22 @@ function baseReducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "load": return action.state;
     case "reset": return initialState();
+    case "setWaveStyle": {
+      if (!state.totals.bossKills || state.level < SKILL_BY_ID.fala.unlockLevel) return state;
+      return { ...state, waveStyle: action.style };
+    }
+    case "setFuryStyle": {
+      if (!state.totals.bossKills || isActive(state.skills.furia, Date.now())) return state;
+      return { ...state, furyStyle: action.style };
+    }
     case "click": {
       const dmg = action.dmg ?? applyEnemyTrait(state, clickDamage(state), 1, !!action.crit, Date.now());
+      const fury = triggerFury(state.skills.furia, state.furyStyle, action.at ?? Date.now(),
+        action.combo ?? 0, action.counter === true || action.counter === "perfect");
       const after = dealDamage(state, dmg);
       return {
         ...after,
+        skills: fury === state.skills.furia ? after.skills : { ...after.skills, furia: fury },
         totals: {
           ...after.totals,
           clicks: after.totals.clicks + 1,
@@ -766,6 +795,7 @@ function baseReducer(state: GameState, action: Action): GameState {
     }
     case "spendPoint": {
       if (state.unspentPoints <= 0) return state;
+      if (action.stat === "vitality" && state.stats.vitality >= MAX_VITALITY) return state;
       return {
         ...state,
         unspentPoints: state.unspentPoints - 1,
@@ -909,6 +939,10 @@ function baseReducer(state: GameState, action: Action): GameState {
         return { ...state, log: pushLog(state.log, `⏳ ${def.name} niegotowe`) };
       }
       const newRt = startSkill(def, rt, now);
+      const waveStyle = action.campaign ? state.waveStyle : "base";
+      if (action.id === "fala" && waveStyle === "tide" && goldenWaveWindow(state)?.timing === "active") {
+        newRt.cdUntil -= 4000;
+      }
       let next: GameState = {
         ...state,
         skills: { ...state.skills, [action.id]: newRt },
@@ -916,7 +950,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         log: pushLog(state.log, `${def.icon} ${def.name}!`),
       };
       if (action.id === "fala") {
-        const dmg = Math.round(clickDamage(state) * waveDamageMultiplier(state, now));
+        const dmg = Math.round(clickDamage(state) * waveDamageMultiplier(state, now, waveStyle));
         const res = dealDamageEx(next, dmg, { goldMul: 1.5 });
         next = {
           ...res.state,
@@ -1009,6 +1043,8 @@ function baseReducer(state: GameState, action: Action): GameState {
       return {
         ...fresh,
         // Zachowujemy meta-postęp:
+        furyStyle: state.furyStyle,
+        waveStyle: state.waveStyle,
         totals: state.totals,
         achievements: state.achievements,
         autoSellCommon: state.autoSellCommon,
@@ -1107,7 +1143,7 @@ function readLocalGame(): GameState | null {
   }
 }
 
-export function useGameState() {
+export function useGameState(mode: "campaign" | "standard" = "standard") {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [loaded, setLoaded] = useState(false);
   const paused = useRef(true);
@@ -1173,8 +1209,10 @@ export function useGameState() {
 
   /** Wykonaj klik z rzutem krytycznym — zwraca info dla UI. */
   function performClick(combo = 0, counter: Counter = false) {
-    const hit = rollAttack(state, combo, Date.now(), Math.random(), counter);
-    dispatch({ type: "click", dmg: hit.dmg, crit: hit.crit });
+    const at = Date.now();
+    const hit = rollAttack(state, combo, at, Math.random(), counter);
+    const strike = mode === "campaign" ? { combo, counter, at } : {};
+    dispatch({ type: "click", dmg: hit.dmg, crit: hit.crit, ...strike });
     return hit;
   }
 

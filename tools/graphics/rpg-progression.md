@@ -1,5 +1,12 @@
 # Kaczygang RPG • Od pierwszego dzioba do legendy Szczecina
 
+## Aktualny zakres
+
+Rozwijamy wyłącznie kampanię. Pierwsze specjalizacje wybiera się w zakładce Staty. Poniższe propozycje dotyczące innych trybów czekają na osobne etapy.
+
+- Później przebudować trening i dodać porównywanie wariantów na tym samym bossie.
+- Później przebudować Arenę i ustalić osobny balans oraz zasady przenoszenia postępu.
+
 ## Pierwsza grywalna wersja
 
 Po pokonaniu pierwszego bossa gracz dostaje wybór stylu. W treningu może od razu porównać dwie wersje Furii na tym samym przeciwniku. Po walce widzi czas, największy cios, obrażenia umiejętności i liczbę udanych kontr. Jednym dotknięciem zachowuje wybrany wariant. Zmiany stylu są bezpłatne między walkami. Wszystkie liczby poniżej to parametry do prób balansu.

@@ -12,7 +12,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { lazy, memo, Suspense, useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { hasPublicSupabaseConfig } from "@/integrations/supabase/publicConfig";
-import { useGameState, equipmentImpact, lootUpgrade, sellPrice, type GameState } from "@/game/useGameState";
+import { comboWindowMs, useGameState, equipmentImpact, lootUpgrade, sellPrice, type GameState } from "@/game/useGameState";
 import { useMobileCombat } from "@/hooks/use-mobile";
 import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from "@/components/ui/alert-dialog";
 import { useAutoRankSubmit } from "@/hooks/useAutoRankSubmit";
@@ -181,7 +181,7 @@ function SwipeableTabs({
 
 
 function KaczygangPage() {
-  const { state, dispatch, loaded, performClick, clickDmg, dps, critChance, critMult } = useGameState();
+  const { state, dispatch, loaded, performClick, clickDmg, dps, critChance, critMult } = useGameState("campaign");
   useAutoRankSubmit(state);
   useNarrator(state.log);
   const [criticalHit, setCriticalHit] = useState(0);
@@ -284,7 +284,8 @@ function KaczygangPage() {
     }
   }, [state.prestige.resets, state.prestige.history]);
 
-  const { combo, registerHit } = useCombatCombo(`${state.zoneId}:${state.mobIndex}:${state.totals.kills}:${state.lastSavedTs}`);
+  const windowMs = comboWindowMs(state.stats.vitality);
+  const { combo, registerHit } = useCombatCombo(`${state.zoneId}:${state.mobIndex}:${state.totals.kills}:${state.lastSavedTs}`, windowMs);
   const reaction = useBossReaction(state, strike);
   const handleClick = reaction.attack;
   const attackInput = useAttackButton(handleClick, reaction.phase === "idle" ? reaction.encounter : undefined);
@@ -339,7 +340,7 @@ function KaczygangPage() {
     r: () => dispatch({ type: "refreshShop" }),
     u: () => dispatch({ type: "equipBestPerSlot" }),
     q: () => dispatch({ type: "castSkill", id: "furia" }),
-    w: () => dispatch({ type: "castSkill", id: "fala" }),
+    w: () => dispatch({ type: "castSkill", id: "fala", campaign: true }),
     d: reaction.dodge,
     t: () => dispatch({ type: "castSkill", id: "wir" }),
     "/": () => attackBtnRef.current?.focus(),
@@ -506,7 +507,7 @@ function KaczygangPage() {
             <div className="mob-floor" aria-hidden />
           </div>
           <BossReactionCue reaction={reaction} />
-          <ComboMeter combo={combo} state={state} />
+          <ComboMeter combo={combo} state={state} windowMs={windowMs} />
         </div>
 
         <div className="combat-actions mb-2 grid gap-2 lefty-swap">
@@ -521,7 +522,7 @@ function KaczygangPage() {
             <Link to="/battle" aria-label="Arena"><Castle aria-hidden size={18} /><span className="hidden sm:inline">Arena</span></Link>
           </Button>
         </div>
-        <SkillBar state={state} onCast={(id) => dispatch({ type: "castSkill", id })} />
+        <SkillBar campaign state={state} onCast={(id) => dispatch({ type: "castSkill", id, campaign: true })} />
         <DodgeTraining zoneId={state.zoneId} />
         {zone.landmark === "lucznicza" && <StreetWalkLink from="campaign" />}
         <CombatRewardFeedback

@@ -30,11 +30,20 @@ export function goldenWaveMultiplier(state: Parameters<typeof goldenWaveWindow>[
   return 8 * Math.max(bossBonus, enemyPhase(state)?.waveBonus ?? 1);
 }
 
+export const waveStyles = [
+  { id: "base", name: "Podstawowa", description: "Standardowa Fala z odnowieniem 35 s." },
+  { id: "tide", name: "Przypływ", description: "Trafienie w oknie słabości bossa skraca odnowienie Fali o 4 s." },
+  { id: "ferry", name: "Ostatni prom", description: "Fala zadaje o 15% więcej obrażeń celom z 20% HP lub mniej." },
+] as const;
+export type WaveStyle = typeof waveStyles[number]["id"];
+
 export function waveDamageMultiplier(
   state: Parameters<typeof goldenWaveWindow>[0] & { skills: SkillsState },
   now: number,
+  style: WaveStyle = "base",
 ) {
-  return goldenWaveMultiplier(state) * (isActive(state.skills.furia, now) ? 1.25 : 1);
+  const ferry = style === "ferry" && state.mobHp > 0 && state.mobHp * 5 <= state.mobMaxHp;
+  return goldenWaveMultiplier(state) * (isActive(state.skills.furia, now) ? 1.25 : 1) * (ferry ? 1.15 : 1);
 }
 
 // Aktywne skille z cooldownem. Wartości balansowalne w jednym miejscu.
@@ -90,6 +99,25 @@ export const SKILL_BY_ID: Record<SkillId, SkillDef> =
 export interface SkillRuntime {
   cdUntil: number;
   activeUntil: number;
+  furyTriggered?: boolean;
+}
+
+export const furyStyles = [
+  { id: "base", name: "Podstawowa", description: "Standardowa Furia przez 5 s." },
+  { id: "shift", name: "Druga zmiana", description: "Osiągnij combo 5× podczas Furii, by wydłużyć ją o 1 s." },
+  { id: "riposte", name: "Riposta", description: "Udana kontra podczas Furii skraca jej odnowienie o 3 s." },
+] as const;
+export type FuryStyle = typeof furyStyles[number]["id"];
+
+export function triggerFury(runtime: SkillRuntime, style: FuryStyle, now: number, combo: number, counter: boolean) {
+  if (!isActive(runtime, now) || runtime.furyTriggered) return runtime;
+  if (style === "shift" && combo === 5) {
+    return { ...runtime, activeUntil: runtime.activeUntil + 1000, furyTriggered: true };
+  }
+  if (style === "riposte" && counter) {
+    return { ...runtime, cdUntil: runtime.cdUntil - 3000, furyTriggered: true };
+  }
+  return runtime;
 }
 
 export type SkillsState = Record<SkillId, SkillRuntime>;

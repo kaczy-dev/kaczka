@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import { planBulkPurchase, sellPrice, type GameState, type useGameState } from "@/game/useGameState";
+import { MAX_VITALITY, planBulkPurchase, sellPrice, type GameState, type useGameState } from "@/game/useGameState";
 import type { Item, Tier } from "@/game/data";
 import {
   AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, AlertDialogDescription,
@@ -65,7 +65,7 @@ export function MobileQuickActions({ tab, state, dispatch, setTab }: Props) {
     actions = [
       { label: "+STR", icon: "💪", onClick: () => dispatch({ type: "spendPoint", stat: "strength" }), disabled: noPts },
       { label: "+DEX", icon: "🏹", onClick: () => dispatch({ type: "spendPoint", stat: "dexterity" }), disabled: noPts },
-      { label: "+VIT", icon: "❤️", onClick: () => dispatch({ type: "spendPoint", stat: "vitality" }), disabled: noPts },
+      { label: "+VIT", icon: "❤️", onClick: () => dispatch({ type: "spendPoint", stat: "vitality" }), disabled: noPts || state.stats.vitality >= MAX_VITALITY },
       { label: "Autoulepszanie", icon: "🔨", onClick: () => dispatch({ type: "toggleAutoUpgrade" }), active: state.autoUpgrade },
     ];
   } else if (tab === "log") {

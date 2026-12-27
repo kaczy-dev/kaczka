@@ -9,7 +9,7 @@ import { ArrowUp, Coins, Swords, X } from "lucide-react";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
 import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { useGameState } from "@/game/useGameState";
+import { comboWindowMs, useGameState } from "@/game/useGameState";
 import { ZONES, zoneTier, MOBS_PER_BOSS, xpForLevel } from "@/game/data";
 import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
@@ -192,7 +192,8 @@ function BattlePage() {
     };
   }, [zone, state.totals.kills, isBoss]);
 
-  const { combo, registerHit } = useCombatCombo(`${state.zoneId}:${state.mobIndex}:${state.totals.kills}:${state.lastSavedTs}`);
+  const windowMs = comboWindowMs(state.stats.vitality);
+  const { combo, registerHit } = useCombatCombo(`${state.zoneId}:${state.mobIndex}:${state.totals.kills}:${state.lastSavedTs}`, windowMs);
   const reaction = useBossReaction(state, strike);
   const attack = reaction.attack;
   const attackInput = useAttackButton(attack, reaction.phase === "idle" ? reaction.encounter : undefined);
@@ -356,7 +357,7 @@ function BattlePage() {
               <div><dt>Krytyk</dt><dd>{Math.round(critChance * 100)}% <span>×{critMult.toFixed(1)}</span></dd></div>
             </dl>
             <div className="battle-attack relative px-3 pb-3">
-              <ComboMeter combo={combo} state={state} />
+              <ComboMeter combo={combo} state={state} windowMs={windowMs} />
               <div className="boss-attack-row">
               <Button
                 id="arena-attack"
