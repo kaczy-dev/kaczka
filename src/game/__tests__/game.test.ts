@@ -13,8 +13,9 @@ it("przyznaje brakującą część Ekipy spod 43 dopiero po trzecim bossie pubu"
   expect(gameReducer(boss, claim)).toBe(boss);
   const won = gameReducer(boss, { type: "click", campaign: true, dmg: 1 });
   expect(won.streetReward?.wins).toBe(3);
-  const awarded = gameReducer(won, claim);
+  const awarded = gameReducer({ ...won, inventory: [] }, claim);
   expect(awarded.inventory.some(item => item.name === "Kaszkiet spod 43")).toBe(true);
+  expect(awarded.streetReward?.itemId).toBe(awarded.inventory[0]?.id);
   expect(gameReducer(awarded, { ...claim, slot: "weapon" })).toBe(awarded);
 });
 

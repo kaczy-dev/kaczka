@@ -786,6 +786,13 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   const searchRef = useRef<HTMLInputElement>(null);
   const purchaseRef = useRef<HTMLElement>(null);
   const purchased = lastPurchasedId ? state.inventory.find(item => item.id === lastPurchasedId) : undefined;
+  const [collectedReward, setCollectedReward] = useState<SetRewardKey | null>(null);
+  const rewardItemId = collectedReward ? state[collectedReward]?.itemId : undefined;
+  const rewardItem = state.inventory.find(item => item.id === rewardItemId);
+  const rewardRef = useRef<HTMLElement>(null);
+  useEffect(() => {
+    if (rewardItemId) rewardRef.current?.focus();
+  }, [rewardItemId]);
 
   useEffect(() => {
     if (!lastPurchasedId) return;
@@ -856,7 +863,10 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
             <div className="flex flex-wrap gap-2">
               {missing.map(({ slot, name }) => (
                 <Button key={slot} type="button" className="min-h-11"
-                  onClick={() => dispatch({ type: "claimSetPiece", reward: key, slot })}>
+                  onClick={() => {
+                    setCollectedReward(key);
+                    dispatch({ type: "claimSetPiece", reward: key, slot });
+                  }}>
                   Odbierz {name}
                 </Button>
               ))}
@@ -865,6 +875,17 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
           </section>
         );
       })}
+      {rewardItem && (
+        <section ref={rewardRef} tabIndex={-1} aria-label="Odebrana nagroda"
+          className="space-y-2 rounded-lg border border-primary/40 bg-background p-2 focus-visible:outline-2 focus-visible:outline-primary">
+          <h3 className="font-display text-sm">Odebrana nagroda</h3>
+          <EquipmentItem item={rewardItem} />
+          <div className="flex flex-wrap gap-2">
+            <Button type="button" className="min-h-11" onClick={() => onEquip(rewardItem)}>Załóż nagrodę</Button>
+            <Button type="button" variant="ghost" className="min-h-11" onClick={() => setCollectedReward(null)}>Zamknij</Button>
+          </div>
+        </section>
+      )}
       {purchased && (
         <section ref={purchaseRef} tabIndex={-1} aria-label="Ostatni zakup"
           className="space-y-2 rounded-lg border border-primary/40 bg-background p-2 focus-visible:outline-2 focus-visible:outline-primary">

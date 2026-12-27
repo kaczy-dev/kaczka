@@ -864,7 +864,7 @@ function baseReducer(state: GameState, action: Action): GameState {
       return {
         ...state,
         inventory: [...state.inventory, item],
-        [key]: { ...progress, claimed: true },
+        [key]: { ...progress, claimed: true, itemId: item.id },
       };
     }
     case "equip": {

@@ -4,7 +4,7 @@ import { rusalkaPieces } from "./rusalkaSet";
 import { streetPieces } from "./streetSet";
 
 export const setRewardWins = 3;
-export type SetRewardProgress = { wins: number; claimed: boolean };
+export type SetRewardProgress = { wins: number; claimed: boolean; itemId?: string };
 export const setRewards = {
   portReward: { title: "Zestaw portowy", place: "Łasztowni", landmark: "lasztownia",
     pieces: { weapon: portPieceName("weapon"), amulet: portPieceName("amulet") } },
@@ -25,6 +25,7 @@ export function readSetReward(progress?: SetRewardProgress): SetRewardProgress {
   return {
     wins: Number.isSafeInteger(wins) ? Math.min(setRewardWins, Math.max(0, wins)) : 0,
     claimed: progress?.claimed === true,
+    itemId: typeof progress?.itemId === "string" ? progress.itemId : undefined,
   };
 }
 
