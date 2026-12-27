@@ -729,6 +729,20 @@ html.left-handed .combo-meter { order: 1; }
 .combo-meter:not([data-tier="0"]) { border-color: #e5b668; color: #ffda8b; }
 .combo-meter[data-tier="3"] { background: #502615; border-color: #ffb268; }
 .high-contrast .combo-meter { color: #fff; background: #000; border-color: currentColor; }
+.combo-steps {
+  position: absolute;
+  inset: 3px 12% auto;
+  display: flex;
+  gap: 2px;
+}
+.combo-steps > span {
+  flex: 1;
+  height: 2px;
+  border-radius: 2px;
+  background: currentColor;
+  opacity: .25;
+}
+.combo-steps > [data-filled="true"] { opacity: 1; }
 .combo-window {
   position: absolute;
   inset: auto 0 0;

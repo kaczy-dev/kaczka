@@ -1,5 +1,5 @@
 import {
-  BoxGeometry, Color, DirectionalLight, ExtrudeGeometry, Group, HemisphereLight, Mesh,
+  BoxGeometry, Color, CylinderGeometry, DirectionalLight, ExtrudeGeometry, Group, HemisphereLight, Mesh,
   MeshBasicMaterial, MeshStandardMaterial, PerspectiveCamera, PlaneGeometry, Scene,
   Shape, WebGPURenderer, type Material,
 } from "three/webgpu";
@@ -79,6 +79,22 @@ function createQuay(explore: boolean) {
     block(steel, 0.22, 0.07, 0.15, x, 0.25, 0.83);
   }
   if (explore) {
+    const mooringIron = new MeshStandardMaterial({ color: 0x3c3936, roughness: 0.67, metalness: 0.48 });
+    const wornPaint = new MeshStandardMaterial({ color: 0xb28b43, roughness: 0.78 });
+    const mooringPost = new Group();
+    mooringPost.position.set(quayStops[1].x + 0.65, 0, 0.85);
+    for (const [material, top, base, height, y] of [
+      [mooringIron, 0.18, 0.19, 0.055, 0.028],
+      [mooringIron, 0.085, 0.13, 0.26, 0.15],
+      [wornPaint, 0.16, 0.14, 0.055, 0.29],
+      [mooringIron, 0.12, 0.16, 0.06, 0.348],
+    ] as const) {
+      const piece = new Mesh(new CylinderGeometry(top, base, height, 12), material);
+      piece.position.y = y;
+      mooringPost.add(piece);
+    }
+    quay.add(mooringPost);
+
     const brick = new MeshStandardMaterial({ color: 0x843d33, roughness: 0.95 });
     const trim = new MeshStandardMaterial({ color: 0xac6151, roughness: 0.9 });
     const roof = new MeshStandardMaterial({ color: 0x433941, roughness: 0.85 });

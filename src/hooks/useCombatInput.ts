@@ -68,6 +68,7 @@ export function createCombatGesture() {
 }
 
 export const holdAttackKey = "kaczygang.holdAttack";
+const holdDelayMs = 350;
 
 export function holdAttackEnabled() {
   try { return localStorage.getItem(holdAttackKey) === "1"; }
@@ -93,6 +94,7 @@ export function useAttackButton(attack: () => void, repeatTarget?: string) {
     window.clearTimeout(timer.current);
     timer.current = undefined;
     pressed.current?.removeAttribute("data-combat-pressed");
+    pressed.current?.removeAttribute("data-attack-hold");
     pressed.current = null;
   }
 
@@ -113,28 +115,34 @@ export function useAttackButton(attack: () => void, repeatTarget?: string) {
     onPointerDown(event: React.PointerEvent<HTMLButtonElement>) {
       if (!event.isPrimary || event.button !== 0) return;
       clearPress();
+      if (event.currentTarget.getAttribute("aria-disabled") === "true") {
+        gesture.onPointerCancel();
+        return;
+      }
       gesture.onPointerDown(event);
+      pressed.current = event.currentTarget;
       if (repeatTarget && holdAttackEnabled()) {
         const button = event.currentTarget;
         button.setPointerCapture(event.pointerId);
+        button.dataset.attackHold = "pending";
         const repeat = () => {
           gesture.suppressTap();
-          if (!button.isConnected || button.disabled || document.hidden ||
+          if (!button.isConnected || button.disabled || button.getAttribute("aria-disabled") === "true" || document.hidden ||
               document.querySelector('[role="dialog"][data-state="open"]')) {
             clearPress();
             return;
           }
+          if (button.dataset.attackHold !== "active") button.dataset.attackHold = "active";
           timer.current = window.setTimeout(repeat, 250);
           latest.current();
         };
-        timer.current = window.setTimeout(repeat, 350);
+        timer.current = window.setTimeout(repeat, holdDelayMs);
       }
-      if (event.pointerType !== "touch" || event.currentTarget.getAttribute("aria-disabled") === "true") return;
-      pressed.current = event.currentTarget;
+      if (event.pointerType !== "touch") return;
       pressed.current.setAttribute("data-combat-pressed", "");
       if (shouldReduceMotion()) return;
       // Wskaźnik dotyku działa niezależnie od przeliczenia obrażeń i zapisu gry.
-      const pulse = event.currentTarget.closest(".arena-diorama, .battle-card")
+      const pulse = event.currentTarget.closest(".arena-diorama, .battle-card, .training-duel")
         ?.querySelector(".target-pulse");
       animation.current?.cancel();
       animation.current = pulse?.animate([

@@ -325,12 +325,12 @@ html:is(.reduce-motion, .high-contrast) .city-discovery-effect { display: none; 
   to { opacity: 1; transform: scaleY(1); }
 }
 
-:is(.home-combat,.battle-controls) .skill-bar .skill-btn[data-boss-window="true"] {
+:is(.home-combat,.battle-controls,.training-duel) .skill-bar .skill-btn[data-boss-window="true"] {
   border-color: #ffe093;
   box-shadow: 0 0 0 1px #ffe0938c;
 }
 
-:is(.home-combat,.battle-controls) .skill-bar .skill-btn[data-boss-window="true"] .skill-sub {
+:is(.home-combat,.battle-controls,.training-duel) .skill-bar .skill-btn[data-boss-window="true"] .skill-sub {
   color: #ffe6aa;
 }
 

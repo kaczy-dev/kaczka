@@ -365,6 +365,17 @@ button[data-combat-pressed] {
   outline: 2px solid #fff4d8;
   outline-offset: -3px;
 }
+:is(.home-combat,.battle-card,.training-duel):has([data-attack-hold="pending"])
+  :is(.btn-attack,.attack-btn,.training-attack) {
+  outline: 2px dashed #402600;
+  outline-offset: -5px;
+}
+:is(.home-combat,.battle-card,.training-duel):has([data-attack-hold="active"])
+  :is(.btn-attack,.attack-btn,.training-attack) {
+  outline: 3px double #402600;
+  outline-offset: -5px;
+  filter: brightness(1.12);
+}
 @media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
   .mobile-battle-shell > .battle-card + div, .mobile-game-shell .game-panels {
     --card: #122338;

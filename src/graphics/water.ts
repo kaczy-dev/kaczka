@@ -2,6 +2,13 @@ import { Container, Graphics, Sprite, type Texture } from "pixi.js";
 import type { Landmark } from "./scenes";
 
 type Point = readonly [number, number];
+// Quay lights and their reflection origins in the 640 px panorama.
+const quayLights = [
+  { x: 379, y: 318, waterY: 375, tint: 0xff45b9 },
+  { x: 435, y: 324, waterY: 354, tint: 0x38ffed },
+  { x: 465, y: 314, waterY: 346, tint: 0xff83cb },
+  { x: 507, y: 308, waterY: 330, tint: 0xffdc98 },
+];
 type Surface = { shore: readonly Point[]; tint: number; speed: number; pavement?: true; swells?: true };
 
 // Water and pavement traced on the original panoramas.
@@ -51,12 +58,12 @@ const surfaces: Partial<Record<Landmark, Surface>> = {
   },
   lasztownia: {
     shore: [
-      [0.99, 0.73],
-      [1, 0.74],
+      [0.936, 0.71],
+      [1, 0.71],
       [1, 1],
-      [0.34, 1],
-      [0.57, 0.935],
-      [0.77, 0.87],
+      [0.32, 1],
+      [0.59, 0.876],
+      [0.79, 0.773],
     ],
     tint: 0xffa0e3,
     speed: 0.45,
@@ -106,6 +113,24 @@ export function createWaterRipples(stage: Container, ringTexture: Texture, light
     });
   const highlights = createSprites(lightTexture, 18);
   const rings = createSprites(ringTexture, 9);
+  const reflections = new Container();
+  const lamps = new Container();
+  surfaceLight.addChild(reflections);
+  layer.addChild(lamps);
+  const dockLights = quayLights.map(light => {
+    const glow = new Sprite(lightTexture);
+    glow.anchor.set(0.5);
+    glow.tint = light.tint;
+    lamps.addChild(glow);
+    const bands = Array.from({ length: 10 }, () => {
+      const band = new Sprite(lightTexture);
+      band.anchor.set(0.5);
+      band.tint = light.tint;
+      reflections.addChild(band);
+      return band;
+    });
+    return { light, glow, bands, start: 0, length: 0 };
+  });
 
   let scene: Landmark | undefined;
   let surface: Surface | undefined;
@@ -130,6 +155,17 @@ export function createWaterRipples(stage: Container, ringTexture: Texture, light
     // Match the panorama enlargement used to give parallax room at the edges.
     const scale = 1.02;
     const project = (point: number, center: number) => center + (point - center) * scale;
+    lamps.visible = reflections.visible = landmark === "lasztownia";
+    if (lamps.visible) {
+      for (const dock of dockLights) {
+        const { x, y, waterY } = dock.light;
+        dock.glow.position.set(project(left + imageWidth * x / 640, width / 2),
+          project(top + imageHeight * y / 427, height / 2));
+        dock.glow.width = dock.glow.height = imageWidth * 0.065;
+        dock.start = project(top + imageHeight * waterY / 427, height / 2);
+        dock.length = height - dock.start;
+      }
+    }
     const polygon = surface.shore.map(
       ([x, y]): Point => [
         project(left + imageWidth * x, width / 2),
@@ -159,6 +195,26 @@ export function createWaterRipples(stage: Container, ringTexture: Texture, light
     if (!rows.length) return true;
     layer.x = drift;
     const { tint, speed, pavement, swells } = surface;
+    if (lamps.visible) {
+      const age = time - (disturbance?.time ?? -10);
+      for (const { glow, bands, start, length } of dockLights) {
+        const pulse = Math.max(0, 1 - age * 1.4);
+        glow.alpha = (night ? 0.48 : 0.26) + pulse * 0.32;
+        const count = tier > 1 ? 10 : 5;
+        bands.forEach((band, index) => {
+          band.visible = index < count && length > 0;
+          if (!band.visible) return;
+          const depth = (index + 0.5) / count;
+          const phase = time * 2.8 - depth * 14 + glow.x * 0.04;
+          const crest = Math.sin(phase);
+          const flash = Math.max(0, 1 - Math.abs(age - depth * 0.65) * 5);
+          band.position.set(glow.x + crest * (1 + depth * 4), start + depth * length);
+          band.width = glow.width * (0.32 + depth * 0.6 + crest * 0.16);
+          band.height = Math.max(2, length / count * 0.83);
+          band.alpha = (0.32 + crest * 0.14 + flash * 0.45) * (1 - depth * 0.45);
+        });
+      }
+    }
     const rowAt = (depth: number) => rows[Math.floor(depth * (rows.length - 1))];
     highlights.forEach((sprite, index) => {
       sprite.visible = index < 6 + tier * 4;

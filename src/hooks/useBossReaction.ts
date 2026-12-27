@@ -158,5 +158,7 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
   return { config, move: phase === "idle" ? config : move ?? config,
     isSecondMove: phase !== "idle" && !!config?.second && move === config.second,
     phase, warningEndsAt: phase === "warning" ? until : null,
-    dodge, attack, encounter, counters, perfect: reaction.grade === "perfect" };
+    dodge, attack, encounter,
+    counters: counters < 3 || reaction.phase === "exposed" ? counters : 0,
+    perfect: reaction.grade === "perfect" };
 }

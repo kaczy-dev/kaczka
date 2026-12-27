@@ -29,8 +29,8 @@ export function CombatTargetStatus({ state, name, boss, stats, reactionActive, c
           {name}
         </h2>
         {boss && <div className="flex flex-wrap items-center justify-end gap-1">
-          {counters > 0 && counters < 3 && (
-            <span className="combat-counter-progress" role="status">Kontry {counters}/3</span>
+          {counters > 0 && (
+            <span className="combat-counter-progress" role="status">{counters === 3 && "✓ "}Kontry {counters}/3</span>
           )}
           <span className="combat-boss-label">Boss</span>
         </div>}

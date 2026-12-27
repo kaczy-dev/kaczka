@@ -22,6 +22,12 @@ const cityPoints = [
   { title: "Rynek Sienny", text: "Kolorowe kamienice i dawny plac targowy obok Ratusza Staromiejskiego." },
 ] as const;
 
+const atlasTrails = [
+  { id: "odra", name: "Odra i port", landmarks: ["waly-chrobrego", "lasztownia", "zamek"], walk: "lasztownia", walkLabel: "Spacer po Łasztowni" },
+  { id: "niebuszewo", name: "Niebuszewo i okolice", landmarks: ["dworzec-niebuszewo", "lucznicza", "manhattan", "pub-klatka-43"], walk: "lucznicza", walkLabel: "Spacer po Łuczniczej" },
+  { id: "nature", name: "Zielony Szczecin", landmarks: ["park-kasprowicza", "quistorp", "szmaragdowe"] },
+] as const;
+
 function googleMapsLink(place: string) {
   const query = encodeURIComponent(`${place}, Szczecin`);
   return `https://www.google.com/maps/search/?api=1&query=${query}`;
@@ -61,6 +67,13 @@ function normalizeAtlasSearch(text: string) {
 }
 
 const favoritesKey = "kaczygang.atlas-favorites.v1";
+const atlasViewKey = "kaczygang.atlas-view.v1";
+const zoneFilters = [
+  { id: "all", label: "Wszystkie" },
+  { id: "available", label: "Dostępne" },
+  { id: "undiscovered", label: "Do odkrycia" },
+  { id: "favorites", label: "Ulubione" },
+] as const;
 
 function readAtlasFavorites(): number[] {
   try {
@@ -86,23 +99,37 @@ export const ZoneAtlas = memo(function ZoneAtlas({
   const [showAlbum, setShowAlbum] = useState(false);
   const [query, setQuery] = useState("");
   const [zoneFilter, setZoneFilter] = useState("all");
+  const [trailId, setTrailId] = useState("");
   const [favorites, setFavorites] = useState<number[]>([]);
   const [hunt, setHunt] = useState<ReturnType<typeof readDailyCityHunt>>();
   const [list, setList] = useState<HTMLUListElement | null>(null);
   const discoveries = useCityDiscoveries();
   const search = normalizeAtlasSearch(query.trim());
+  const trail = atlasTrails.find(candidate => candidate.id === trailId);
   const visibleZones = ZONES_BY_LEVEL.filter(zone => {
+    if (trail && !trail.landmarks.some(landmark => landmark === zone.landmark)) return false;
     if (zoneFilter === "available" && zoneTier(zone) > unlockedZone) return false;
     if (zoneFilter === "favorites" && !favorites.includes(zone.id)) return false;
     if (zoneFilter === "undiscovered" && (!zone.landmark || discoveries.includes(zone.landmark))) return false;
-    return normalizeAtlasSearch(zone.name).includes(search);
-  });
+    return normalizeAtlasSearch(`${zone.name} ${zone.place ?? ""}`).includes(search);
+  }).sort((a, b) => Number(b.id === currentZoneId) - Number(a.id === currentZoneId));
   const currentRowRef = useRef<HTMLLIElement>(null);
   const currentLandmark = ZONES[currentZoneId].landmark;
   const next = currentLandmark && cityStamps.includes(currentLandmark) ? nextPassportZone(cityStamps) : undefined;
   const suggestedZone = next && zoneTier(next) <= unlockedZone ? next : undefined;
   const huntZone = hunt && ZONES.find(zone => zone.landmark === hunt.target.item.place);
   const huntDone = hunt && hunt.progress.lastDay === hunt.target.day;
+
+  function rememberView(filter: string, route: string) {
+    setZoneFilter(filter);
+    setTrailId(route);
+    list?.scrollTo({ top: 0 });
+    try {
+      sessionStorage.setItem(atlasViewKey, JSON.stringify({ filter, route }));
+    } catch {
+      // The selected options still apply while Atlas is mounted.
+    }
+  }
 
   function toggleFavorite(zoneId: number) {
     const next = favorites.includes(zoneId) ? favorites.filter(id => id !== zoneId) : [...favorites, zoneId];
@@ -176,6 +203,13 @@ export const ZoneAtlas = memo(function ZoneAtlas({
         setShowAlbum(false);
         setHunt(readDailyCityHunt(unlockedZone));
         setFavorites(readAtlasFavorites());
+        try {
+          const saved = JSON.parse(sessionStorage.getItem(atlasViewKey) ?? "null");
+          if (zoneFilters.some(filter => filter.id === saved?.filter)) setZoneFilter(saved.filter);
+          if (saved?.route === "" || atlasTrails.some(route => route.id === saved?.route)) setTrailId(saved.route);
+        } catch {
+          // Keep the in-memory options when storage is unavailable.
+        }
       }
       setOpen(value);
     }}>
@@ -242,15 +276,17 @@ export const ZoneAtlas = memo(function ZoneAtlas({
           )}
           {!showAlbum && (
             <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
-              <input type="search" aria-label="Szukaj strefy" placeholder="Szukaj strefy"
+              <input type="search" aria-label="Szukaj strefy" placeholder="Nazwa, dzielnica lub adres"
                 value={query} onChange={event => setQuery(event.target.value)}
                 className="min-h-[44px] min-w-0 rounded-md border border-border bg-background px-2 text-base" />
-              <select aria-label="Filtr stref" value={zoneFilter} onChange={event => setZoneFilter(event.target.value)}
+              <select aria-label="Filtr stref" value={zoneFilter} onChange={event => rememberView(event.target.value, trailId)}
                 className="min-h-[44px] max-w-[8rem] rounded-md border border-border bg-background px-1 text-sm">
-                <option value="all">Wszystkie</option>
-                <option value="available">Dostępne</option>
-                <option value="undiscovered">Do odkrycia</option>
-                <option value="favorites">Ulubione</option>
+                {zoneFilters.map(filter => <option key={filter.id} value={filter.id}>{filter.label}</option>)}
+              </select>
+              <select aria-label="Szlak Szczecina" value={trailId} onChange={event => rememberView(zoneFilter, event.target.value)}
+                className="col-span-2 min-h-11 w-full rounded-md border border-border bg-background px-2 text-sm">
+                <option value="">Wszystkie szlaki</option>
+                {atlasTrails.map(route => <option key={route.id} value={route.id}>{route.name}</option>)}
               </select>
             </div>
           )}
@@ -309,10 +345,26 @@ export const ZoneAtlas = memo(function ZoneAtlas({
                     <Star size={18} fill={favorite ? "currentColor" : "none"} aria-hidden />
                   </Button>
                 </div>
-                {zone.landmark === "lucznicza" && <LuczniczaMapLinks />}
+                {zone.landmark === "lucznicza" ? <LuczniczaMapLinks /> : zone.place && (
+                  <details className="rounded-md bg-muted/50 px-3 text-sm">
+                    <summary className="min-h-11 cursor-pointer py-3" aria-label={`Szczegóły · ${zone.name}`}>
+                      Szczegóły strefy
+                    </summary>
+                    <p className="pb-3">{zone.place}</p>
+                  </details>
+                )}
               </li>
             );
           })}
+          {trail && "walk" in trail && (
+            <li className="sm:col-span-2">
+              <DialogClose asChild>
+                <Link to="/training" search={{ walk: trail.walk }} className="flex min-h-11 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold">
+                  <MapPin size={16} aria-hidden /> {trail.walkLabel}
+                </Link>
+              </DialogClose>
+            </li>
+          )}
           <li className="sm:col-span-2">
             <DialogClose asChild>
               <Link to="/training" className="flex min-h-11 items-center justify-between gap-2 rounded-lg border border-border px-3 text-sm font-semibold">

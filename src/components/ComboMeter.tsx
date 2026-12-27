@@ -9,6 +9,11 @@ export function ComboMeter({ combo, state }: { combo: number; state: GameState }
       aria-label={`Combo ${combo}, premia ${bonus * 100}%${finishingRange ? ", możliwy cios kończący" : ""}`}>
       <span className="combo-count">{combo}×</span>
       <span className="combo-label">{finishingRange ? "Cios kończący" : bonus ? `+${bonus * 100}%` : "Combo"}</span>
+      {combo > 0 && <span className="combo-steps" aria-hidden>
+        {[1, 2, 3, 4, 5].map(step => (
+          <span key={step} data-filled={bonus === 3 || step <= combo % 5} />
+        ))}
+      </span>}
       {combo > 0 && <span key={combo} className="combo-window" aria-hidden
         style={{ animationDuration: `${COMBO_WINDOW_MS}ms` }} />}
     </div>
