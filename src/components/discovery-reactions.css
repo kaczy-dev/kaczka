@@ -273,3 +273,23 @@
 .city-hunt-spot > span {
   text-shadow: 0 1px 3px #201506, 0 0 6px #ffdb7c;
 }
+.pub-counter-trigger {
+  position: absolute;
+  z-index: 4;
+  left: 65%;
+  top: 53%;
+  translate: -50% -50%;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .city-discovery-photo [data-bar-order] .city-guest-prop {
+    animation: discovery-serve-pretzel .9s ease-out both;
+  }
+}
+
+@keyframes discovery-serve-pretzel {
+  0% { opacity: 0; transform: translate(0, 0) scale(.8); }
+  35% { opacity: 1; transform: translate(-12px, -8px) rotate(-35deg); }
+  70% { opacity: 1; transform: translate(-24px, 11px) rotate(-65deg); }
+  100% { opacity: 0; transform: translate(-30px, 15px) rotate(-70deg); }
+}

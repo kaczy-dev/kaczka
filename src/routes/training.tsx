@@ -2,10 +2,11 @@ import { createFileRoute } from "@tanstack/react-router";
 
 export const Route = createFileRoute("/training")({
   validateSearch: (search: Record<string, unknown>): {
-    walk?: "lucznicza";
+    walk?: "lucznicza" | "lasztownia";
     from?: "campaign" | "arena" | "training";
     arena?: "lucznicza";
   } => {
+    if (search.walk === "lasztownia") return { walk: "lasztownia" };
     if (search.walk !== "lucznicza") {
       return search.arena === "lucznicza" ? { arena: "lucznicza" } : {};
     }

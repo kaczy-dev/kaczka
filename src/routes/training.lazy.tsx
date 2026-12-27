@@ -33,12 +33,14 @@ export const Route = createLazyFileRoute("/training")({
 
 function TrainingRoute() {
   const { walk, from, arena } = Route.useSearch();
-  const initialZoneId = arena === "lucznicza" ? streetZone.id : ZONES[0].id;
+  const startOnQuay = walk === "lasztownia";
+  const initialZoneId = startOnQuay ? quayZone.id : arena === "lucznicza" ? streetZone.id : ZONES[0].id;
   return walk === "lucznicza" ? <StreetTraining from={from} /> :
-    <TrainingPage key={initialZoneId} initialZoneId={initialZoneId} />;
+    <TrainingPage key={initialZoneId} initialZoneId={initialZoneId} startOnQuay={startOnQuay} />;
 }
 
 const streetZone = ZONES.find(zone => zone.landmark === "lucznicza")!;
+const quayZone = ZONES.find(zone => zone.landmark === "lasztownia")!;
 
 function StreetTraining({ from }: { from?: "campaign" | "arena" | "training" }) {
   const [progress, setProgress] = useState<StreetProgress | null>(null);
@@ -84,10 +86,10 @@ function StreetTraining({ from }: { from?: "campaign" | "arena" | "training" }) 
   );
 }
 
-function TrainingPage({ initialZoneId }: { initialZoneId: number }) {
+function TrainingPage({ initialZoneId, startOnQuay }: { initialZoneId: number; startOnQuay: boolean }) {
   const [zoneId, setZoneId] = useState(initialZoneId);
   const [attempt, setAttempt] = useState(0);
-  const [quayMode, setQuayMode] = useState<"idle" | "walk" | "duel-2d" | "duel-3d">("idle");
+  const [quayMode, setQuayMode] = useState<"idle" | "walk" | "duel-2d" | "duel-3d">(startOnQuay ? "walk" : "idle");
   const [quayPosition, setQuayPosition] = useState(firstQuayStop);
   const isQuay = ZONES[zoneId].landmark === "lasztownia";
   const showQuay = isQuay && quayMode === "walk";

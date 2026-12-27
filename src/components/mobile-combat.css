@@ -1,4 +1,5 @@
 .combat-strategy { margin-top: .5rem; }
+.combat-focus-toggle { display: none; }
 .skill-cd-seconds { font-variant-numeric: tabular-nums; color: var(--foreground); }
 
 :root {
@@ -9,6 +10,19 @@
 }
 
 @media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  .combat-focus-toggle {
+    display: inline-flex;
+    min-width: 44px;
+    min-height: 44px;
+  }
+  .combat-focus-toggle[aria-pressed="true"] {
+    background: var(--accent);
+    color: var(--accent-foreground);
+  }
+  .mobile-game-shell[data-combat-focus] .glass-header :is(.combat-header-progress, .gold-chip, .kaczygang-emblem, .kaczygang-mug) {
+    display: none;
+  }
+  .mobile-game-shell[data-combat-focus] .glass-header { margin-block-end: 2px; }
   :is(.mobile-game-shell,.mobile-battle-shell) {
     --sea: #0a1624;
     --deck: #122338;

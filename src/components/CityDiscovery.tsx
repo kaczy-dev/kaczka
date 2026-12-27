@@ -1,7 +1,7 @@
 import { playTramBell } from "@/game/audio";
 import duck from "@/assets/mob-chick.webp";
 import { emitVisual, sceneForArenaControl } from "@/graphics/Graphics";
-import { Bookmark, Check, Compass, MapPin } from "lucide-react";
+import { Bookmark, Check, Compass, MapPin, Utensils } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import {
   Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger,
@@ -56,6 +56,7 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
   const [action, title, story] = discoveries[landmark];
   const [activation, setActivation] = useState(0);
   const [departure, setDeparture] = useState(false);
+  const [barOrders, setBarOrders] = useState(0);
   const [hunt, setHunt] = useState<ReturnType<typeof readDailyCityHunt>>();
   const [searching, setSearching] = useState(false);
   const discoveryTrigger = useRef<HTMLButtonElement>(null);
@@ -84,6 +85,7 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
       if (!open) {
         setActivation(0);
         setDeparture(false);
+        setBarOrders(0);
         setSearching(false);
       }
     }}>
@@ -115,7 +117,18 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
                 huntStatus.current?.focus();
               }}><span aria-hidden="true">✦</span></button>
           )}
-          {landmark === "pub-klatka-43" && <PubGuests />}
+          {landmark === "pub-klatka-43" && (
+            <>
+              <PubGuests />
+              <div key={barOrders} data-bar-order={barOrders > 0 || undefined}>
+                <CityGuest place={landmark} />
+              </div>
+              <button type="button" className="city-discovery-button pub-counter-trigger"
+                aria-label="Zamów precla przy barze" onClick={() => setBarOrders(count => count + 1)}>
+                <Utensils size={18} aria-hidden />
+              </button>
+            </>
+          )}
           {activation > 0 && (landmark !== "dworzec-niebuszewo" || departure) && (
             <div
               key={activation}
@@ -162,6 +175,7 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
         </div>
         <div role="status">
           {departure && <p className="text-sm font-semibold text-amber-200">Tramwaj odjeżdża z Niebuszewa.</p>}
+          {barOrders > 0 && <p key={barOrders} className="text-sm font-semibold text-amber-200">Barman podaje precla.</p>}
           {collected && <div className="space-y-2 text-sm leading-relaxed">
             <p className="text-amber-200">{found ? "Kaczka w albumie · "+ducks.length+"/"+cityDiscoveryTotal : "Na zdjęciu ukryła się kaczka. Znajdź ją!"}</p>
             <p>{story}</p>

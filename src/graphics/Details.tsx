@@ -63,7 +63,6 @@ export function Details({ id }: { id: Landmark }) {
       {id === "manhattan" && (
         <>
           <span className="market-paving-reflections" />
-          <span className="market-vendor" />
           <span className="market-shoppers" />
           <WaveSceneReaction place={id} />
         </>

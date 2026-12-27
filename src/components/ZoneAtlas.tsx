@@ -1,9 +1,9 @@
-import { ArrowRight, BookOpen, LockKeyhole, Map, MapPin } from "lucide-react";
+import { ArrowRight, BookOpen, LockKeyhole, Map, MapPin, Star } from "lucide-react";
 import { Link } from "@tanstack/react-router";
 import { memo, useEffect, useRef, useState } from "react";
 import { CityAlbum } from "@/components/CityAlbum";
 import { szczecinScenes } from "@/components/SzczecinScene";
-import { CranePilot } from "@/components/CranePilot";
+import { HuntRewards } from "@/components/HuntRewards";
 import { StadiumPanorama } from "@/components/StadiumPanorama";
 import { Button } from "@/components/ui/button";
 import { Dialog, DialogClose, DialogContent, DialogDescription, DialogTitle, DialogTrigger } from "@/components/ui/dialog";
@@ -56,6 +56,21 @@ function LuczniczaMapLinks() {
   );
 }
 
+function normalizeAtlasSearch(text: string) {
+  return text.toLowerCase().replaceAll("ł", "l").normalize("NFD").replace(/\p{M}/gu, "");
+}
+
+const favoritesKey = "kaczygang.atlas-favorites.v1";
+
+function readAtlasFavorites(): number[] {
+  try {
+    const saved: unknown = JSON.parse(localStorage.getItem(favoritesKey) ?? "[]");
+    return Array.isArray(saved) ? saved.filter(id => ZONES.some(zone => zone.id === id)) : [];
+  } catch {
+    return [];
+  }
+}
+
 export const ZoneAtlas = memo(function ZoneAtlas({
   currentZoneId,
   unlockedZone,
@@ -69,15 +84,35 @@ export const ZoneAtlas = memo(function ZoneAtlas({
 }) {
   const [open, setOpen] = useState(false);
   const [showAlbum, setShowAlbum] = useState(false);
+  const [query, setQuery] = useState("");
+  const [zoneFilter, setZoneFilter] = useState("all");
+  const [favorites, setFavorites] = useState<number[]>([]);
   const [hunt, setHunt] = useState<ReturnType<typeof readDailyCityHunt>>();
   const [list, setList] = useState<HTMLUListElement | null>(null);
   const discoveries = useCityDiscoveries();
+  const search = normalizeAtlasSearch(query.trim());
+  const visibleZones = ZONES_BY_LEVEL.filter(zone => {
+    if (zoneFilter === "available" && zoneTier(zone) > unlockedZone) return false;
+    if (zoneFilter === "favorites" && !favorites.includes(zone.id)) return false;
+    if (zoneFilter === "undiscovered" && (!zone.landmark || discoveries.includes(zone.landmark))) return false;
+    return normalizeAtlasSearch(zone.name).includes(search);
+  });
   const currentRowRef = useRef<HTMLLIElement>(null);
   const currentLandmark = ZONES[currentZoneId].landmark;
   const next = currentLandmark && cityStamps.includes(currentLandmark) ? nextPassportZone(cityStamps) : undefined;
   const suggestedZone = next && zoneTier(next) <= unlockedZone ? next : undefined;
   const huntZone = hunt && ZONES.find(zone => zone.landmark === hunt.target.item.place);
   const huntDone = hunt && hunt.progress.lastDay === hunt.target.day;
+
+  function toggleFavorite(zoneId: number) {
+    const next = favorites.includes(zoneId) ? favorites.filter(id => id !== zoneId) : [...favorites, zoneId];
+    setFavorites(next);
+    try {
+      localStorage.setItem(favoritesKey, JSON.stringify(next));
+    } catch {
+      // The current list remains usable when storage is blocked.
+    }
+  }
 
   useEffect(() => {
     if (!list) return;
@@ -140,6 +175,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
       if (value) {
         setShowAlbum(false);
         setHunt(readDailyCityHunt(unlockedZone));
+        setFavorites(readAtlasFavorites());
       }
       setOpen(value);
     }}>
@@ -204,20 +240,38 @@ export const ZoneAtlas = memo(function ZoneAtlas({
               </Button>
             </DialogClose>
           )}
+          {!showAlbum && (
+            <div className="mt-2 grid grid-cols-[minmax(0,1fr)_auto] gap-2">
+              <input type="search" aria-label="Szukaj strefy" placeholder="Szukaj strefy"
+                value={query} onChange={event => setQuery(event.target.value)}
+                className="min-h-[44px] min-w-0 rounded-md border border-border bg-background px-2 text-base" />
+              <select aria-label="Filtr stref" value={zoneFilter} onChange={event => setZoneFilter(event.target.value)}
+                className="min-h-[44px] max-w-[8rem] rounded-md border border-border bg-background px-1 text-sm">
+                <option value="all">Wszystkie</option>
+                <option value="available">Dostępne</option>
+                <option value="undiscovered">Do odkrycia</option>
+                <option value="favorites">Ulubione</option>
+              </select>
+            </div>
+          )}
         </header>
         {showAlbum ? (
           <CityAlbum currentZoneId={currentZoneId} unlockedZone={unlockedZone} onTravel={zoneId => {
             if (zoneId !== currentZoneId) onSelect(zoneId);
             setOpen(false);
-          }} />
+          }}>
+            {hunt && <HuntRewards stamps={hunt.progress.stamps} found={hunt.progress.found.length} />}
+          </CityAlbum>
         ) : (
         <ul ref={setList} aria-label="Strefy Szczecina" tabIndex={0} className="atlas-zone-list relative grid min-h-0 gap-2 overflow-y-auto overscroll-contain p-1 sm:grid-cols-2">
-          {ZONES_BY_LEVEL.map(zone => {
+          {visibleZones.length === 0 && <li className="p-3 text-sm text-muted-foreground sm:col-span-2" role="status">Brak pasujących stref.</li>}
+          {visibleZones.map(zone => {
             const current = zone.id === currentZoneId;
             const locked = zoneTier(zone) > unlockedZone;
             const stamped = zone.landmark && cityStamps.includes(zone.landmark);
             const postcard = zone.landmark && discoveries.includes(zone.landmark) ? cityPostcards[zone.landmark] : null;
             const scene = zone.landmark ? szczecinScenes[zone.landmark] : null;
+            const favorite = favorites.includes(zone.id);
 
             return (
               <li
@@ -226,6 +280,7 @@ export const ZoneAtlas = memo(function ZoneAtlas({
                 tabIndex={current ? -1 : undefined}
                 className="atlas-row min-w-0"
               >
+                <div className="grid grid-cols-[minmax(0,1fr)_44px] items-center gap-1">
                 <DialogClose asChild>
                   <button
                     type="button"
@@ -248,7 +303,12 @@ export const ZoneAtlas = memo(function ZoneAtlas({
                     {locked && <LockKeyhole className="atlas-lock" size={15} aria-label="Zablokowana" />}
                   </button>
                 </DialogClose>
-                {zone.landmark === "lasztownia" && <CranePilot />}
+                  <Button type="button" size="icon" variant="ghost" className="size-[44px] text-amber-300"
+                    aria-label={`Ulubiona strefa · ${zone.name}`} aria-pressed={favorite}
+                    onClick={() => toggleFavorite(zone.id)}>
+                    <Star size={18} fill={favorite ? "currentColor" : "none"} aria-hidden />
+                  </Button>
+                </div>
                 {zone.landmark === "lucznicza" && <LuczniczaMapLinks />}
               </li>
             );

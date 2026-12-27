@@ -2,7 +2,7 @@ import { useCombatCombo } from "@/hooks/useCombatCombo";
 import { ComboMeter } from "@/components/ComboMeter";
 import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
-import { Swords, Castle, Coins, RefreshCw, Search, Store, X } from "lucide-react";
+import { Swords, Castle, Coins, Footprints, Maximize2, Minimize2, RefreshCw, Search, Store, X } from "lucide-react";
 import { EquipmentItem } from "@/components/EquipmentItem";
 import { MobileNavigation } from "@/components/MobileNavigation";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
@@ -190,6 +190,7 @@ function KaczygangPage() {
   const { panel, section } = Route.useSearch();
   const [questSection, setQuestSection] = useState<"daily" | "expedition">(section ?? "daily");
   const [tab, setTab] = useState<string>(panel ?? "inv");
+  const [combatFocus, setCombatFocus] = useState(false);
   const navigate = useNavigate();
   const attackBtnRef = useRef<HTMLButtonElement>(null);
   const headerRef = useRef<HTMLElement>(null);
@@ -333,7 +334,8 @@ function KaczygangPage() {
   });
 
   return (
-    <main id="main-content" className="game-shell mobile-game-shell min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto">
+    <main id="main-content" data-combat-focus={combatFocus || undefined}
+      className="game-shell mobile-game-shell min-h-screen px-2 sm:px-3 py-3 sm:py-4 max-w-2xl mx-auto">
       {/* Header */}
       <header ref={headerRef} className="glass-header mb-3">
         <div className="flex items-center justify-between gap-3">
@@ -355,9 +357,14 @@ function KaczygangPage() {
               <span className="tabular-nums" title={state.gold.toLocaleString("pl-PL")}>{combatNumber(state.gold)}</span>
             </span>
             <SettingsDialog campaign={{ state, dispatch }} />
+            <Button type="button" variant="ghost" size="icon" className="combat-focus-toggle"
+              aria-label="Tryb skupienia na walce" aria-pressed={combatFocus}
+              onClick={() => setCombatFocus(value => !value)}>
+              {combatFocus ? <Minimize2 size={18} aria-hidden /> : <Maximize2 size={18} aria-hidden />}
+            </Button>
           </div>
         </div>
-        <div className="mt-2 grid grid-cols-[1fr_auto] items-center gap-2 text-sm">
+        <div className="combat-header-progress mt-2 grid grid-cols-[1fr_auto] items-center gap-2 text-sm">
           <BarTooltip
             title="Doświadczenie"
             current={state.xp}
@@ -427,6 +434,10 @@ function KaczygangPage() {
                 unlockedZone={state.unlockedZone}
                 onSelect={selectZone}
               />
+              <Button asChild size="icon" variant="outline" className="min-h-[44px] min-w-[44px] shrink-0">
+                <Link to="/training" search={{ walk: "lasztownia" }} aria-label="Spacer 3D po Łasztowni"
+                  title="Spacer 3D po Łasztowni"><Footprints size={18} aria-hidden /></Link>
+              </Button>
             </div>
           </div>
         </div>

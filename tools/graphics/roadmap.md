@@ -44,6 +44,8 @@ W pięciu lokalnych próbach na wariant przy 390 × 800 px mediana p95 odstępó
 
 ## Większy ekran walki i interaktywne mapy
 
+Kolejność dalszych prac to ekran walki, interaktywne mapy, cykl 3D i Atlas.
+
 1. **Ekran walki.** Zacząć od treningu Dźwigozaura. W pionie poszerzyć planszę i ograniczyć miejsce zajmowane przez nagłówek i ustawienia. W poziomie umieścić arenę po lewej i sterowanie po prawej. Na planszy pokazywać nazwę, HP i aktualne ostrzeżenie, a szczegóły mechaniki udostępnić w bestiariuszu. Zachować stałe pozycje ataku i uniku, pola dotyku co najmniej 44 px oraz czasy odnowienia umiejętności.
 2. **Tryb skupienia i efekty trafień.** Pokazać mapę, ekwipunek i szczegóły rundy z dolnego paska. Utrzymać obraz przeciwnika w całości, a liczby obrażeń umieścić blisko trafienia. Przy ograniczonym ruchu stosować czytelny obrys i komunikat. Po próbie treningu przenieść układ do kampanii i Areny.
 3. **Łucznicza.** Domofon, paragon i strzała przy adresach 43, 41 i 39 uruchamiają istniejące odkrycia oraz reakcję gołębia lub sąsiada. Współrzędne punktów wynikają z kadru panoramy, a przyciski pod planszą zachowują dostęp do punktów poza kadrem. Sprawdzić dotyk, klawiaturę i zapis po odświeżeniu.
@@ -59,6 +61,16 @@ Odbiór obejmuje układ pionowy 320 i 390 px, widok poziomy, ograniczony ruch i 
 3. **Kampania.** Przenieść układ na główny ekran i sprawdzić dostęp do ekwipunku, mapy i szczegółów rundy z dolnego paska.
 4. **Informacja w trakcie walki.** Skrócić komunikaty ostrzegawcze, utrzymać pozycje ataku i uniku oraz dopracować odczyt czasu odnowienia i efektów trafień.
 5. **Odbiór.** Sprawdzić dotyk, widoczność sterowania po obrocie ekranu, duży tekst, ograniczony ruch i czytelność wszystkich aren.
+
+## Przebudowa Atlasu Szczecina
+
+1. **Uprościć kartę Łasztowni.** Usunięto obracany podgląd Dźwigozaura z Atlasu. Ikona obok wyboru strefy na ekranie głównym prowadzi bezpośrednio na spacer. Kolejne zmiany spaceru obejmą czytelniejsze przystanki i obiekty do odkrycia.
+2. **Przebudować widok Atlasu.** Pokazać aktualną strefę na początku i dać każdej karcie czytelne zdjęcie, stan odblokowania oraz jedną główną akcję. Po dotknięciu rozwinąć szczegóły. Na telefonie zastosować jedną kolumnę, a na szerszym ekranie układ kart. Zachować czytelne stany fokusu i pola dotyku co najmniej 44 px.
+3. **Dodać szczecińskie szlaki.** Grupować strefy według charakteru miejsc, np. Odra i port, Niebuszewo oraz zielony Szczecin. Dodać krótkie ciekawostki po sprawdzeniu źródeł, drogę między miejscami i odnośniki do istniejących spacerów, odkryć i albumu. W projekcie graficznym wykorzystać tablice przystankowe, numerację kamienic i portowe oznaczenia.
+4. **Ułatwić szukanie i powrót.** Dodać wyszukiwanie po nazwie i dzielnicy, filtry dostępnych stref i miejsc z brakującymi odkryciami oraz ulubione zapisywane lokalnie. Pamiętać filtr i ostatnio oglądaną kartę w bieżącej sesji. Zablokowane miejsca pokazują warunek odblokowania.
+5. **Powiązać Atlas z rozgrywką.** W karcie pokazać postęp odkryć i pieczątek oraz skrót do następnego dostępnego tropu. Dodać akcję powrotu do ostatnio odwiedzanej strefy i przewijanie do aktualnego miejsca przy otwarciu.
+6. **Rozbudować nagrody.** W albumie udostępnić progi nagród, liczbę pieczątek do następnego progu i postęp kolekcji. Potem dodać pamiątki związane ze szczecińskimi szlakami i czytelnie oznaczyć zdobyte nagrody. Korzystać z istniejącego zapisu odkryć i umożliwić ponowne obejrzenie finału kolekcji.
+7. **Sprawdzić odbiór.** Przejść wyszukiwanie, filtry, ulubione, zamknięte strefy, album i skrót do spaceru na ekranach 320 i 390 px, w poziomie oraz z klawiaturą. Potwierdzić, że otwarcie Atlasu nie pobiera modelu Dźwigozaura.
 
 ## Następny cykl 3D i żywych map
 

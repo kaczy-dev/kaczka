@@ -199,7 +199,7 @@
   }
 }
 
-.scene-details :is(.market-vendor, .market-shoppers, .street-car) {
+.scene-details :is(.market-shoppers, .street-car) {
   position: absolute;
   background-size: contain;
   background-position: bottom center;
@@ -207,12 +207,6 @@
   aspect-ratio: 1;
   transform-origin: 50% 97%;
   filter: drop-shadow(0 1px 1px #20120885) brightness(0.77);
-}
-.market-vendor {
-  width: 20%;
-  bottom: 42%;
-  left: 54%;
-  background-image: url("../assets/scene-vendor.webp");
 }
 .market-shoppers {
   width: 11%;

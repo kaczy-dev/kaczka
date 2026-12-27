@@ -17,10 +17,15 @@ const ceremony = [
 
 export function HuntRewards({ stamps, found }: { stamps: number; found: number }) {
   const [act, setAct] = useState(-1);
+  const next = rewards.find(reward => reward.stamps > stamps);
   return (
     <>
       <details className="rounded-md border border-border px-3">
         <summary className="min-h-11 cursor-pointer py-3 font-semibold">Nagrody za pieczątki</summary>
+        <p className="pb-2 text-sm text-muted-foreground">
+          {next ? `Do nagrody „${next.title}” brakuje ${next.stamps - stamps}.` : "Wszystkie nagrody za pieczątki zdobyte."}
+          <span className="block">Fanty w kolekcji · {found}/{cityFinds.length}</span>
+        </p>
         <ul className="space-y-2 pb-3">
           {rewards.map(({ stamps: threshold, title, detail, icon: Icon }) => {
             const unlocked = stamps >= threshold;

@@ -1,11 +1,13 @@
 import { ArrowRight, BookOpen, Check, Compass, LockKeyhole } from "lucide-react";
+import type { ReactNode } from "react";
 import { szczecinScenes } from "@/components/SzczecinScene";
 import { Button } from "@/components/ui/button";
 import { cityDiscoveryTotal, cityPostcards, nextCityDiscovery, useHiddenDucks, useCityDiscoveries } from "@/game/cityDiscoveries";
 import { cityTrailProgress, cityTrails } from "@/game/cityTrails";
 import { ZONES, zoneTier } from "@/game/data";
 
-export function CityAlbum({ currentZoneId, unlockedZone, onTravel }: {
+export function CityAlbum({ currentZoneId, unlockedZone, onTravel, children }: {
+  children?: ReactNode;
   currentZoneId: number;
   unlockedZone: number;
   onTravel: (zoneId: number) => void;
@@ -18,6 +20,7 @@ export function CityAlbum({ currentZoneId, unlockedZone, onTravel }: {
 
   return (
     <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-1 pb-1">
+      {children}
       <section className="space-y-2 rounded-xl border border-primary/30 bg-primary/10 p-3">
         <div className="flex items-center justify-between gap-2 text-sm">
           <strong>{next ? "Karty w albumie" : "Szczeciński szlak ukończony"}</strong>

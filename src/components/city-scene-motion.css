@@ -34,7 +34,10 @@
 .city-guest-portrait { display: block; }
 .city-local-guest[data-place="lucznicza"] { left: 67%; bottom: 12%; }
 .city-local-guest[data-place="dworzec-niebuszewo"] { left: 67%; bottom: 39%; width: 3%; }
-.city-local-guest[data-place="manhattan"] { left: 38%; bottom: 17%; width: 6%; }
+.city-local-guest[data-place="manhattan"] { left: 25.5%; bottom: 43%; width: 8%; }
+.city-local-guest[data-place="manhattan"] .city-guest-portrait {
+  clip-path: polygon(-35% 0, 130% 0, 130% 88%, -35% 98%);
+}
 .city-local-guest[data-place="pub-klatka-43"] { left: 70.5%; bottom: 55.4%; width: 12%; }
 .city-local-guest[data-place="pub-klatka-43"] .city-guest-portrait {
   /* Match the slope of the counter in the panorama and hide the lower apron. */
@@ -129,8 +132,11 @@
     animation: city-guest-stroll 12s ease-in-out infinite;
   }
   html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-guest="polo"] { animation-delay: -5s; }
-  html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-action="snack"] {
+  html:not(.reduce-motion) .szczecin-scene .city-local-guest:is([data-action="snack"], [data-action="tomato"]) {
     animation: none;
+  }
+  html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-action="tomato"] img {
+    animation: market-vendor-step 12s ease-in-out infinite;
   }
   html:not(.reduce-motion) .szczecin-scene .city-guest-prop { animation: city-guest-gag 12s ease-in-out infinite; }
   html:not(.reduce-motion) .szczecin-scene .city-local-guest[data-action="ticket"] .city-guest-prop {
@@ -170,6 +176,13 @@
   51% { opacity: 1; transform: translate(23px, 12px) rotate(95deg); }
   56% { opacity: 1; transform: translate(31px, 5px) rotate(135deg); }
   63% { opacity: 0; transform: translate(43px, 16px) rotate(194deg); }
+}
+
+@keyframes market-vendor-step {
+  0%, 100% { transform: none; }
+  24%, 64% { transform: translateX(24%); }
+  43% { transform: translateX(24%) rotate(-5deg); }
+  76% { transform: translate(12%, -2%); }
 }
 
 @keyframes pub-snack-catch {
