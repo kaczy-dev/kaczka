@@ -14,7 +14,9 @@ export function QuayWalk({ position, onMove, onFight }: {
   const section = useRef<HTMLElement>(null);
   const view = useRef<QuayView>(null);
   const [status, setStatus] = useState<"loading" | "ready" | "fallback">("loading");
+  const [inspected, setInspected] = useState<ReadonlySet<number>>(() => new Set());
   const stop = quayStops[position] ?? quayStops[firstQuayStop];
+  const inspectedHere = inspected.has(position);
 
   useEffect(() => {
     section.current?.focus({ preventScroll: true });
@@ -50,6 +52,9 @@ export function QuayWalk({ position, onMove, onFight }: {
   useEffect(() => {
     if (status === "ready") view.current?.moveAlongQuay(stop.x);
   }, [stop.x, status]);
+  useEffect(() => {
+    if (status === "ready") view.current?.lowerHook(position === bossQuayStop && inspectedHere ? .55 : 0);
+  }, [inspectedHere, position, status]);
 
   const move = (step: number) => onMove(Math.max(0, Math.min(bossQuayStop, position + step)));
   const canFight = position === bossQuayStop || status === "fallback";
@@ -76,6 +81,13 @@ export function QuayWalk({ position, onMove, onFight }: {
         <p className="font-semibold">{stop.name}</p>
         <p className="text-sm text-muted-foreground">{stop.detail}</p>
       </div>
+      <Button type="button" variant="outline" className="min-h-[44px]" aria-pressed={inspectedHere}
+        onClick={() => setInspected(previous => previous.has(position)
+          ? new Set([...previous].filter(index => index !== position))
+          : new Set(previous).add(position))}>
+        {stop.object}
+      </Button>
+      <div role="status">{inspectedHere && <p className="text-sm">{stop.finding}</p>}</div>
       <div className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" className="min-h-11" disabled={status === "loading" || position === 0}
           onClick={() => move(-1)}>Idź w lewo</Button>

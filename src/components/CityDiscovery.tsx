@@ -54,12 +54,15 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
   const collectedLandmarks = useCityDiscoveries();
   const collected = collectedLandmarks.includes(landmark);
   const [action, title, story] = discoveries[landmark];
+  const [open, setOpen] = useState(false);
   const [activation, setActivation] = useState(0);
   const [departure, setDeparture] = useState(false);
   const [barOrders, setBarOrders] = useState(0);
   const [hunt, setHunt] = useState<ReturnType<typeof readDailyCityHunt>>();
   const [searching, setSearching] = useState(false);
   const discoveryTrigger = useRef<HTMLButtonElement>(null);
+  const waterTrigger = useRef<HTMLButtonElement>(null);
+  const openedFromWater = useRef(false);
   const huntSpot = useRef<HTMLButtonElement>(null);
   const huntStatus = useRef<HTMLDivElement>(null);
   useEffect(() => {
@@ -77,12 +80,23 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
   const trail = cityTrailFor(landmark);
   const progress = trail ? cityTrailProgress(trail, collectedLandmarks) : null;
 
+  function discover(trigger: HTMLButtonElement | null) {
+    if (landmark === "dworzec-niebuszewo") {
+      playTramBell();
+      setDeparture(true);
+    }
+    emitVisual("discover", sceneForArenaControl(trigger));
+    if (!collected) collectCityDiscovery(landmark);
+    setActivation(value => value + 1);
+  }
+
   return (
-    <Dialog onOpenChange={open => {
-      if (open) {
+    <Dialog open={open} onOpenChange={value => {
+      setOpen(value);
+      if (value) {
         setHunt(readDailyCityHunt(unlockedZone));
       }
-      if (!open) {
+      if (!value) {
         setActivation(0);
         setDeparture(false);
         setBarOrders(0);
@@ -94,7 +108,24 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
           <Compass size={21} aria-hidden />
         </button>
       </DialogTrigger>
-      <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-xl">
+      {landmark === "park-kasprowicza" && (
+        <button ref={waterTrigger} type="button" className="city-discovery-button rusalka-water-trigger"
+          aria-label="Dotknij tafli Rusałki" aria-haspopup="dialog" onClick={event => {
+            openedFromWater.current = true;
+            setHunt(readDailyCityHunt(unlockedZone));
+            discover(event.currentTarget);
+            setOpen(true);
+          }}>
+          <span aria-hidden="true">≈</span>
+        </button>
+      )}
+      <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-xl"
+        onCloseAutoFocus={event => {
+          if (!openedFromWater.current) return;
+          openedFromWater.current = false;
+          event.preventDefault();
+          waterTrigger.current?.focus({ preventScroll: true });
+        }}>
         <DialogTitle className="pr-7">{title}</DialogTitle>
         <DialogDescription>Wybierz znacznik na ilustracji, aby odkryć kartę miejsca.</DialogDescription>
         <div className="city-discovery-photo" data-place={landmark} data-departure={departure || undefined}>
@@ -160,15 +191,7 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
             {activation > 0 && <span key={activation} className="city-discovery-effect" data-effect={postcard.effect} aria-hidden />}
             <button type="button" className="city-discovery-button" title={action}
               aria-label={collected ? `${action} · odkryte` : `${action} · odkryj`}
-              onClick={() => {
-                if (landmark === "dworzec-niebuszewo") {
-                  playTramBell();
-                  setDeparture(true);
-                }
-                emitVisual("discover", sceneForArenaControl(discoveryTrigger.current));
-                if (!collected) collectCityDiscovery(landmark);
-                setActivation(value => value + 1);
-              }}>
+              onClick={() => discover(discoveryTrigger.current)}>
               {collected ? <Check size={20} aria-hidden /> : <MapPin size={20} aria-hidden />}
             </button>
           </div>

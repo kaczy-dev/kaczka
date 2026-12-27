@@ -293,3 +293,21 @@
   70% { opacity: 1; transform: translate(-24px, 11px) rotate(-65deg); }
   100% { opacity: 0; transform: translate(-30px, 15px) rotate(-70deg); }
 }
+.city-discovery-trigger:has(> .rusalka-water-trigger) {
+  inset: 0;
+  pointer-events: none;
+}
+
+.city-discovery-trigger:has(> .rusalka-water-trigger) > button {
+  position: absolute;
+  pointer-events: auto;
+}
+
+.city-discovery-trigger:has(> .rusalka-water-trigger) > button:first-child {
+  inset: .5rem .5rem auto auto;
+}
+
+.city-discovery-trigger > .rusalka-water-trigger {
+  inset: auto auto 15% 13%;
+  font-size: 1.4rem;
+}
