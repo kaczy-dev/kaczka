@@ -21,6 +21,7 @@ export function StreetWalk({ zone, progress, onMove, onDiscover, onFight }: {
   const current = streetStops[stop];
   const seen = progress.found.includes(current.address);
   const finished = progress.found.length === streetStops.length;
+  const marker = { "--street-progress": (stop * 100 + 50) / streetStops.length + "%" } as CSSProperties;
 
   useEffect(() => section.current?.focus({ preventScroll: true }), []);
   useEffect(() => {
@@ -55,14 +56,18 @@ export function StreetWalk({ zone, progress, onMove, onDiscover, onFight }: {
             ))}
           </div>
           <img className="street-walk-player" src={walker} alt="" width={56} height={56}
-            style={{ "--street-progress": (stop * 100 + 50) / streetStops.length + "%" } as CSSProperties} />
+            style={marker} />
           {effect?.address === current.address && (
             <span key={effect.sequence} className="street-walk-prop" data-address={current.address}
-              style={{ "--street-progress": (stop * 100 + 50) / streetStops.length + "%" } as CSSProperties}>
+              style={marker}>
               {current.prop}
             </span>
           )}
         </div>
+        <button type="button" className="street-walk-hotspot" style={marker}
+          aria-label={`Łucznicza ${current.address} · ${seen ? "Powtórz scenkę" : current.action}`} onClick={discover}>
+          <span aria-hidden="true">{current.prop}</span>
+        </button>
       </div>
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 className="font-display text-lg" aria-live="polite">Łucznicza {current.address}</h2>

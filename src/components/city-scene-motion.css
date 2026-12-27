@@ -195,6 +195,19 @@
   64% { opacity: 0; transform: translate(43px, 2px) rotate(170deg); }
 }
 
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion) .city-discovery-photo[data-departure] .city-local-guest[data-action="ticket"] .city-guest-prop {
+    animation: discovery-departure-ticket 2.2s ease-out both;
+  }
+}
+
+@keyframes discovery-departure-ticket {
+  0%, 20% { opacity: 0; transform: translate(0, 0); }
+  32% { opacity: 1; transform: translate(4px, -7px) rotate(12deg); }
+  65% { opacity: .9; transform: translate(17px, -15px) rotate(85deg); }
+  100% { opacity: 0; transform: translate(31px, 2px) rotate(170deg); }
+}
+
 @keyframes castle-pennant-sway {
   from { transform: skewX(-5deg) scaleX(.9); }
   to { transform: skewX(9deg) scaleX(1.03); }

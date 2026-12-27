@@ -79,6 +79,27 @@
   translate: -50% 0;
 }
 
+.street-walk-hotspot {
+  position: absolute;
+  z-index: 4;
+  inset: auto auto 4.7rem var(--street-progress);
+  translate: -50% 0;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  border: 1px solid #ffdc7f;
+  border-radius: .65rem;
+  background: #102338f5;
+  font-size: 1.15rem;
+  touch-action: manipulation;
+}
+
+.street-walk-hotspot:focus-visible {
+  outline: 2px solid #fff4d8;
+  outline-offset: 3px;
+}
+
 @media (prefers-reduced-motion: no-preference) {
   html:not(.reduce-motion) .street-walk-player {
     transition: left 320ms ease-out;

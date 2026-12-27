@@ -27,11 +27,14 @@ try {
     const pigeon = street.locator(".street-walk-pigeon");
     const patrol = reducedMotion === "reduce" ? "none" : "street-patrol, street-pigeon-step";
     assert.equal(await pigeon.evaluate(el => getComputedStyle(el).animationName), patrol);
-    await street.getByRole("button", { name: "Sprawdź dzwonek" }).tap();
+    const doorbell = street.getByRole("button", { name: "Łucznicza 43 · Sprawdź dzwonek", exact: true });
+    const doorbellBox = await doorbell.boundingBox();
+    assert.ok(doorbellBox && doorbellBox.width >= 44 && doorbellBox.height >= 44);
+    await doorbell.press("Enter");
     await count(1).waitFor();
     await next();
     await heading(41).waitFor();
-    await street.getByRole("button", { name: "Zobacz, co niesie przechodzień" }).tap();
+    await street.getByRole("button", { name: "Łucznicza 41 · Zobacz, co niesie przechodzień", exact: true }).tap();
     await count(2).waitFor();
     if (reducedMotion !== "reduce") {
       assert.equal(await pigeon.evaluate(el => getComputedStyle(el).animationPlayState), "paused");
@@ -40,7 +43,7 @@ try {
     await page.reload({ waitUntil: "domcontentloaded" });
     await heading(41).waitFor();
     await count(2).waitFor();
-    await street.getByRole("button", { name: "Powtórz scenkę" }).tap();
+    await street.getByRole("button", { name: "Powtórz scenkę", exact: true }).tap();
     const prop = street.locator(".street-walk-prop");
     await prop.waitFor();
     assert.equal(await prop.evaluate(el => getComputedStyle(el).animationName),
@@ -48,7 +51,7 @@ try {
     await count(2).waitFor();
     await next();
     await heading(39).waitFor();
-    await street.getByRole("button", { name: "Sprawdź strzałę" }).tap();
+    await street.getByRole("button", { name: "Sprawdź strzałę", exact: true }).tap();
     await count(3).waitFor();
 
     await street.getByRole("button", { name: "Stań do walki z Łucznikiem" }).tap();

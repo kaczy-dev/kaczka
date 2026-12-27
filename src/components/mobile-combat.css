@@ -1,4 +1,5 @@
 .combat-strategy { margin-top: .5rem; }
+.skill-cd-seconds { font-variant-numeric: tabular-nums; color: var(--foreground); }
 
 :root {
   --mobile-safe-left: env(safe-area-inset-left, 0px);
@@ -177,7 +178,7 @@
 @media (max-width: 767px) and (orientation: portrait) {
   .arena-diorama[data-city-arena] .arena-stage,
   .battle-card[data-city-arena] .battle-target-stage {
-    min-height: clamp(184px, calc(100svh - 372px - env(safe-area-inset-bottom, 0px)), 118vw);
+    min-height: calc(clamp(184px, 100svh - 372px - var(--mobile-safe-bottom), 118vw) * 4 / 3);
     border-radius: 14px;
   }
   [data-city-arena] :is(.mob-stage,.battle-target-stage > button) { margin-inline-start: 0; }
@@ -203,7 +204,7 @@
 
 @media (max-width: 767px) and (orientation: portrait) and (min-height: 661px) {
   html:not(.large-text) :is(.arena-diorama[data-city-arena] .arena-stage, .battle-card[data-city-arena] .battle-target-stage) {
-    min-height: clamp(240px, calc(78svh - 266px - env(safe-area-inset-bottom, 0px)), 103vw);
+    min-height: calc(clamp(240px, 78svh - 266px - var(--mobile-safe-bottom), 103vw) * 4 / 3);
   }
 
   html:not(.large-text) [data-city-arena] :is(.arena-stage > .mob-stage, .battle-target-stage > .battle-target-button) {
@@ -222,6 +223,12 @@
 
   html:not(.large-text) [data-city-arena] .arena-stage > .mob-stage {
     margin-block-end: 0;
+  }
+}
+
+@media (max-width: 767px) and (orientation: portrait) and (min-height: 651px) {
+  .training-page .training-duel .battle-target-stage {
+    min-height: calc(14rem * 4 / 3);
   }
 }
 
@@ -251,7 +258,7 @@
   }
 
   .training-page .training-duel .battle-target-stage {
-    min-height: clamp(204px, 40svh, 254px);
+    min-height: calc(clamp(204px, 40svh, 254px) * 4 / 3);
     padding-block: 4px;
   }
 
@@ -273,7 +280,7 @@
     gap: 8px;
   }
   .training-page .training-duel > * { margin-block: 0; }
-  .training-page .training-duel .battle-target-stage { min-height: 205px; }
+  .training-page .training-duel .battle-target-stage { min-height: 274px; }
 
   .mobile-battle-shell {
     max-width: 100%;
@@ -285,7 +292,8 @@
     align-items: start;
     gap: 8px;
   }
-  .mobile-battle-shell .battle-target-stage { min-height: 208px; }
+  .mobile-battle-shell .battle-target-stage { min-height: 278px; }
+  .mobile-game-shell .arena-diorama[data-city-arena] .arena-stage { min-height: 294px; }
   .mobile-battle-shell .battle-controls { min-width: 0; }
   .mobile-battle-shell .battle-attack { margin-block-start: 0; }
 }
@@ -296,7 +304,7 @@
     padding: 4px;
   }
   html:not(.large-text) .mobile-game-shell .arena-diorama[data-city-arena] .arena-stage {
-    min-height: clamp(196px, 39svh, 240px);
+    min-height: calc(clamp(196px, 39svh, 240px) * 4 / 3);
   }
   .mobile-battle-shell { padding-block-start: 6px; }
   .mobile-battle-shell .battle-header,
@@ -306,7 +314,7 @@
     padding: 4px;
   }
   .mobile-battle-shell .battle-card[data-city-arena] .battle-target-stage {
-    min-height: clamp(196px, 39svh, 240px);
+    min-height: calc(clamp(196px, 39svh, 240px) * 4 / 3);
   }
   .mobile-battle-shell .battle-card .battle-attack { margin-block-start: 4px; }
 }

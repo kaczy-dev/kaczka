@@ -55,6 +55,7 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
   const collected = collectedLandmarks.includes(landmark);
   const [action, title, story] = discoveries[landmark];
   const [activation, setActivation] = useState(0);
+  const [departure, setDeparture] = useState(false);
   const [hunt, setHunt] = useState<ReturnType<typeof readDailyCityHunt>>();
   const [searching, setSearching] = useState(false);
   const discoveryTrigger = useRef<HTMLButtonElement>(null);
@@ -63,6 +64,11 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
   useEffect(() => {
     if (searching) huntSpot.current?.focus();
   }, [searching]);
+  useEffect(() => {
+    if (landmark !== "dworzec-niebuszewo" || activation === 0) return;
+    const timer = window.setTimeout(() => setDeparture(false), 4800);
+    return () => window.clearTimeout(timer);
+  }, [activation, landmark]);
   const postcard = cityPostcards[landmark];
   const routeCount = hunt ? huntRouteCount(hunt.progress, hunt.target.day) : 0;
   const panoramaReaction = panoramaReactions[landmark];
@@ -77,6 +83,7 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
       }
       if (!open) {
         setActivation(0);
+        setDeparture(false);
         setSearching(false);
       }
     }}>
@@ -88,12 +95,14 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
       <DialogContent className="max-h-[90dvh] w-[calc(100%-1.5rem)] max-w-md overflow-y-auto rounded-xl">
         <DialogTitle className="pr-7">{title}</DialogTitle>
         <DialogDescription>Wybierz znacznik na ilustracji, aby odkryć kartę miejsca.</DialogDescription>
-        <div className="city-discovery-photo" data-place={landmark}>
+        <div className="city-discovery-photo" data-place={landmark} data-departure={departure || undefined}>
           <img src={scene.small} srcSet={`${scene.thumb} 320w, ${scene.small} 640w, ${scene.medium} 960w`}
             sizes="(max-width: 448px) calc(100vw - 72px), 400px" alt={scene.description}
             width={960} height={640} decoding="async" className="block aspect-[3/2] w-full object-cover" />
-          {(landmark === "lucznicza" || landmark === "dworzec-niebuszewo") && <CityGuest place={landmark} />}
-          <LocalSceneDetail place={landmark} departing={activation > 0} />
+          {(landmark === "lucznicza" || landmark === "dworzec-niebuszewo") && (
+            <CityGuest key={landmark === "dworzec-niebuszewo" ? activation : landmark} place={landmark} />
+          )}
+          <LocalSceneDetail place={landmark} departing={departure} />
           {searching && hunt && hunt.target.item.place === landmark && hunt.progress.lastDay !== hunt.target.day && (
             <button ref={huntSpot} type="button" className="city-hunt-spot"
               aria-label="Sprawdź drobny błysk"
@@ -107,7 +116,7 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
               }}><span aria-hidden="true">✦</span></button>
           )}
           {landmark === "pub-klatka-43" && <PubGuests />}
-          {activation > 0 && (
+          {activation > 0 && (landmark !== "dworzec-niebuszewo" || departure) && (
             <div
               key={activation}
               className="discovery-scene-motion"
@@ -139,7 +148,10 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
             <button type="button" className="city-discovery-button" title={action}
               aria-label={collected ? `${action} · odkryte` : `${action} · odkryj`}
               onClick={() => {
-                if (landmark === "dworzec-niebuszewo") playTramBell();
+                if (landmark === "dworzec-niebuszewo") {
+                  playTramBell();
+                  setDeparture(true);
+                }
                 emitVisual("discover", sceneForArenaControl(discoveryTrigger.current));
                 if (!collected) collectCityDiscovery(landmark);
                 setActivation(value => value + 1);
@@ -149,6 +161,7 @@ export function CityDiscovery({ landmark, unlockedZone }: { landmark: Landmark; 
           </div>
         </div>
         <div role="status">
+          {departure && <p className="text-sm font-semibold text-amber-200">Tramwaj odjeżdża z Niebuszewa.</p>}
           {collected && <div className="space-y-2 text-sm leading-relaxed">
             <p className="text-amber-200">{found ? "Kaczka w albumie · "+ducks.length+"/"+cityDiscoveryTotal : "Na zdjęciu ukryła się kaczka. Znajdź ją!"}</p>
             <p>{story}</p>

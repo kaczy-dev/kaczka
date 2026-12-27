@@ -269,9 +269,9 @@ export function SkillBar({ state, onCast, visibleSkills }: Props) {
                       {locked
                         ? `Poz. ${def.unlockLevel}`
                         : active
-                        ? <>Trwa {activeSec} s</>
+                        ? <>Trwa <strong className="skill-cd-seconds">{activeSec} s</strong></>
                         : cd
-                        ? <>Za {cdSec} s<span className="skill-cd-percent hidden sm:inline"> · {readyPct}%</span></>
+                        ? <>Za <strong className="skill-cd-seconds">{cdSec} s</strong><span className="skill-cd-percent hidden sm:inline"> · {readyPct}%</span></>
                         : def.id === "fala" && waveBonus > 1 ? `Gotowe ×${waveBonus.toLocaleString("pl-PL")}` : "Gotowe"}
                     </span>
                   </span>
