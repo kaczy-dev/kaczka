@@ -1,6 +1,7 @@
 import { ZONES, type Item, type Slot } from "./data";
 import { portPieceName } from "./portSet";
 import { rusalkaPieces } from "./rusalkaSet";
+import { streetPieces } from "./streetSet";
 
 export const setRewardWins = 3;
 export type SetRewardProgress = { wins: number; claimed: boolean };
@@ -9,6 +10,8 @@ export const setRewards = {
     pieces: { weapon: portPieceName("weapon"), amulet: portPieceName("amulet") } },
   rusalkaReward: { title: "Wiatr znad Rusałki", place: "Parku Kasprowicza", landmark: "park-kasprowicza",
     pieces: rusalkaPieces },
+  streetReward: { title: "Ekipa spod 43", place: "Pubu Klatka 43", landmark: "pub-klatka-43",
+    pieces: streetPieces },
 } as const;
 export type SetRewardKey = keyof typeof setRewards;
 

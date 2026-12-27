@@ -582,6 +582,7 @@ function KaczygangPage() {
               <InventoryPanel
                 portReward={state.portReward}
                 rusalkaReward={state.rusalkaReward}
+                streetReward={state.streetReward}
                 inventory={state.inventory}
                 equipped={state.equipped}
                 gold={state.gold}

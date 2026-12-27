@@ -6,6 +6,18 @@ import { rollDailyQuests, questProgress, todayKey, QUESTS_PER_DAY } from "../que
 import { comboWindowMs, rolloverDaily } from "../useGameState";
 import { rusalkaPieces } from "../rusalkaSet";
 
+it("przyznaje brakującą część Ekipy spod 43 dopiero po trzecim bossie pubu", () => {
+  const base = createInitialState();
+  const boss = { ...base, zoneId: 9, mobIndex: 9, mobHp: 1, streetReward: { wins: 2, claimed: false } };
+  const claim = { type: "claimSetPiece", reward: "streetReward", slot: "helmet" } as const;
+  expect(gameReducer(boss, claim)).toBe(boss);
+  const won = gameReducer(boss, { type: "click", campaign: true, dmg: 1 });
+  expect(won.streetReward?.wins).toBe(3);
+  const awarded = gameReducer(won, claim);
+  expect(awarded.inventory.some(item => item.name === "Kaszkiet spod 43")).toBe(true);
+  expect(gameReducer(awarded, { ...claim, slot: "weapon" })).toBe(awarded);
+});
+
 it("przedłuża Wir za pokonanie celu tylko raz na użycie w kampanii", () => {
   const base = createInitialState();
   const item = base.shop[0].item;

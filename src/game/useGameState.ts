@@ -137,6 +137,7 @@ export interface GameState {
   portWave?: "ready" | "spent";
   portReward?: SetRewardProgress;
   rusalkaReward?: SetRewardProgress;
+  streetReward?: SetRewardProgress;
   whirlwindStyle: WhirlwindStyle;
 
   // v3 additions
@@ -454,6 +455,7 @@ export function hydrate(raw: any): GameState {
     portWave: loaded?.portWave === "ready" || loaded?.portWave === "spent" ? loaded.portWave : undefined,
     portReward: readSetReward(loaded?.portReward),
     rusalkaReward: readSetReward(loaded?.rusalkaReward),
+    streetReward: readSetReward(loaded?.streetReward),
     whirlwindStyle: whirlwindProfile(loaded?.whirlwindStyle).id,
     roundHistory: readRoundHistory(loaded?.roundHistory, legacyRoundReward, roundsWon),
     lastRoundRewardIsLive: false,
@@ -1126,6 +1128,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         advancedCampaignTalents: state.advancedCampaignTalents,
         portReward: state.portReward,
         rusalkaReward: state.rusalkaReward,
+        streetReward: state.streetReward,
         whirlwindStyle: state.whirlwindStyle,
         totals: state.totals,
         achievements: state.achievements,
