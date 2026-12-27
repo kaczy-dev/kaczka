@@ -4,7 +4,7 @@ import { extendRusalkaWhirlwind, rusalkaSetCount } from "./rusalkaSet";
 import { campaignWaveTalentMultiplier, campaignTalentLevel, campaignTalents, type CampaignTalent } from "./campaignTalents";
 import { campaignTalentTiers, readAdvancedCampaignTalents, talentCooldownReduction, type AdvancedCampaignTalents } from "./campaignTalents";
 import { brokenEquipmentSet, portSetCount, portWaveMultiplier, type PortRewardSlot } from "./portSet";
-import { missingSetPieces, readSetReward, setRewards, setRewardWins, setRewardZone, type SetRewardKey, type SetRewardProgress } from "./setRewards";
+import { missingSetPieces, readSetReward, setRewardForLandmark, setRewardWins, setRewardZone, type SetRewardKey, type SetRewardProgress } from "./setRewards";
 import { furyStyles, triggerFury, waveStyles, whirlwindProfile, type FuryStyle, type WaveStyle, type WhirlwindStyle } from "./skills";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
@@ -702,7 +702,7 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
     if (wir !== newState.skills.wir) newState.skills = { ...newState.skills, wir };
   }
   if (opts.campaign && isBoss) {
-    const key = (Object.keys(setRewards) as SetRewardKey[]).find(reward => setRewards[reward].landmark === ZONES[s.zoneId].landmark);
+    const key = setRewardForLandmark(ZONES[s.zoneId].landmark);
     if (key) {
       const progress = readSetReward(s[key]);
       newState[key] = { ...progress, wins: Math.min(setRewardWins, progress.wins + 1) };

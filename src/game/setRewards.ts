@@ -14,6 +14,11 @@ export const setRewards = {
     pieces: streetPieces },
 } as const;
 export type SetRewardKey = keyof typeof setRewards;
+export const setRewardKeys = Object.keys(setRewards) as SetRewardKey[];
+
+export function setRewardForLandmark(landmark: (typeof ZONES)[number]["landmark"]) {
+  return setRewardKeys.find(key => setRewards[key].landmark === landmark);
+}
 
 export function readSetReward(progress?: SetRewardProgress): SetRewardProgress {
   const wins = progress?.wins ?? 0;

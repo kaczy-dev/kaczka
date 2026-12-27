@@ -3,7 +3,7 @@ import { campaignComboTalentMs } from "@/game/campaignTalents";
 import type { CSSProperties } from "react";
 import { scenes } from "@/graphics/scenes";
 import { brokenEquipmentSet, breaksPortSet, isPortPiece, portSetCount } from "@/game/portSet";
-import { missingSetPieces, setRewards, setRewardWins, type SetRewardKey } from "@/game/setRewards";
+import { missingSetPieces, setRewardForLandmark, setRewardKeys, setRewards, setRewardWins, type SetRewardKey } from "@/game/setRewards";
 import { isStreetPiece, streetComboGraceMs, streetSetCount } from "@/game/streetSet";
 import { isRusalkaPiece, rusalkaSetCount } from "@/game/rusalkaSet";
 import { ComboMeter } from "@/components/ComboMeter";
@@ -248,6 +248,11 @@ function KaczygangPage() {
   const clearPurchasedItem = useCallback(() => setLastPurchasedId(null), []);
 
   const zone = ZONES[state.zoneId];
+  const rewardKey = setRewardForLandmark(zone.landmark);
+  const rewardProgress = rewardKey ? state[rewardKey] : undefined;
+  const rewardReady = (rewardProgress?.wins ?? 0) >= setRewardWins;
+  const canClaimSetPiece = rewardReady && rewardKey && missingSetPieces(rewardKey, state.inventory, state.equipped).length > 0;
+  const showSetGoal = !rewardProgress?.claimed && (canClaimSetPiece || (!rewardReady && state.mobIndex === MOBS_PER_BOSS - 1));
   const lighting = useMemo(() => {
     if (!zone.landmark) return;
     const { light, source: [x, y] } = scenes[zone.landmark];
@@ -548,6 +553,13 @@ function KaczygangPage() {
         }} />
         <div className="combat-strategy"><StrategyHud onOpenStats={() => openMobilePanel("stats")} /></div>
 
+        {rewardKey && showSetGoal && (
+          <button type="button" className="mt-2 flex min-h-11 w-full flex-wrap items-center justify-between gap-2 rounded-md border border-border px-2 text-left text-sm"
+            aria-controls="game-panels" onClick={() => openMobilePanel("inv")}>
+            <span>{setRewards[rewardKey].title}</span>
+            <strong>{rewardReady ? "Nagroda w plecaku" : `Zwycięstwa ${rewardProgress?.wins ?? 0}/${setRewardWins}`}</strong>
+          </button>
+        )}
         <button
           type="button"
           className="expedition-link mt-2 flex min-h-[44px] w-full flex-wrap items-center justify-between gap-x-2 rounded-md border border-border/70 bg-background/70 px-2 py-1 text-left text-xs hover:bg-background"
@@ -829,7 +841,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
       <CampaignForge inventory={state.inventory} equipped={state.equipped} gold={state.gold} dispatch={dispatch} />
-      {(Object.keys(setRewards) as SetRewardKey[]).map(key => {
+      {setRewardKeys.map(key => {
         const progress = state[key];
         if (!progress?.wins || progress.claimed) return null;
         const reward = setRewards[key];
