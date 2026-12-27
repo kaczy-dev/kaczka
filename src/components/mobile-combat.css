@@ -361,6 +361,85 @@
   box-shadow: 0 0 12px #ffbc29, inset 0 0 14px #ffe055;
 }
 
+@media (max-width: 767px) and (orientation: portrait) {
+  /* Reserve the campaign header, both action rows and the fixed navigation. */
+  html:not(.large-text) .mobile-game-shell #game-combat .home-combat .arena-stage {
+    min-height: clamp(196px, 100svh - var(--campaign-chrome, 278px) - var(--mobile-nav-height), 138vw);
+  }
+  html:not(.large-text) .mobile-game-shell[data-combat-focus] #game-combat .home-combat .arena-stage {
+    min-height: clamp(196px, 100svh - 250px - var(--mobile-nav-height), 145vw);
+  }
+  .home-combat .mob-target::before {
+    content: "";
+    position: absolute;
+    pointer-events: none;
+    inset: 88% 4% -4%;
+    translate: var(--shadow-offset, 0) 0;
+    background: radial-gradient(ellipse, #041023a8, #07111b55 42%, transparent 72%);
+    transition: opacity 120ms ease-out;
+  }
+  .home-combat .mob-target:active::before { opacity: .55; }
+}
+@media (max-width: 767px) and (orientation: portrait) and (max-height: 660px) {
+  .mobile-game-shell { --campaign-chrome: 254px; }
+}
+
+html:not(.high-contrast) [data-city-arena] .home-combat .mob-stage .combat-target-pose {
+  filter: drop-shadow(0 2px 2px #05131ae0)
+    drop-shadow(var(--rim-x) var(--rim-y) 3px color-mix(in srgb, var(--rim-color) 68%, transparent))
+    var(--scene-tone, brightness(1));
+}
+.home-combat .szczecin-scene[data-light="night"] ~ .mob-stage {
+  --scene-tone: brightness(.93);
+}
+.home-combat .szczecin-scene[data-light="golden"] ~ .mob-stage {
+  --scene-tone: sepia(.12);
+}
+.home-combat .combat-damage[data-finisher] {
+  color: #fff3bb;
+  background: #42220b;
+  border-color: #ffda72;
+  box-shadow: 0 0 12px #ffae4040;
+  white-space: normal;
+  width: max-content;
+  max-width: 24vw;
+}
+.home-combat .combat-damage[data-finisher] .combat-damage-label {
+  white-space: normal;
+  text-align: center;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .campaign-impact {
+    position: absolute;
+    inset: 12% 0;
+    pointer-events: none;
+    color: #ffbe52;
+    z-index: 2;
+  }
+  .campaign-impact[data-strike="counter"] { color: #62ffdc; }
+  .campaign-impact[data-strike="finisher"] { color: #ffe982; }
+  .campaign-impact::before,
+  .campaign-impact[data-strike="finisher"]::after {
+    content: "";
+    position: absolute;
+    inset: 50% 0 auto;
+    height: 3px;
+    border-radius: 50%;
+    background: linear-gradient(90deg, transparent, currentColor 28%, white 54%, currentColor 75%, transparent);
+    box-shadow: 0 0 6px currentColor;
+    rotate: -32deg;
+    animation: campaign-cut 235ms ease-out both;
+  }
+  .campaign-impact[data-strike="counter"]::before,
+  .campaign-impact[data-strike="finisher"]::after { rotate: 32deg; }
+  .campaign-impact[data-strike="finisher"]::after { animation-delay: 65ms; }
+}
+@keyframes campaign-cut {
+  from { transform: translateX(-24%) scaleX(.15); opacity: 0; }
+  28% { transform: scaleX(1); opacity: 1; }
+  to { transform: translateX(18%) scaleX(.72); opacity: 0; }
+}
+
 button[data-combat-pressed] {
   outline: 2px solid #fff4d8;
   outline-offset: -3px;

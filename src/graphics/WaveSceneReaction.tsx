@@ -1,10 +1,11 @@
 import { useEffect, useRef, useState } from "react";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
-import type { CombatVisualEvent } from "./scenes";
+import { scenes, type CombatVisualEvent } from "./scenes";
 
 export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kasprowicza" | "lucznicza" | "zamek" | "szmaragdowe" | "quistorp" | "dworzec-niebuszewo" | "lasztownia" | "pub-klatka-43" | "waly-chrobrego" }) {
   const host = useRef<HTMLDivElement>(null);
   const [gust, setGust] = useState(0);
+  const [victory, setVictory] = useState(false);
 
   useEffect(() => {
     let timer: number | undefined;
@@ -23,26 +24,39 @@ export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kaspro
     document.addEventListener("visibilitychange", clearIfBlocked);
     reducedMotion.addEventListener("change", clearIfBlocked);
 
-    function reactToWave(event: Event) {
+    function reactToScene(event: Event) {
       if (event.target !== scene && event.target !== window) return;
-      if ((event as CustomEvent<CombatVisualEvent>).detail !== "fala" || blocked()) return;
+      const effect = (event as CustomEvent<CombatVisualEvent>).detail;
+      if (blocked()) return;
+      if (effect !== "fala") {
+        if (effect !== "counter" && effect !== "victory") return;
+        if (event.target !== scene || !scene?.closest(".home-combat")) return;
+      }
+      setVictory(effect === "victory");
       setGust(value => value + 1);
       window.clearTimeout(timer);
       timer = window.setTimeout(() => setGust(0), 950);
     }
 
-    window.addEventListener("city-fx", reactToWave);
+    window.addEventListener("city-fx", reactToScene);
     return () => {
-      window.removeEventListener("city-fx", reactToWave);
+      window.removeEventListener("city-fx", reactToScene);
       document.removeEventListener("visibilitychange", clearIfBlocked);
       reducedMotion.removeEventListener("change", clearIfBlocked);
       observer.disconnect();
       window.clearTimeout(timer);
     };
-  }, []);
+  }, [place]);
 
   return (
     <div ref={host} aria-hidden="true">
+      {gust > 0 && victory && (
+        <span key={`light-${gust}`} className="campaign-victory-light" style={{
+          left: `${scenes[place].source[0] * 100}%`,
+          top: `${scenes[place].source[1] * 100}%`,
+          color: `#${scenes[place].light.toString(16).padStart(6, "0")}`,
+        }} />
+      )}
       {place === "park-kasprowicza" && (
         <div key={gust} className="rusalka-wave-leaves" data-wave={gust > 0 || undefined}>
           <span /><span /><span /><span />

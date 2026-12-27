@@ -422,6 +422,20 @@ html.reduce-motion .emerald-wave-ripples { display: none; }
 }
 html.reduce-motion .quistorp-wave-leaves { display: none; }
 
+.campaign-victory-light {
+  position: absolute;
+  pointer-events: none;
+  width: 75%;
+  aspect-ratio: 1;
+  translate: -50% -50%;
+  background: radial-gradient(circle, currentColor, transparent 70%);
+  animation: campaign-victory-glow 900ms ease-out both;
+}
+@keyframes campaign-victory-glow {
+  from { opacity: 0; transform: scale(.3); }
+  25% { opacity: .43; }
+  to { opacity: 0; transform: scale(1.6); }
+}
 .station-wave-tickets {
   position: absolute;
   inset: auto 17% 12%;

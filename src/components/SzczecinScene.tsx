@@ -208,7 +208,7 @@ export const SzczecinBackdrop = memo(function SzczecinBackdrop({ zone, isBoss, s
           ) : <span className="scene-ship" />}
         </div>
       )}
-      {shown === zone.landmark && <Details id={shown} />}
+      {shown === zone.landmark && <Details key={shown} id={shown} />}
       {shown === zone.landmark && supporterWave && !isBoss && (
         <span className="city-supporter-lights" />
       )}

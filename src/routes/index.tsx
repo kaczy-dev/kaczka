@@ -1,4 +1,6 @@
 import { useCombatCombo } from "@/hooks/useCombatCombo";
+import type { CSSProperties } from "react";
+import { scenes } from "@/graphics/scenes";
 import { ComboMeter } from "@/components/ComboMeter";
 import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
@@ -241,6 +243,16 @@ function KaczygangPage() {
   const clearPurchasedItem = useCallback(() => setLastPurchasedId(null), []);
 
   const zone = ZONES[state.zoneId];
+  const lighting = useMemo(() => {
+    if (!zone.landmark) return;
+    const { light, source: [x, y] } = scenes[zone.landmark];
+    return {
+      "--rim-color": `#${light.toString(16).padStart(6, "0")}`,
+      "--rim-x": `${(x - 0.5) * 9}px`,
+      "--rim-y": `${(y - 0.6) * 6}px`,
+      "--shadow-offset": `${(0.5 - x) * 24}%`,
+    } as CSSProperties;
+  }, [zone.landmark]);
   const selectZone = useCallback((zoneId: number) => dispatch({ type: "selectZone", zoneId }), [dispatch]);
   const isBoss = state.mobIndex === MOBS_PER_BOSS - 1;
   const currentMob = isBoss ? zone.boss : zone.mobs[state.mobIndex % zone.mobs.length];
@@ -464,7 +476,7 @@ function KaczygangPage() {
             { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
             { label: "Szansa krytu", value: `${Math.round(critChance * 100)}% × ${critMult.toFixed(1)}`, accent: "destructive" },
           ]} />
-          <div className={`mob-stage relative ${shake ? "is-hit" : ""}`}>
+          <div style={lighting} className={`mob-stage relative ${shake ? "is-hit" : ""}`}>
 
             <div className={`mob-aura ${isBoss ? "mob-aura-boss" : ""}`} aria-hidden />
             <span className="impact-ring impact-ring-a" aria-hidden />
@@ -484,6 +496,10 @@ function KaczygangPage() {
               <CombatTargetArt state={state} mob={currentMob} popKey={popKey} criticalHit={criticalHit}
                 manualHit={burst?.targetKills === state.totals.kills ? burst.time : undefined}
                 manualCounter={burst?.counter} />
+              {burst && (burst.finisher || burst.counter || burst.crit) && (
+                <span key={`impact-${burst.time}`} aria-hidden="true" className="campaign-impact"
+                  data-strike={burst.finisher ? "finisher" : burst.counter ? "counter" : "critical"} />
+              )}
               {burst && <CombatDamage key={burst.time} value={burst.value} kind={burst.crit ? "crit" : "hit"}
                 count={burst.count} counter={burst.counter} finisher={burst.finisher} />}
             </button>
