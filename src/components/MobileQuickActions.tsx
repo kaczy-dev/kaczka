@@ -35,8 +35,8 @@ export function MobileQuickActions({ tab, state, dispatch, setTab }: Props) {
   const [confirmPurchase, setConfirmPurchase] = useState(false);
   const group = useRef<HTMLDivElement>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
-  const common = tab === "inv" ? state.inventory.filter(item => item.tier === "common") : [];
-  const rareOrLess = tab === "inv" ? state.inventory.filter(item => TIER_ORDER.indexOf(item.tier) <= 1) : [];
+  const common = tab === "inv" ? state.inventory.filter(item => !item.saleLocked && item.tier === "common") : [];
+  const rareOrLess = tab === "inv" ? state.inventory.filter(item => !item.saleLocked && TIER_ORDER.indexOf(item.tier) <= 1) : [];
   const selectedItems = sale === "common" ? common : rareOrLess;
   const purchase = tab === "shop" ? planBulkPurchase(state.shop, state.gold) : null;
   const restoreFocus = (event: Event) => {

@@ -1,6 +1,9 @@
 import { useCombatCombo } from "@/hooks/useCombatCombo";
+import { campaignComboTalentMs } from "@/game/campaignTalents";
 import type { CSSProperties } from "react";
 import { scenes } from "@/graphics/scenes";
+import { brokenEquipmentSet, breaksPortSet, isPortPiece, missingPortPieces, portPieceName, portRewardWins, portSetCount } from "@/game/portSet";
+import { isStreetPiece, streetComboGraceMs, streetSetCount } from "@/game/streetSet";
 import { ComboMeter } from "@/components/ComboMeter";
 import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
@@ -284,8 +287,10 @@ function KaczygangPage() {
     }
   }, [state.prestige.resets, state.prestige.history]);
 
-  const windowMs = comboWindowMs(state.stats.vitality);
-  const { combo, registerHit } = useCombatCombo(`${state.zoneId}:${state.mobIndex}:${state.totals.kills}:${state.lastSavedTs}`, windowMs);
+  const windowMs = comboWindowMs(state.stats.vitality) + campaignComboTalentMs(state);
+  const streetGrace = isBoss && streetSetCount(state.equipped) === 2 ? streetComboGraceMs : 0;
+  const { combo, registerHit, savedCombo, displayWindowMs } = useCombatCombo(
+    `${state.zoneId}:${state.mobIndex}:${state.totals.kills}:${state.lastSavedTs}`, windowMs, streetGrace);
   const reaction = useBossReaction(state, strike);
   const handleClick = reaction.attack;
   const attackInput = useAttackButton(handleClick, reaction.phase === "idle" ? reaction.encounter : undefined);
@@ -342,7 +347,7 @@ function KaczygangPage() {
     q: () => dispatch({ type: "castSkill", id: "furia" }),
     w: () => dispatch({ type: "castSkill", id: "fala", campaign: true }),
     d: reaction.dodge,
-    t: () => dispatch({ type: "castSkill", id: "wir" }),
+    t: () => dispatch({ type: "castSkill", id: "wir", campaign: true }),
     "/": () => attackBtnRef.current?.focus(),
   });
 
@@ -507,7 +512,7 @@ function KaczygangPage() {
             <div className="mob-floor" aria-hidden />
           </div>
           <BossReactionCue reaction={reaction} />
-          <ComboMeter combo={combo} state={state} windowMs={windowMs} />
+          <ComboMeter combo={combo} state={state} windowMs={displayWindowMs} savedCombo={savedCombo} />
         </div>
 
         <div className="combat-actions mb-2 grid gap-2 lefty-swap">
@@ -573,6 +578,7 @@ function KaczygangPage() {
           <SwipeableTabs tab={tab} setTab={openMobilePanel} order={TAB_ORDER}>
             <TabsContent value="inv">
               <InventoryPanel
+                portReward={state.portReward}
                 inventory={state.inventory}
                 equipped={state.equipped}
                 gold={state.gold}
@@ -684,7 +690,44 @@ function inventoryUpgrade(item: Item, gold: number) {
   return { cost, maxed, reason };
 }
 
-type InventoryProps = Pick<GameState, "inventory" | "equipped" | "gold" | "stats" | "prestige"> & {
+function CampaignForge({ inventory, equipped, gold, dispatch }: Pick<InventoryProps, "inventory" | "equipped" | "gold" | "dispatch">) {
+  const [selectedId, setSelectedId] = useState("");
+  const items = [...Object.values(equipped), ...inventory];
+  const item = items.find(candidate => candidate.id === selectedId);
+  const upgrade = item && inventoryUpgrade(item, gold);
+
+  return (
+    <details className="rounded-lg border p-3">
+      <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold">
+        Kuźnia <span className="text-sm text-muted-foreground">{gold.toLocaleString("pl-PL")} złota</span>
+      </summary>
+      <div className="grid gap-2">
+        <label htmlFor="forge-item" className="text-sm">Przedmiot do ulepszenia</label>
+        <select id="forge-item" value={item?.id ?? ""} onChange={event => setSelectedId(event.target.value)}
+          className="min-h-11 min-w-0 rounded-md border bg-background px-2">
+          <option value="">{items.length ? "Wybierz przedmiot" : "Brak przedmiotów"}</option>
+          {items.map(candidate => <option key={candidate.id} value={candidate.id}>
+            {candidate.name} +{candidate.level} · {SLOT_INFO[candidate.slot].label}
+          </option>)}
+        </select>
+        {item && upgrade && (
+          <>
+            <p className="text-sm" aria-live="polite">
+              {upgrade.maxed ? `Poziom +${item.level}` :
+                `Poziom +${item.level} → +${item.level + 1} · Moc ${itemStat(item)} → ${itemStat({ ...item, level: item.level + 1 })}`}
+            </p>
+            {upgrade.reason && <p className="text-sm text-muted-foreground">{upgrade.reason}</p>}
+            <Button className="min-h-11" disabled={!!upgrade.reason} onClick={() => dispatch({ type: "upgrade", itemId: item.id })}>
+              {upgrade.maxed ? "Maksymalny poziom" : `Ulepsz za ${upgrade.cost.toLocaleString("pl-PL")} złota`}
+            </Button>
+          </>
+        )}
+      </div>
+    </details>
+  );
+}
+
+type InventoryProps = Pick<GameState, "inventory" | "equipped" | "gold" | "stats" | "prestige" | "portReward"> & {
   dispatch: ReturnType<typeof useGameState>["dispatch"];
   returnToCombat: () => void;
   onOpenShop: () => void;
@@ -698,16 +741,23 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   const saleTrigger = useRef<HTMLButtonElement>(null);
   const saleItem = saleId ? state.inventory.find(item => item.id === saleId) : undefined;
 
-  function onEquip(item: Item) {
+  const [pendingSetBreakId, setPendingSetBreakId] = useState<string | null>(null);
+  const pendingSetBreak = state.inventory.find(item => item.id === pendingSetBreakId);
+
+  function onEquip(item: Item, confirmSetBreak = false) {
+    if (!confirmSetBreak && brokenEquipmentSet(state.equipped, item)) {
+      setPendingSetBreakId(item.id);
+      return;
+    }
     const { label, before, after } = equipmentImpact(state, item);
-    dispatch({ type: "equip", itemId: item.id });
+    dispatch({ type: "equip", itemId: item.id, confirmSetBreak });
     toast.success(`Założono ${item.name}`, { description: `${label} · ${before} → ${after}`, duration: 2400 });
     returnToCombat();
   }
 
-  const commonCount = state.inventory.filter((i: Item) => i.tier === "common").length;
+  const commonCount = state.inventory.filter(i => !i.saleLocked && i.tier === "common").length;
   const TIER_ORDER: Item["tier"][] = ["common", "rare", "epic", "duck"];
-  const rareOrLess = state.inventory.filter((i: Item) => TIER_ORDER.indexOf(i.tier) <= 1).length;
+  const rareOrLess = state.inventory.filter(i => !i.saleLocked && TIER_ORDER.indexOf(i.tier) <= 1).length;
   const [filters, setFilters] = useState<InventoryFilters | null>(null);
   const { tierFilter, slotFilter, query, sortBy } = filters ?? defaultInventoryFilters;
   const [expandedId, setExpandedId] = useState<string | null>(null);
@@ -771,9 +821,29 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   const shown = filtered.slice(0, visibleCount);
   const nextCount = Math.min(INVENTORY_BATCH_SIZE, filtered.length - shown.length);
   const filtersActive = tierFilter !== "all" || slotFilter !== "all" || query.trim() !== "";
+  const portWins = state.portReward?.wins ?? 0;
+  const missingPort = missingPortPieces(state.inventory, state.equipped);
 
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
+      <CampaignForge inventory={state.inventory} equipped={state.equipped} gold={state.gold} dispatch={dispatch} />
+      {portWins > 0 && !state.portReward?.claimed && (
+        <section className="space-y-2 rounded-lg border p-3" aria-label="Nagroda za Łasztownię">
+          <h3 className="font-display text-sm">Zestaw portowy · {portWins}/{portRewardWins}</h3>
+          {portWins < portRewardWins ? (
+            <p className="text-sm">Pokonaj bossa Łasztowni w kampanii {portRewardWins - portWins} {portWins === 2 ? "raz" : "razy"}, aby odebrać brakującą część.</p>
+          ) : missingPort.length > 0 ? (
+            <div className="flex flex-wrap gap-2">
+              {missingPort.map(slot => (
+                <Button key={slot} type="button" className="min-h-11"
+                  onClick={() => dispatch({ type: "claimPortPiece", slot })}>
+                  Odbierz {portPieceName(slot)}
+                </Button>
+              ))}
+            </div>
+          ) : <p className="text-sm">Masz już obie części zestawu.</p>}
+        </section>
+      )}
       {purchased && (
         <section ref={purchaseRef} tabIndex={-1} aria-label="Ostatni zakup"
           className="space-y-2 rounded-lg border border-primary/40 bg-background p-2 focus-visible:outline-2 focus-visible:outline-primary">
@@ -1049,6 +1119,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
                     {upgrade.maxed ? "Maks." : `Ulepsz · ${upCost}`}
                   </Button>
                   <Button size="sm" variant="ghost" className="h-11 min-w-11 sm:h-8 sm:min-w-0 px-2 text-xs text-destructive"
+                    disabled={it.saleLocked}
                     aria-label={`Sprzedaj ${it.name}`}
                     onClick={event => {
                       if (mobile) {
@@ -1060,7 +1131,27 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
               </div>
               <div id={isExpanded ? comparisonId : undefined} className={`cmp-panel tier-${it.tier} ${isExpanded ? "cmp-panel-open" : ""}`}>
                 {isExpanded && <div className="cmp-panel-inner">
+                  <Button size="sm" variant="outline" className="min-h-11" aria-pressed={!!it.saleLocked}
+                    onClick={() => dispatch({ type: "toggleSaleLock", itemId: it.id })}>
+                    {it.saleLocked ? "Odblokuj sprzedaż" : "Zablokuj sprzedaż"}
+                  </Button>
                   <section className="inventory-comparison-summary" aria-label="Wynik porównania">
+                    {(isStreetPiece(it) || brokenEquipmentSet(state.equipped, it) === "Ekipa spod 43") && (
+                      <p className="mb-2 text-sm">
+                        <strong>Ekipa spod 43</strong> · {streetSetCount(state.equipped)}/2
+                        {!isEquipped && ` → ${streetSetCount({ ...state.equipped, [it.slot]: it })}/2 po założeniu`}
+                        <span className="block">Raz na bossa kampanii ratuje serię przy spóźnieniu do 0,4 s.</span>
+                      </p>
+                    )}
+                    {(isPortPiece(it) || breaksPortSet(state.equipped, it)) && (
+                      <p className="mb-2 text-sm">
+                        <strong>Zestaw portowy</strong> · {portSetCount(state.equipped)}/2
+                        {!isEquipped && ` → ${portSetCount({ ...state.equipped, [it.slot]: it })}/2 po założeniu`}
+                        <span className="block">{breaksPortSet(state.equipped, it)
+                          ? "Po zamianie stracisz premię Złotej Fali z zestawu."
+                          : "Pierwsza perfekcyjna kontra w walce wzmacnia następną Falę o 20%."}</span>
+                      </p>
+                    )}
                     <strong>{impactLabel}</strong>
                     <dl>
                       <div><dt>Obecnie</dt><dd>{baseTotal}</dd></div>
@@ -1151,6 +1242,24 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
           </div>
         )}
       </div>
+      <AlertDialog open={pendingSetBreakId !== null} onOpenChange={open => { if (!open) setPendingSetBreakId(null); }}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Rozbić komplet?</AlertDialogTitle>
+            <AlertDialogDescription>
+              {pendingSetBreak
+                ? `Po założeniu „${pendingSetBreak.name}” stracisz premię kompletu ${brokenEquipmentSet(state.equipped, pendingSetBreak) ?? "ekwipunku"}.`
+                : "Wybrany przedmiot jest już niedostępny."}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel className="min-h-11">Zachowaj komplet</AlertDialogCancel>
+            <AlertDialogAction className="min-h-11" disabled={!pendingSetBreak} onClick={() => {
+              if (pendingSetBreak) onEquip(pendingSetBreak, true);
+            }}>Zmień przedmiot</AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
       <AlertDialog open={saleId !== null} onOpenChange={open => { if (!open) setSaleId(null); }}>
         <AlertDialogContent className="mobile-sale-dialog" onCloseAutoFocus={event => {
           event.preventDefault();
@@ -1166,7 +1275,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
           </AlertDialogHeader>
           <AlertDialogFooter className="grid grid-cols-2 gap-2">
             <AlertDialogCancel className="m-0 min-h-[44px]">Anuluj</AlertDialogCancel>
-            <AlertDialogAction className="min-h-[44px]" disabled={!saleItem} onClick={() => {
+            <AlertDialogAction className="min-h-[44px]" disabled={!saleItem || saleItem.saleLocked} onClick={() => {
               if (saleItem) dispatch({ type: "sell", itemId: saleItem.id });
             }}>Sprzedaj</AlertDialogAction>
           </AlertDialogFooter>

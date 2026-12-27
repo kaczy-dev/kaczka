@@ -100,6 +100,18 @@ export interface SkillRuntime {
   cdUntil: number;
   activeUntil: number;
   furyTriggered?: boolean;
+  whirlwindStyle?: WhirlwindStyle;
+}
+
+export const whirlwindStyles = [
+  { id: "base", name: "Podstawowa", description: "8 s · DPS ×3", durationMs: 8000, multiplier: 3 },
+  { id: "breeze", name: "Bryza", description: "10 s · DPS ×2,6", durationMs: 10000, multiplier: 2.6 },
+  { id: "squall", name: "Szkwał", description: "5 s · DPS ×4,2", durationMs: 5000, multiplier: 4.2 },
+] as const;
+export type WhirlwindStyle = typeof whirlwindStyles[number]["id"];
+
+export function whirlwindProfile(style?: WhirlwindStyle) {
+  return whirlwindStyles.find(option => option.id === style) ?? whirlwindStyles[0];
 }
 
 export const furyStyles = [
@@ -150,6 +162,6 @@ export function activeMultipliers(skills: SkillsState, now: number) {
   return {
     clickDmgMul: isActive(skills.furia, now) ? 2.5 : 1,
     critChanceBonus: isActive(skills.furia, now) ? 0.5 : 0,
-    dpsMul: isActive(skills.wir, now) ? 3 : 1,
+    dpsMul: isActive(skills.wir, now) ? whirlwindProfile(skills.wir.whirlwindStyle).multiplier : 1,
   };
 }

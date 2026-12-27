@@ -2,8 +2,10 @@ import { Zap, Waves, Tornado, LockKeyhole } from "lucide-react";
 import { createCombatGesture, observeCombatInterruptions } from "@/hooks/useCombatInput";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { useEffect, useRef, useState } from "react";
-import { goldenWaveMultiplier, waveDamageMultiplier, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
+import { goldenWaveMultiplier, waveDamageMultiplier, whirlwindProfile, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
 import type { GameState } from "@/game/useGameState";
+import { portWaveMultiplier } from "@/game/portSet";
+import { campaignWaveTalentMultiplier } from "@/game/campaignTalents";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface Props {
@@ -90,7 +92,8 @@ function SkillTooltipBody({
 export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const terrainWaveBonus = goldenWaveMultiplier(state) / 8;
-  const waveBonus = waveDamageMultiplier(state, now, campaign ? state.waveStyle : "base") / 8;
+  const waveBonus = waveDamageMultiplier(state, now, campaign ? state.waveStyle : "base") / 8 *
+    (campaign ? portWaveMultiplier(state) * campaignWaveTalentMultiplier(state) : 1);
   const bar = useRef<HTMLDivElement>(null);
   const previousTime = useRef(now);
   useEffect(() => {
@@ -185,7 +188,10 @@ export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
   return (
     <TooltipProvider delayDuration={150}>
       <div ref={bar} className={`skill-bar grid gap-2 mb-2 ${visibleSkills?.length === 2 ? "grid-cols-2" : "grid-cols-3"}`} role="toolbar" aria-label="Umiejętności">
-        {SKILL_DEFS.filter(def => !visibleSkills || visibleSkills.includes(def.id)).map((def) => {
+        {SKILL_DEFS.filter(def => !visibleSkills || visibleSkills.includes(def.id)).map((base) => {
+          const wind = base.id === "wir" ? whirlwindProfile(now < state.skills.wir.activeUntil
+            ? state.skills.wir.whirlwindStyle : campaign ? state.whirlwindStyle : undefined) : undefined;
+          const def = wind && wind.id !== "base" ? { ...base, durationMs: wind.durationMs, desc: wind.description } : base;
           const rt = state.skills[def.id];
           const locked = state.level < def.unlockLevel;
           const active = !locked && now < rt.activeUntil;

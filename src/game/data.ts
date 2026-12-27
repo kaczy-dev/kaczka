@@ -1,3 +1,5 @@
+import { streetPieces } from "./streetSet";
+
 export type Tier = "common" | "rare" | "epic" | "duck";
 export type Slot = "weapon" | "helmet" | "armor" | "amulet";
 export type MobArt = "chick" | "mallard" | "pigeon" | "gull" | "guard" | "archer" | "cloak";
@@ -53,7 +55,7 @@ export const ZONES: Zone[] = [
   {
     id: 2, name: "ul. Łucznicza", landmark: "lucznicza", unlockLevel: 12,
     place: "Niebuszewo · Łucznicza 43", waveWeakness: "crossing",
-    souvenirs: { amulet: ["Brelok z pasztecikiem", "Bilet z pętli na Orzeszkowej"] },
+    souvenirs: { weapon: [streetPieces.weapon], amulet: ["Brelok z pasztecikiem", "Bilet z pętli na Orzeszkowej"] },
     baseHp: 280, baseGold: 22, baseXp: 32,
     mobs: [
       { name: "Kaczy Zbój", emoji: "🦆", art: "cloak", hpMul: 1, goldMul: 1, xpMul: 1 },
@@ -139,7 +141,7 @@ export const ZONES: Zone[] = [
       { name: "Stały bywalec", variant: "regular", emoji: "🦆", art: "mallard", hpMul: 1.4, goldMul: 1.3, xpMul: 1.2 },
     ],
     boss: { name: "Bramkarz z Klatki", emoji: "🦆", hpMul: 13, goldMul: 9, xpMul: 8 },
-    souvenirs: { armor: ["Kurtka bramkarza"], amulet: ["Brelok Klatki 43"] },
+    souvenirs: { helmet: [streetPieces.helmet], armor: ["Kurtka bramkarza"], amulet: ["Brelok Klatki 43"] },
   },
 ];
 
@@ -183,6 +185,7 @@ export interface Item {
   level: number;        // upgrade level +0..+10
   baseStat: number;     // raw stat at +0
   itemLevel: number;    // generation power (zone-based)
+  saleLocked?: boolean;
 }
 
 export const MAX_UPGRADE = 10;

@@ -31,6 +31,61 @@ describe("Specjalizacje Furii w kampanii", () => {
 });
 
 describe("Złota Fala w kampanii", () => {
+  it("odblokowuje talent od poziomu 5 i stosuje jego premię tylko w kampanii", () => {
+    const base = createInitialState();
+    const choose = { type: "setCampaignTalent", talent: "current" } as const;
+    expect(gameReducer(base, choose)).toBe(base);
+    const state = hydrate(gameReducer({ ...base, level: 5, mobHp: 1000, mobMaxHp: 1000 }, choose));
+    const cast = { type: "castSkill", id: "fala" } as const;
+    const damage = clickDamage(state) * 8;
+    expect(gameReducer(state, cast).mobHp).toBe(1000 - damage);
+    expect(gameReducer(state, { ...cast, campaign: true }).mobHp).toBe(1000 - Math.round(damage * 1.05));
+  });
+  it("odblokowuje jednorazową nagrodę po trzecim bossie Łasztowni", () => {
+    const base = createInitialState();
+    const boss = { ...base, zoneId: 6, mobIndex: 9, mobHp: 1, mobMaxHp: 100 };
+    const hit = { type: "click", campaign: true, dmg: 1 } as const;
+    const claim = { type: "claimPortPiece", slot: "amulet" } as const;
+    expect(gameReducer(boss, { ...hit, campaign: false }).portReward).toBeUndefined();
+    expect(gameReducer({ ...boss, zoneId: 0 }, hit).portReward).toBeUndefined();
+    let state = boss;
+    for (let win = 1; win <= 3; win++) {
+      state = gameReducer({ ...state, mobIndex: 9, mobHp: 1 }, hit);
+      expect(state.portReward?.wins).toBe(win);
+      if (win < 3) expect(gameReducer(state, claim)).toBe(state);
+    }
+    state = hydrate({ ...state, inventory: [] });
+    const rewarded = gameReducer(state, claim);
+    expect(rewarded.inventory[0]?.name).toBe("Zawieszka z puszki paprykarza");
+    const reloaded = hydrate(rewarded);
+    expect(gameReducer(reloaded, { ...claim, slot: "weapon" })).toBe(reloaded);
+  });
+  it("wymaga potwierdzenia zamiany, która rozbija komplet portowy", () => {
+    const base = createInitialState();
+    const item = { ...base.shop[0].item, slot: "weapon" as const, name: "Broń próbna" };
+    const state = { ...base, inventory: [item], equipped: {
+      weapon: { ...item, id: "hook", name: "Hak Dźwigozaura" },
+      amulet: { ...item, id: "pendant", slot: "amulet" as const, name: "Zawieszka z puszki paprykarza" },
+    } };
+    const equip = { type: "equip", itemId: item.id } as const;
+    expect(gameReducer(state, equip)).toBe(state);
+    expect(gameReducer(state, { ...equip, confirmSetBreak: true }).equipped.weapon).toEqual(item);
+  });
+  it("zużywa portową premię tylko raz na przeciwnika", () => {
+    const base = createInitialState();
+    const item = base.shop[0].item;
+    const state = { ...base, level: 5, mobHp: 10000, mobMaxHp: 10000, equipped: {
+      weapon: { ...item, slot: "weapon" as const, name: "Hak Dźwigozaura" },
+      amulet: { ...item, slot: "amulet" as const, name: "Zawieszka z puszki paprykarza" },
+    } };
+    const hit = { type: "click", counter: "perfect", dmg: 1 } as const;
+    const ready = hydrate(gameReducer(state, hit));
+    expect(ready.portWave).toBe("ready");
+    const after = gameReducer(ready, { type: "castSkill", id: "fala", campaign: true });
+    expect(ready.mobHp - after.mobHp).toBe(Math.round(clickDamage(ready) * 8 * 1.2));
+    expect(gameReducer(after, hit).portWave).toBe("spent");
+    expect(gameReducer(after, { ...hit, dmg: after.mobHp }).portWave).toBeUndefined();
+  });
   const cast = { type: "castSkill", id: "fala", campaign: true } as const;
   it("Przypływ skraca odnowienie tylko w oknie bossa kampanii", () => {
     const base = createInitialState();
@@ -69,6 +124,17 @@ describe("Witalność", () => {
 });
 
 describe("zakup zbiorczy", () => {
+  it("chroni zablokowany przedmiot w każdej ścieżce sprzedaży", () => {
+    const base = createInitialState();
+    const item = { ...base.shop[0].item, tier: "common" as const };
+    const state = gameReducer({ ...base, inventory: [item] }, { type: "toggleSaleLock", itemId: item.id });
+    for (const action of [{ type: "sell", itemId: item.id }, { type: "sellAllCommon" },
+      { type: "sellTierAtMost", maxTier: "rare" }] as const) {
+      expect(gameReducer(hydrate(state), action).inventory).toEqual(state.inventory);
+    }
+    const unlocked = gameReducer(state, { type: "toggleSaleLock", itemId: item.id });
+    expect(gameReducer(unlocked, { type: "sellAllCommon" }).inventory).toEqual([]);
+  });
   it("nie kupuje zamiennika po odświeżeniu ofert", () => {
     const fresh = createInitialState();
     const offer = { ...fresh.shop[0], price: 20 };
@@ -283,4 +349,43 @@ describe("dzienne misje", () => {
     expect(migrated.daily.quests).toHaveLength(QUESTS_PER_DAY);
     expect(migrated.daily.baseline.clicks).toBe(100);
   });
+});
+import { activeMultipliers } from "../skills";
+
+it("zachowuje parametry aktywnego Wiru po wczytaniu", () => {
+  const base = createInitialState();
+  const state = { ...base, level: 12, totals: { ...base.totals, bossKills: 1 } };
+  for (const [style, duration, multiplier] of [["breeze", 10000, 2.6], ["squall", 5000, 4.2]] as const) {
+    const chosen = gameReducer(state, { type: "setWhirlwindStyle", style });
+    const active = hydrate(gameReducer(chosen, { type: "castSkill", id: "wir", campaign: true }));
+    const { cdUntil, activeUntil } = active.skills.wir;
+    expect(activeUntil - (cdUntil - 60000)).toBe(duration);
+    expect(activeMultipliers(active.skills, activeUntil - 1).dpsMul).toBe(multiplier);
+    expect(activeMultipliers(active.skills, activeUntil).dpsMul).toBe(1);
+    const arena = gameReducer(chosen, { type: "castSkill", id: "wir" });
+    expect(activeMultipliers(arena.skills, arena.skills.wir.activeUntil - 1).dpsMul).toBe(3);
+  }
+});
+import { savesStreetCombo, streetComboGraceMs } from "../streetSet";
+
+it("ratuje combo wyłącznie w dodatkowym oknie Ekipy spod 43", () => {
+  expect(savesStreetCombo(1499, 1500, streetComboGraceMs)).toBe(false);
+  expect(savesStreetCombo(1500, 1500, streetComboGraceMs)).toBe(true);
+  expect(savesStreetCombo(1899, 1500, streetComboGraceMs)).toBe(true);
+  expect(savesStreetCombo(1900, 1500, streetComboGraceMs)).toBe(false);
+  expect(savesStreetCombo(1500, 1500, 0)).toBe(false);
+});
+import { campaignComboTalentMs, talentCooldownReduction } from "../campaignTalents";
+
+it("odblokowuje osobne talenty na poziomach 12 i 20", () => {
+  const base = { ...createInitialState(), level: 12 };
+  const twelve = { type: "setAdvancedCampaignTalent", choice: { tier: 12, talent: "returning-wave" } } as const;
+  const twenty = { type: "setAdvancedCampaignTalent", choice: { tier: 20, talent: "independent" } } as const;
+  expect(gameReducer({ ...base, level: 11 }, twelve).advancedCampaignTalents).toBeUndefined();
+  const chosen = gameReducer(base, twelve);
+  expect(gameReducer(chosen, twenty)).toBe(chosen);
+  const advanced = hydrate(gameReducer({ ...chosen, level: 20 }, twenty));
+  expect(talentCooldownReduction(advanced, "fala")).toBe(2000);
+  expect(campaignComboTalentMs(advanced)).toBe(120);
+  expect(campaignComboTalentMs({ ...advanced, level: 19 })).toBe(0);
 });

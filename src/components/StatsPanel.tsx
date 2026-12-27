@@ -13,7 +13,10 @@ import { Button } from "@/components/ui/button";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { ACHIEVEMENTS } from "@/game/achievements";
-import { furyStyles, isActive, SKILL_BY_ID, waveStyles } from "@/game/skills";
+import { furyStyles, isActive, SKILL_BY_ID, waveStyles, whirlwindStyles } from "@/game/skills";
+import { portSetCount } from "@/game/portSet";
+import { streetSetCount } from "@/game/streetSet";
+import { campaignTalentLevel, campaignTalents, campaignTalentTiers } from "@/game/campaignTalents";
 import { expectedLegendariesPer1000 } from "@/game/data";
 import { formatDuration } from "@/game/events";
 import { autoDps, clickDamage, comboWindowMs, critChance, critMult, MAX_VITALITY, type useGameState } from "@/game/useGameState";
@@ -28,7 +31,7 @@ const ScreenshotGallery = lazy(() =>
 function StylePicker<T extends string>({ name, options, selected, onSelect }: {
   name: string;
   options: readonly { id: T; name: string; description: string }[];
-  selected: T;
+  selected?: T;
   onSelect: (id: T) => void;
 }) {
   return options.map(style => (
@@ -65,11 +68,27 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
     <div className="mt-2 space-y-3">
       <Card className="p-2 sm:p-3 space-y-3">
         <div className="flex items-center justify-between">
-          <h3 className="font-display text-base">Statystyki</h3>
+          <h3 className="font-display text-base">Postać · poziom {state.level}</h3>
           <Badge variant={state.unspentPoints > 0 ? "default" : "secondary"}>
             Punkty: {state.unspentPoints}
           </Badge>
         </div>
+        <dl className="grid gap-1 rounded-lg border p-2 text-sm sm:grid-cols-2">
+          <div><dt className="text-muted-foreground">Specjalizacje</dt>
+            <dd>{[
+              furyStyles.find(style => style.id === state.furyStyle),
+              state.level >= SKILL_BY_ID.fala.unlockLevel && waveStyles.find(style => style.id === state.waveStyle),
+              state.level >= SKILL_BY_ID.wir.unlockLevel && whirlwindStyles.find(style => style.id === state.whirlwindStyle),
+            ].map(style => style && style.id !== "base" ? style.name : "").filter(Boolean).join(" · ") || "Podstawowe"}</dd>
+          </div>
+          <div><dt className="text-muted-foreground">Założone zestawy</dt>
+            <dd>Portowy {portSetCount(state.equipped)}/2 · Ekipa spod 43 {streetSetCount(state.equipped)}/2</dd>
+          </div>
+        </dl>
+        {t.bossKills === 0 ? <p className="text-sm">Następny cel · Pokonaj pierwszego bossa, by odblokować specjalizacje.</p>
+          : state.level < SKILL_BY_ID.wir.unlockLevel && <p className="text-sm">
+            {state.level < SKILL_BY_ID.fala.unlockLevel ? "Następny cel · Złota Fala na poziomie 5." : "Następny cel · Piórowy Wir na poziomie 12."}
+          </p>}
         {rows.map(r => (
           <div key={r.key} className="flex items-center gap-2">
             <div className="flex-1">
@@ -82,6 +101,29 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
               {r.key === "vitality" && vitality >= MAX_VITALITY ? "Maks." : "+1"}
             </Button>
           </div>
+        ))}
+      </Card>
+
+      <Card className="space-y-2 p-3">
+        <h3 className="font-display text-base">Talenty kampanii</h3>
+        {state.level < campaignTalentLevel ? <p className="text-sm">Wybór od poziomu {campaignTalentLevel}.</p> : (
+          <fieldset className="grid gap-2">
+            <legend className="mb-2 text-sm text-muted-foreground">Wybierz jeden talent. Zmiana jest darmowa.</legend>
+            <StylePicker name="campaign-talent" options={campaignTalents} selected={state.campaignTalent}
+              onSelect={talent => dispatch({ type: "setCampaignTalent", talent })} />
+          </fieldset>
+        )}
+        {([12, 20] as const).map(tier => (
+          <fieldset key={tier} className="grid gap-2 border-t pt-2">
+            <legend className="pr-2 text-sm font-semibold">Poziom {tier}</legend>
+            {state.level < tier ? <p className="text-sm text-muted-foreground">Odblokujesz po awansie.</p> : tier === 12 ? (
+              <StylePicker name="campaign-talent-12" options={campaignTalentTiers[12]} selected={state.advancedCampaignTalents?.[12]}
+                onSelect={talent => dispatch({ type: "setAdvancedCampaignTalent", choice: { tier: 12, talent } })} />
+            ) : (
+              <StylePicker name="campaign-talent-20" options={campaignTalentTiers[20]} selected={state.advancedCampaignTalents?.[20]}
+                onSelect={talent => dispatch({ type: "setAdvancedCampaignTalent", choice: { tier: 20, talent } })} />
+            )}
+          </fieldset>
         ))}
       </Card>
 
@@ -107,6 +149,18 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
                 <legend className="mb-2 text-sm text-muted-foreground">Wariant zadziała przy kolejnym użyciu Fali.</legend>
                 <StylePicker name="campaign-wave" options={waveStyles} selected={state.waveStyle}
                   onSelect={style => dispatch({ type: "setWaveStyle", style })} />
+              </fieldset>}
+        </Card>
+      )}
+      {t.bossKills > 0 && (
+        <Card className="space-y-2 p-3">
+          <h3 className="font-display text-base">Piórowy Wir · kampania</h3>
+          {state.level < SKILL_BY_ID.wir.unlockLevel
+            ? <p className="text-sm">Wybór od poziomu {SKILL_BY_ID.wir.unlockLevel}.</p>
+            : <fieldset className="grid gap-2" disabled={isActive(state.skills.wir, Date.now())}>
+                <legend className="mb-2 text-sm text-muted-foreground">Wariant możesz zmienić po wygaśnięciu Wiru.</legend>
+                <StylePicker name="campaign-whirlwind" options={whirlwindStyles} selected={state.whirlwindStyle}
+                  onSelect={style => dispatch({ type: "setWhirlwindStyle", style })} />
               </fieldset>}
         </Card>
       )}

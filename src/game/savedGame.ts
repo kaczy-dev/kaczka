@@ -40,6 +40,7 @@ const item = z
     level: counter,
     itemLevel: counter,
     baseStat: counter,
+    saleLocked: z.boolean().optional(),
   })
   .passthrough();
 

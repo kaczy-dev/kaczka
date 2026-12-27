@@ -1,6 +1,9 @@
 import { counterMultiplier, type Counter } from "./bossReaction";
 import { enemyPhase } from "./enemyTraits";
-import { furyStyles, triggerFury, waveStyles, type FuryStyle, type WaveStyle } from "./skills";
+import { campaignWaveTalentMultiplier, campaignTalentLevel, campaignTalents, type CampaignTalent } from "./campaignTalents";
+import { campaignTalentTiers, readAdvancedCampaignTalents, talentCooldownReduction, type AdvancedCampaignTalents } from "./campaignTalents";
+import { brokenEquipmentSet, missingPortPieces, portPieceName, portRewardWins, portSetCount, portWaveMultiplier, type PortRewardSlot } from "./portSet";
+import { furyStyles, triggerFury, waveStyles, whirlwindProfile, type FuryStyle, type WaveStyle, type WhirlwindStyle } from "./skills";
 import { useEffect, useReducer, useRef, useState } from "react";
 import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
@@ -127,6 +130,11 @@ export interface GameState {
   skills: SkillsState;
   furyStyle: FuryStyle;
   waveStyle: WaveStyle;
+  campaignTalent?: CampaignTalent;
+  advancedCampaignTalents?: AdvancedCampaignTalents;
+  portWave?: "ready" | "spent";
+  portReward?: { wins: number; claimed: boolean };
+  whirlwindStyle: WhirlwindStyle;
 
   // v3 additions
   /** Wersja zapisu — używana przez migracje. */
@@ -148,16 +156,18 @@ export interface GameState {
 
 type Action =
   | { type: "setRoundTarget"; target: number }
-  | { type: "tick"; dt: number }
-  | { type: "click"; dmg?: number; crit?: boolean; combo?: number; counter?: Counter; at?: number }
+  | { type: "tick"; dt: number; campaign?: boolean }
+  | { type: "click"; dmg?: number; crit?: boolean; combo?: number; counter?: Counter; at?: number; campaign?: boolean }
+  | { type: "claimPortPiece"; slot: PortRewardSlot }
   | { type: "setFuryStyle"; style: FuryStyle }
   | { type: "selectZone"; zoneId: number }
   | { type: "spendPoint"; stat: keyof PlayerStats }
-  | { type: "equip"; itemId: string }
+  | { type: "equip"; itemId: string; confirmSetBreak?: boolean }
   | { type: "unequip"; slot: Slot }
   | { type: "upgrade"; itemId: string }
   | { type: "sell"; itemId: string }
   | { type: "sellAllCommon" }
+  | { type: "toggleSaleLock"; itemId: string }
   | { type: "buy"; offerId: string }
   | { type: "refreshShop" }
   | { type: "dismissDrop" }
@@ -171,6 +181,9 @@ type Action =
   | { type: "clearLog" }
   | { type: "castSkill"; id: SkillId; campaign?: boolean }
   | { type: "setWaveStyle"; style: WaveStyle }
+  | { type: "setCampaignTalent"; talent: CampaignTalent }
+  | { type: "setAdvancedCampaignTalent"; choice: { tier: 12; talent: NonNullable<AdvancedCampaignTalents[12]> } | { tier: 20; talent: NonNullable<AdvancedCampaignTalents[20]> } }
+  | { type: "setWhirlwindStyle"; style: WhirlwindStyle }
   | { type: "prestige" }
   | { type: "claimQuest"; questId: string }
   | { type: "refreshDaily" }
@@ -239,7 +252,7 @@ export function equipmentImpact(state: CombatStats, item: Item) {
 export function lootUpgrade(state: GameState, drop: GameState["lastDrop"]) {
   if (!drop || state.offlineSummary || drop.autoEquipImpact) return null;
   const item = state.inventory.find(entry => entry.id === drop.item.id);
-  if (!item || equipmentImpact(state, item).delta <= 0) return null;
+  if (!item || brokenEquipmentSet(state.equipped, item) || equipmentImpact(state, item).delta <= 0) return null;
   return item === drop.item ? drop : { ...drop, item };
 }
 
@@ -352,6 +365,7 @@ function initialState(): GameState {
     skills: emptySkills(),
     furyStyle: "base",
     waveStyle: "base",
+    whirlwindStyle: "base",
     version: SAVE_VERSION,
     mobAffix: null,
     prestige: emptyPrestige(),
@@ -431,6 +445,14 @@ export function hydrate(raw: any): GameState {
     skills: { ...emptySkills(), ...(loaded?.skills ?? {}) },
     furyStyle: furyStyles.find(style => style.id === loaded?.furyStyle)?.id ?? "base",
     waveStyle: waveStyles.find(style => style.id === loaded?.waveStyle)?.id ?? "base",
+    campaignTalent: campaignTalents.find(talent => talent.id === loaded?.campaignTalent)?.id,
+    advancedCampaignTalents: readAdvancedCampaignTalents(loaded?.advancedCampaignTalents),
+    portWave: loaded?.portWave === "ready" || loaded?.portWave === "spent" ? loaded.portWave : undefined,
+    portReward: {
+      wins: Number.isSafeInteger(loaded?.portReward?.wins) ? Math.min(portRewardWins, Math.max(0, loaded.portReward.wins)) : 0,
+      claimed: loaded?.portReward?.claimed === true,
+    },
+    whirlwindStyle: whirlwindProfile(loaded?.whirlwindStyle).id,
     roundHistory: readRoundHistory(loaded?.roundHistory, legacyRoundReward, roundsWon),
     lastRoundRewardIsLive: false,
     version: SAVE_VERSION,
@@ -515,7 +537,7 @@ interface KillResult {
 }
 
 /** Damage helper that also returns deltas — used by offline simulation. */
-function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldMul?: number } = {}): KillResult {
+function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldMul?: number; campaign?: boolean } = {}): KillResult {
   if (dmg <= 0) return { state: s, killed: false, goldGain: 0, xpGain: 0, wasBoss: false };
   const totals: LifetimeTotals = { ...s.totals, dmgDealt: s.totals.dmgDealt + dmg };
   let mobHp = s.mobHp - dmg;
@@ -606,7 +628,7 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
         const current = newState.equipped[item.slot];
         const currentPower = current ? itemStat(current) : 0;
         const newPower = itemStat(item);
-        if (newPower > currentPower) {
+        if (newPower > currentPower && !brokenEquipmentSet(newState.equipped, item)) {
           if (!opts.silent && newState.lastDrop) {
             newState.lastDrop = { ...newState.lastDrop, autoEquipImpact: equipmentImpact(newState, item) };
           }
@@ -670,12 +692,15 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   newState.mobAffix = nextAffix;
   newState.mobHp = nextHp;
   newState.mobMaxHp = nextHp;
+  newState.portWave = undefined;
+  if (opts.campaign && isBoss && ZONES[s.zoneId].landmark === "lasztownia") {
+    newState.portReward = {
+      wins: Math.min(portRewardWins, (s.portReward?.wins ?? 0) + 1),
+      claimed: s.portReward?.claimed ?? false,
+    };
+  }
 
   return { state: newState, killed: true, goldGain: gold, xpGain: xp, wasBoss: isBoss };
-}
-
-function dealDamage(s: GameState, dmg: number): GameState {
-  return dealDamageEx(s, dmg).state;
 }
 
 /** Symulacja postępu offline — wykorzystywana podczas wczytywania. */
@@ -744,6 +769,19 @@ function baseReducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "load": return action.state;
     case "reset": return initialState();
+    case "setAdvancedCampaignTalent": {
+      const { tier, talent } = action.choice;
+      if (state.level < tier || !campaignTalentTiers[tier].some(option => option.id === talent)) return state;
+      return { ...state, advancedCampaignTalents: { ...state.advancedCampaignTalents, [tier]: talent } };
+    }
+    case "setCampaignTalent": {
+      if (state.level < campaignTalentLevel) return state;
+      return { ...state, campaignTalent: action.talent };
+    }
+    case "setWhirlwindStyle": {
+      if (!state.totals.bossKills || state.level < SKILL_BY_ID.wir.unlockLevel || isActive(state.skills.wir, Date.now())) return state;
+      return { ...state, whirlwindStyle: action.style };
+    }
     case "setWaveStyle": {
       if (!state.totals.bossKills || state.level < SKILL_BY_ID.fala.unlockLevel) return state;
       return { ...state, waveStyle: action.style };
@@ -756,9 +794,11 @@ function baseReducer(state: GameState, action: Action): GameState {
       const dmg = action.dmg ?? applyEnemyTrait(state, clickDamage(state), 1, !!action.crit, Date.now());
       const fury = triggerFury(state.skills.furia, state.furyStyle, action.at ?? Date.now(),
         action.combo ?? 0, action.counter === true || action.counter === "perfect");
-      const after = dealDamage(state, dmg);
+      const after = dealDamageEx(state, dmg, { campaign: action.campaign }).state;
       return {
         ...after,
+        portWave: after.totals.kills !== state.totals.kills ? undefined
+          : !state.portWave && action.counter === "perfect" && portSetCount(state.equipped) === 2 ? "ready" : state.portWave,
         skills: fury === state.skills.furia ? after.skills : { ...after.skills, furia: fury },
         totals: {
           ...after.totals,
@@ -773,7 +813,7 @@ function baseReducer(state: GameState, action: Action): GameState {
       const totals = { ...rolled.totals, playSeconds: rolled.totals.playSeconds + action.dt };
       if (dps <= 0) return { ...rolled, totals };
       const dmg = Math.max(1, Math.round(dps * action.dt));
-      return dealDamage({ ...rolled, totals }, dmg);
+      return dealDamageEx({ ...rolled, totals }, dmg, { campaign: action.campaign }).state;
     }
     case "selectZone": {
       const zone = ZONES[action.zoneId];
@@ -788,6 +828,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         mobIndex,
         mobAffix: af,
         mobHp: hp,
+        portWave: undefined,
         mobMaxHp: hp,
         shop: rollShop(action.zoneId),
         shopRefreshIn: 15,
@@ -802,9 +843,19 @@ function baseReducer(state: GameState, action: Action): GameState {
         stats: { ...state.stats, [action.stat]: state.stats[action.stat] + 1 },
       };
     }
+    case "claimPortPiece": {
+      if (!state.portReward || state.portReward.claimed || state.portReward.wins < portRewardWins ||
+          !missingPortPieces(state.inventory, state.equipped).includes(action.slot)) return state;
+      const item = { ...generateItem(6, action.slot, "rare"), name: portPieceName(action.slot) };
+      return {
+        ...state,
+        inventory: [...state.inventory, item],
+        portReward: { ...state.portReward, claimed: true },
+      };
+    }
     case "equip": {
       const item = state.inventory.find((i) => i.id === action.itemId);
-      if (!item) return state;
+      if (!item || (!action.confirmSetBreak && brokenEquipmentSet(state.equipped, item))) return state;
       const inv = state.inventory.filter((i) => i.id !== action.itemId);
       const prev = state.equipped[item.slot];
       if (prev) inv.push(prev);
@@ -835,9 +886,14 @@ function baseReducer(state: GameState, action: Action): GameState {
         log: pushLog(state.log, `🔨 Ulepszono ${upgraded.name} do +${upgraded.level}`),
       };
     }
+    case "toggleSaleLock": {
+      if (!state.inventory.some(item => item.id === action.itemId)) return state;
+      return { ...state, inventory: state.inventory.map(item =>
+        item.id === action.itemId ? { ...item, saleLocked: !item.saleLocked } : item) };
+    }
     case "sell": {
       const item = state.inventory.find((i) => i.id === action.itemId);
-      if (!item) return state;
+      if (!item || item.saleLocked) return state;
       const price = sellPrice(item);
       return {
         ...state,
@@ -848,12 +904,12 @@ function baseReducer(state: GameState, action: Action): GameState {
       };
     }
     case "sellAllCommon": {
-      const toSell = state.inventory.filter((i) => i.tier === "common");
+      const toSell = state.inventory.filter((i) => !i.saleLocked && i.tier === "common");
       if (toSell.length === 0) return state;
       const gain = toSell.reduce((a, b) => a + sellPrice(b), 0);
       return {
         ...state,
-        inventory: state.inventory.filter((i) => i.tier !== "common"),
+        inventory: state.inventory.filter((i) => i.saleLocked || i.tier !== "common"),
         gold: state.gold + gain,
         totals: { ...state.totals, goldEarned: state.totals.goldEarned + gain },
         log: pushLog(state.log, `💰 Sprzedano ${toSell.length} pospolitych za ${gain}🪙`),
@@ -884,12 +940,12 @@ function baseReducer(state: GameState, action: Action): GameState {
     case "sellTierAtMost": {
       const order: Tier[] = ["common", "rare", "epic", "duck"];
       const maxRank = order.indexOf(action.maxTier);
-      const toSell = state.inventory.filter((i) => order.indexOf(i.tier) <= maxRank);
+      const toSell = state.inventory.filter((i) => !i.saleLocked && order.indexOf(i.tier) <= maxRank);
       if (toSell.length === 0) return state;
       const gain = toSell.reduce((a, b) => a + sellPrice(b), 0);
       return {
         ...state,
-        inventory: state.inventory.filter((i) => order.indexOf(i.tier) > maxRank),
+        inventory: state.inventory.filter((i) => i.saleLocked || order.indexOf(i.tier) > maxRank),
         gold: state.gold + gain,
         totals: { ...state.totals, goldEarned: state.totals.goldEarned + gain },
         log: pushLog(state.log, `💰 Sprzedano ${toSell.length} przedmiotów (≤ ${action.maxTier}) za ${gain}🪙`),
@@ -900,7 +956,7 @@ function baseReducer(state: GameState, action: Action): GameState {
       let equipped = { ...state.equipped };
       let swaps = 0;
       for (const slot of ["weapon", "helmet", "armor", "amulet"] as Slot[]) {
-        const candidates = inv.filter((i) => i.slot === slot);
+        const candidates = inv.filter((i) => i.slot === slot && !brokenEquipmentSet(equipped, i));
         if (candidates.length === 0) continue;
         const best = candidates.reduce((a, b) => (itemStat(a) >= itemStat(b) ? a : b));
         const cur = equipped[slot];
@@ -939,6 +995,12 @@ function baseReducer(state: GameState, action: Action): GameState {
         return { ...state, log: pushLog(state.log, `⏳ ${def.name} niegotowe`) };
       }
       const newRt = startSkill(def, rt, now);
+      if (action.campaign) newRt.cdUntil -= talentCooldownReduction(state, action.id);
+      if (action.id === "wir" && action.campaign) {
+        const profile = whirlwindProfile(state.whirlwindStyle);
+        newRt.activeUntil = now + profile.durationMs;
+        newRt.whirlwindStyle = profile.id;
+      }
       const waveStyle = action.campaign ? state.waveStyle : "base";
       if (action.id === "fala" && waveStyle === "tide" && goldenWaveWindow(state)?.timing === "active") {
         newRt.cdUntil -= 4000;
@@ -950,8 +1012,11 @@ function baseReducer(state: GameState, action: Action): GameState {
         log: pushLog(state.log, `${def.icon} ${def.name}!`),
       };
       if (action.id === "fala") {
-        const dmg = Math.round(clickDamage(state) * waveDamageMultiplier(state, now, waveStyle));
-        const res = dealDamageEx(next, dmg, { goldMul: 1.5 });
+        const portBonus = action.campaign ? portWaveMultiplier(state) : 1;
+        if (portBonus > 1) next.portWave = "spent";
+        const talentBonus = action.campaign ? campaignWaveTalentMultiplier(state) : 1;
+        const dmg = Math.round(clickDamage(state) * waveDamageMultiplier(state, now, waveStyle) * portBonus * talentBonus);
+        const res = dealDamageEx(next, dmg, { goldMul: 1.5, campaign: action.campaign });
         next = {
           ...res.state,
           totals: { ...res.state.totals, furyWaves: res.state.totals.furyWaves + Number(isActive(state.skills.furia, now)) },
@@ -1045,6 +1110,10 @@ function baseReducer(state: GameState, action: Action): GameState {
         // Zachowujemy meta-postęp:
         furyStyle: state.furyStyle,
         waveStyle: state.waveStyle,
+        campaignTalent: state.campaignTalent,
+        advancedCampaignTalents: state.advancedCampaignTalents,
+        portReward: state.portReward,
+        whirlwindStyle: state.whirlwindStyle,
         totals: state.totals,
         achievements: state.achievements,
         autoSellCommon: state.autoSellCommon,
@@ -1171,7 +1240,7 @@ export function useGameState(mode: "campaign" | "standard" = "standard") {
       setLoaded(true);
       timer = window.setInterval(() => {
         if (document.hidden) pause();
-        else dispatch({ type: "tick", dt: 1 });
+        else dispatch({ type: "tick", dt: 1, campaign: mode === "campaign" });
       }, 1000);
     }
     function onVisibilityChange() {
@@ -1195,7 +1264,7 @@ export function useGameState(mode: "campaign" | "standard" = "standard") {
       window.removeEventListener("pageshow", resume);
       window.removeEventListener("kaczygang:save-replaced", onReplaced);
     };
-  }, []);
+  }, [mode]);
 
   useEffect(() => {
     if (!loaded || paused.current) return;
@@ -1211,7 +1280,7 @@ export function useGameState(mode: "campaign" | "standard" = "standard") {
   function performClick(combo = 0, counter: Counter = false) {
     const at = Date.now();
     const hit = rollAttack(state, combo, at, Math.random(), counter);
-    const strike = mode === "campaign" ? { combo, counter, at } : {};
+    const strike = mode === "campaign" ? { combo, counter, at, campaign: true } : {};
     dispatch({ type: "click", dmg: hit.dmg, crit: hit.crit, ...strike });
     return hit;
   }
