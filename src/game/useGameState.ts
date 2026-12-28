@@ -167,6 +167,7 @@ type Action =
   | { type: "setFuryStyle"; style: FuryStyle }
   | { type: "selectZone"; zoneId: number }
   | { type: "spendPoint"; stat: keyof PlayerStats }
+  | { type: "allocatePoints"; points: PlayerStats }
   | { type: "equip"; itemId: string; confirmSetBreak?: boolean }
   | { type: "unequip"; slot: Slot }
   | { type: "upgrade"; itemId: string }
@@ -843,13 +844,26 @@ function baseReducer(state: GameState, action: Action): GameState {
         shopRefreshIn: 15,
       };
     }
-    case "spendPoint": {
-      if (state.unspentPoints <= 0) return state;
-      if (action.stat === "vitality" && state.stats.vitality >= MAX_VITALITY) return state;
+    case "spendPoint":
+    case "allocatePoints": {
+      const { strength, dexterity, vitality } = action.type === "allocatePoints"
+        ? action.points
+        : {
+            strength: Number(action.stat === "strength"),
+            dexterity: Number(action.stat === "dexterity"),
+            vitality: Number(action.stat === "vitality"),
+          };
+      if (![strength, dexterity, vitality].every(value => Number.isSafeInteger(value) && value >= 0)) return state;
+      const cost = strength + dexterity + vitality;
+      if (!cost || cost > state.unspentPoints || state.stats.vitality + vitality > MAX_VITALITY) return state;
       return {
         ...state,
-        unspentPoints: state.unspentPoints - 1,
-        stats: { ...state.stats, [action.stat]: state.stats[action.stat] + 1 },
+        unspentPoints: state.unspentPoints - cost,
+        stats: {
+          strength: state.stats.strength + strength,
+          dexterity: state.stats.dexterity + dexterity,
+          vitality: state.stats.vitality + vitality,
+        },
       };
     }
     case "claimPortPiece":

@@ -1,6 +1,44 @@
-# Roadmap
+# Kaczy Gang — jeden plan rozwoju kampanii
 
-## TODO
+Ten dokument ustala kolejność prac. Starsze plany w tools/graphics zachowują szczegóły projektowe. Przy sprzecznościach obowiązuje poniższa kolejność. Najpierw telefon, potem kontrola na desktopie. Arena, trening, osobny spacer 3D i zmiany rankingu pozostają poza cyklem.
+
+## Audyt i kierunek
+
+Gracz ma zobaczyć zapowiedź ataku, odpowiedzieć w porę, zrozumieć wynik i wybrać ulepszenie do następnej walki. Miarą sukcesu jest samodzielny wybór kolejnego celu po bossie.
+
+| Obszar | Stan w kodzie | Najważniejsza luka |
+|---|---|---|
+| Postać | campaignTalents.ts obsługuje poziomy 5, 12 i 20. Są specjalizacje, kuźnia i trzy zestawy. | Brakuje prostego porównania całych konfiguracji. |
+| Nagrody | setRewards.ts wyznacza wybór po trzech wygranych dla Łasztowni, Rusałki i Klatki 43. | Odbiór nagrody i zebranie kompletu to dwa różne osiągnięcia. |
+| Walka | mobile-combat.css przewiduje pola 44 px. GameState.round i nextMobIndex sterują rundą. | Potrzebny powtarzalny test jednoczesnego ostrzeżenia, combo i łupu. |
+| Oprawa | WaveSceneReaction.tsx obsługuje dziesięć miejsc. renderer.ts korzysta ze średniego czasu klatki. | Średnia może ukryć przycięcia. Pilot Three.js wymaga porównania na sprzęcie. |
+
+## Kolejka wydań
+
+Każdy wiersz to oddzielna zmiana z testem odbioru. Budżety poniżej są celami do zmierzenia.
+
+| Etap | Co wdrażamy | Kiedy uznajemy za gotowe |
+|---|---|---|
+| 1. Karta postaci | Rozdzielanie Siły, Zręczności i Witalności z podglądem ciosu, DPS, krytyka i okna combo. Cofnij i Zastosuj. | Podgląd nie wydaje punktów. Przekroczenie budżetu lub limitu odrzuca cały wybór. Po odświeżeniu zostają tylko zatwierdzone zmiany. |
+| 2. UI i sterowanie | Test walki jedną ręką. Ostrzeżenie ma pierwszeństwo przed żartem i łupem. W poziomie sprawdzić boczny układ przycisków. | Jedno dotknięcie lub klawisz daje jedną akcję. Anulowany gest nie atakuje. HP, przeciwnik i pola 44 px pozostają dostępne przy dużym tekście i po obrocie. |
+| 3. Silnik | Zapisać bazowy profil 30 s walki po rozgrzaniu. Mierzyć p95 klatki i opóźnienie dotyku. Przy spadkach ograniczać odbicia, potem cząstki. | Cel p95 do 20 ms przy 60 FPS lub 34 ms przy 30 FPS. Po 10 zmianach map liczba płócien nie rośnie. Ukrycie karty zatrzymuje renderowanie. |
+| 4. Mechanika | Na Łasztowni związać cień haka z czasem kontry. Na Dworcu kasownik sygnalizuje drugi takt. Zegar walki steruje obrazem i trafieniem. | Test tuż przed, na granicy i po oknie reakcji. Jedna kontra zużywana raz. Offline nie przyznaje uników. Zmiana mapy kasuje akcję. |
+| 5. Grafika | Filmowe 2,5D w Pixi. Po kontrze refleks na Odrze, po wygranej ukłon dźwigów i spóźnionej mewy. Porównać opcjonalny hak Three.js z Pixi na identycznym zapisie. | Jedna reakcja naraz. Statyczny wariant przy ograniczonym ruchu i awarii WebGL. Rozszerzać 3D tylko przy pogorszeniu startu, dotyku i p95 do 10% oraz spełnieniu etapu 3. |
+| 6. Rozbudowa map | Dwie mapy na wydanie. Łucznicza i Klatka 43 dostają wspólny żart z domofonem. Potem Dworzec i Manhattan, Park i Szmaragdowe, Wieża i Zamek, Wały i Łasztownia. Każda para daje trop w Atlasie. | Każdy trop można odkryć dotykiem i klawiaturą bez przechwytywania ataku. Powtórka scenki nie wypłaca nagrody. |
+| 7. RPG | Trzy konfiguracje postaci. Pokazać różnice i brakujące przedmioty przed zmianą. Zapamiętać identyfikatory, bez kopii łupów. | Sprzedany przedmiot nie wraca. Zmiana nie resetuje odnowień. Po 100 prób na styl i poziom 5, 12, 20, 35 porównać mediany czasu bossa, obrażeń i złota na minutę. Poprawić styl dominujący wszędzie o ponad 15%. |
+| 8. Nagrody i grywalizacja | Po bossie jedna sugestia w kolejności dostępny łup, brakująca część, pieczątka, trop. Za zebranie trzech kompletów mewa wręcza paragon z Manhattanu i kosmetyczny ślad Fali. | Zapamiętać pierwszy komplet każdego zestawu, także po sprzedaży. Podwójny tap, wznowienie i odrodzenie nie powielają nagrody. Dzienny trop prowadzi do dostępnej mapy. |
+| 9. Satysfakcja z gry | Natychmiastowy akcent trafienia, krótki dźwięk kontry, wyjątkowa animacja tylko za pierwszy komplet. Pokazać postęp do gwarantowanego wyboru. | Brak nakładających się komunikatów i kar za przerwę. Wyciszenie i ograniczenie ruchu zachowują pełną informację. W próbie 4 z 5 nowych graczy potrafi wskazać następny cel bez pomocy. |
+
+## Odbiór i dalsze decyzje
+
+- Dla każdej zmiany uruchomić npm test i npm run typecheck. Dla UI przejść w Playwright 320×568, 390×844, 844×390 i desktop. Sprawdzić dotyk, klawiaturę, ograniczony ruch, wznowienie i brak przewijania w poziomie.
+- Dla zmian zapisu sprawdzić starą wersję, ponowną migrację, przerwany odbiór i konflikt dwóch urządzeń. Podczas gry źródłem jest localStorage. saveSync.ts wybiera cały zapis. Nie sumować złota ani przedmiotów.
+- Przed rozszerzeniem 3D porównać ten sam scenariusz na iPhonie i słabszym Androidzie. Zapisać model, wersję, ustawienia i wyniki przed oraz po. Emulację raportować oddzielnie.
+- Po kampanii osobno zaplanować Arenę i trening. Po konfiguracji OAuth zweryfikować zmianę kont, synchronizację i pojedynczy wpis rankingu na rundę.
+
+Materiały źródłowe obejmują [RPG](tools/graphics/rpg-progression.md), [grafikę](tools/graphics/roadmap.md), [walkę](tools/graphics/szczecin-combat-plan.md) i [wcześniejsze wydania](tools/graphics/next-releases.md).
+
+## Archiwum wcześniejszych prac i prób
 
 - [x] **Usunąć Lovable.** Kod wykonawczy i zależności zostały zastąpione. Usunięto dwa pozostałe pliki robocze z katalogu narzędzia.
 - [x] **Ukryć pliki środowiskowe.** Prawdziwe pliki `.env` i `.dev.vars` są ignorowane przez Git. W repozytorium jest wzór z pustymi wartościami.

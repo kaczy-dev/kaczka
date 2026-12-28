@@ -1,4 +1,4 @@
-import { lazy, Suspense } from "react";
+import { lazy, Suspense, useState } from "react";
 import { KeyboardHints } from "@/components/KeyboardHints";
 import { PrestigePanel } from "@/components/PrestigePanel";
 import { EventsSummary } from "@/components/EventsSummary";
@@ -17,7 +17,7 @@ import { furyStyles, isActive, SKILL_BY_ID, waveStyles, whirlwindStyles } from "
 import { portSetCount } from "@/game/portSet";
 import { streetSetCount } from "@/game/streetSet";
 import { rusalkaSetCount } from "@/game/rusalkaSet";
-import { campaignTalentLevel, campaignTalents, campaignTalentTiers } from "@/game/campaignTalents";
+import { campaignComboTalentMs, campaignTalentLevel, campaignTalents, campaignTalentTiers, talentCooldownReduction } from "@/game/campaignTalents";
 import { expectedLegendariesPer1000 } from "@/game/data";
 import { formatDuration } from "@/game/events";
 import { autoDps, clickDamage, comboWindowMs, critChance, critMult, MAX_VITALITY, type useGameState } from "@/game/useGameState";
@@ -51,16 +51,10 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
   clickDmg: number;
 }) {
   const { strength, dexterity, vitality } = state.stats;
-  const stronger = { ...state, stats: { ...state.stats, strength: strength + 1 } };
-  const quicker = { ...state, stats: { ...state.stats, dexterity: dexterity + 1 } };
-  const preview = (before: number, after: number) => before === after
-    ? before.toLocaleString("pl-PL")
-    : `${before.toLocaleString("pl-PL")} → ${after.toLocaleString("pl-PL")}`;
-  const rows = [
-    { key: "strength", label: "💪 Siła", desc: `Cios ${preview(clickDamage(state), clickDamage(stronger))} · Krytyk ${preview(critMult(state), critMult(stronger))}×` },
-    { key: "dexterity", label: "🏹 Zręczność", desc: `DPS ${preview(autoDps(state), autoDps(quicker))} · Szansa krytyka ${preview(critChance(state) * 100, critChance(quicker) * 100)}%` },
-    { key: "vitality", label: "❤️ Witalność", desc: `Czas na kolejny cios combo ${preview(comboWindowMs(vitality) / 1000, comboWindowMs(vitality + 1) / 1000)} s` },
-  ] as const;
+  const comboTalentMs = campaignComboTalentMs(state);
+  const comboSeconds = (comboWindowMs(vitality) + comboTalentMs) / 1000;
+  const waveCooldown = (SKILL_BY_ID.fala.cdMs - talentCooldownReduction(state, "fala")) / 1000;
+  const whirlwindCooldown = (SKILL_BY_ID.wir.cdMs - talentCooldownReduction(state, "wir")) / 1000;
   const t = state.totals;
   const furyActive = isActive(state.skills.furia, Date.now());
   const expectedPer1000 = expectedLegendariesPer1000();
@@ -86,23 +80,27 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
             <dd>Portowy {portSetCount(state.equipped)}/2 · Ekipa spod 43 {streetSetCount(state.equipped)}/2 · Wiatr znad Rusałki {rusalkaSetCount(state.equipped)}/2</dd>
           </div>
         </dl>
+        <dl className="grid gap-1 rounded-lg border p-2 text-sm sm:grid-cols-3">
+          <div>
+            <dt className="text-muted-foreground">Okno combo</dt>
+            <dd>{comboSeconds.toLocaleString("pl-PL")} s{comboTalentMs > 0 && ` · talent +${comboTalentMs} ms`}</dd>
+            {streetSetCount(state.equipped) === 2 && <dd className="text-xs">Ekipa spod 43 · dodatkowe 0,4 s raz na bossa</dd>}
+          </div>
+          {state.level >= SKILL_BY_ID.fala.unlockLevel && <div>
+            <dt className="text-muted-foreground">Odnowienie Fali</dt>
+            <dd>{waveCooldown} s</dd>
+            {state.waveStyle === "tide" && <dd className="text-xs">Przypływ · {waveCooldown - 4} s po trafieniu w oknie bossa</dd>}
+          </div>}
+          {state.level >= SKILL_BY_ID.wir.unlockLevel && <div>
+            <dt className="text-muted-foreground">Odnowienie Wiru</dt>
+            <dd>{whirlwindCooldown} s</dd>
+          </div>}
+        </dl>
         {t.bossKills === 0 ? <p className="text-sm">Następny cel · Pokonaj pierwszego bossa, by odblokować specjalizacje.</p>
           : state.level < SKILL_BY_ID.wir.unlockLevel && <p className="text-sm">
             {state.level < SKILL_BY_ID.fala.unlockLevel ? "Następny cel · Złota Fala na poziomie 5." : "Następny cel · Piórowy Wir na poziomie 12."}
           </p>}
-        {rows.map(r => (
-          <div key={r.key} className="flex items-center gap-2">
-            <div className="flex-1">
-              <div className="font-semibold">{r.label}: {state.stats[r.key]}</div>
-              <div className="text-xs text-muted-foreground">{r.desc}</div>
-            </div>
-            <Button size="sm" className="min-h-11 min-w-11" aria-label={`${r.label} +1`}
-              disabled={state.unspentPoints <= 0 || (r.key === "vitality" && vitality >= MAX_VITALITY)}
-              onClick={() => dispatch({ type: "spendPoint", stat: r.key })}>
-              {r.key === "vitality" && vitality >= MAX_VITALITY ? "Maks." : "+1"}
-            </Button>
-          </div>
-        ))}
+        <StatAllocation key={`${strength}-${dexterity}-${vitality}`} state={state} dispatch={dispatch} />
       </Card>
 
       <Card className="space-y-2 p-3">
@@ -257,6 +255,59 @@ function Stat({ label, value, accent }: { label: string; value: string | number;
     <>
       <span className="text-muted-foreground">{label}</span>
       <span className={`tabular-nums font-semibold text-right ${accent ?? ""}`}>{value}</span>
+    </>
+  );
+}
+
+
+function StatAllocation({ state, dispatch }: Pick<ReturnType<typeof useGameState>, "state" | "dispatch">) {
+  const { strength, dexterity, vitality } = state.stats;
+  const comboTalentMs = campaignComboTalentMs(state);
+  const comboSeconds = (comboWindowMs(vitality) + comboTalentMs) / 1000;
+  const empty = { strength: 0, dexterity: 0, vitality: 0 };
+  const [points, setPoints] = useState(empty);
+  const cost = points.strength + points.dexterity + points.vitality;
+  const draft = { ...state, stats: {
+    strength: strength + points.strength,
+    dexterity: dexterity + points.dexterity,
+    vitality: vitality + points.vitality,
+  } };
+  const preview = (before: number, after: number) => before === after
+    ? before.toLocaleString("pl-PL")
+    : `${before.toLocaleString("pl-PL")} → ${after.toLocaleString("pl-PL")}`;
+  const rows = [
+    { key: "strength", label: "💪 Siła", desc: `Cios ${preview(clickDamage(state), clickDamage(draft))} · Krytyk ${preview(critMult(state), critMult(draft))}×` },
+    { key: "dexterity", label: "🏹 Zręczność", desc: `DPS ${preview(autoDps(state), autoDps(draft))} · Szansa krytyka ${preview(critChance(state) * 100, critChance(draft) * 100)}%` },
+    { key: "vitality", label: "❤️ Witalność", desc: `Czas na kolejny cios combo ${preview(comboSeconds, (comboWindowMs(draft.stats.vitality) + comboTalentMs) / 1000)} s` },
+  ] as const;
+  return (
+    <>
+      {rows.map(r => (
+        <div key={r.key} className="flex items-center gap-2">
+          <div className="flex-1">
+            <div className="font-semibold">{r.label}: {preview(state.stats[r.key], draft.stats[r.key])}</div>
+            <div className="text-xs text-muted-foreground">{r.desc}</div>
+          </div>
+          {points[r.key] > 0 && <Button variant="outline" size="sm" className="min-h-11 min-w-11"
+            aria-label={`${r.label} −1`} onClick={() => setPoints({ ...points, [r.key]: points[r.key] - 1 })}>−1</Button>}
+          <Button size="sm" className="min-h-11 min-w-11" aria-label={`${r.label} +1`}
+            disabled={state.unspentPoints <= cost || (r.key === "vitality" && draft.stats.vitality >= MAX_VITALITY)}
+            onClick={() => setPoints({ ...points, [r.key]: points[r.key] + 1 })}>
+            {r.key === "vitality" && draft.stats.vitality >= MAX_VITALITY ? "Maks." : "+1"}
+          </Button>
+        </div>
+      ))}
+      {cost > 0 && <div className="space-y-2 rounded-lg border border-primary/40 bg-primary/5 p-2">
+        <p role="status" className="text-sm">Podgląd · po zmianie zostanie {state.unspentPoints - cost} pkt</p>
+        <div className="flex flex-wrap gap-2">
+          <Button className="min-h-11" variant="outline" onClick={() => setPoints(empty)}>Cofnij</Button>
+          <Button className="min-h-11 flex-1" disabled={cost > state.unspentPoints}
+            onClick={() => {
+              dispatch({ type: "allocatePoints", points });
+              setPoints(empty);
+            }}>Zastosuj ({cost} pkt)</Button>
+        </div>
+      </div>}
     </>
   );
 }
