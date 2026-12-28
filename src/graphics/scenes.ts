@@ -90,14 +90,26 @@ export const lightAt = (hour: number) =>
         : hour < 19
           ? "golden"
           : "twilight";
+const weatherIntervalMs = 900_000;
+
 export function weatherAt(id: Landmark, timestamp: number) {
   const scene = scenes[id];
-  const phase = Math.floor(timestamp / 900000) + scene.light;
+  const phase = Math.floor(timestamp / weatherIntervalMs) + scene.light;
   const intensity = 0.5 + 0.5 * Math.sin(phase * 13.19);
   return {
     intensity,
     storm: scene.weather === "rain" && intensity > 0.92,
     wind: Math.sin(phase * 3.71),
+  };
+}
+export function createWeatherSampler() {
+  let cached: { id: Landmark; interval: number; weather: ReturnType<typeof weatherAt> } | undefined;
+  return (id: Landmark, timestamp: number) => {
+    const interval = Math.floor(timestamp / weatherIntervalMs);
+    if (cached?.id === id && cached.interval === interval) return cached.weather;
+    const weather = weatherAt(id, timestamp);
+    cached = { id, interval, weather };
+    return weather;
   };
 }
 export function qualityStep(current: number, meanMs: number) {

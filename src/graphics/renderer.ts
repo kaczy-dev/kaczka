@@ -11,7 +11,7 @@ import {
 } from "pixi.js";
 import {
   scenes,
-  weatherAt,
+  createWeatherSampler,
   qualityStep,
   type Landmark,
   type GraphicsQuality,
@@ -128,6 +128,7 @@ export async function createRenderer(
   const burst = Array.from({ length: 32 }, () => sprite(leaf, burstLayer));
   const combatTextures = { halo, ring, leaf, coin };
   const weatherTextures = { halo, ring, leaf, bird };
+  const sampleWeather = createWeatherSampler();
   let tier = { auto: 2, low: 0, standard: 1, high: 2, ultra: 3 }[quality];
   let w = 1,
     h = 1,
@@ -241,7 +242,7 @@ export async function createRenderer(
       scene = scenes[id];
     if (canvas.dataset.effect && id !== host.dataset.landmark) clearCombatEffects();
     syncLandmark(id);
-    const { intensity, storm, wind } = weatherAt(id, Date.now());
+    const { intensity, storm, wind } = sampleWeather(id, Date.now());
     const t = clock,
       age = Math.max(0, now - effectStartedAt) / 1000;
     const focusTarget = host.hasAttribute("data-boss-scene") ? 1 : 0;

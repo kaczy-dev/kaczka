@@ -1,6 +1,19 @@
 import { describe, it, expect } from "vitest";
 import { ZONES } from "../game/data";
-import { scenes, lightAt, qualityStep, weatherAt } from "./scenes";
+import { createWeatherSampler, scenes, lightAt, qualityStep, weatherAt } from "./scenes";
+
+it("reuses weather samples until the scene or time window changes", () => {
+  const sample = createWeatherSampler();
+  const initial = sample("lucznicza", 0);
+  expect(sample("lucznicza", 899_999)).toBe(initial);
+  const next = sample("lucznicza", 900_000);
+  expect(next).not.toBe(initial);
+  expect(next).toEqual(weatherAt("lucznicza", 900_000));
+  const pub = sample("pub-klatka-43", 900_000);
+  expect(pub).not.toBe(next);
+  expect(pub).toEqual(weatherAt("pub-klatka-43", 900_000));
+  expect(sample("pub-klatka-43", 0)).toEqual(weatherAt("pub-klatka-43", 0));
+});
 
 describe("Szczecin graphics", () => {
   it("covers every arena with a distinct scene and portraits", () => {
