@@ -129,10 +129,12 @@ export async function createRenderer(
   const combatTextures = { halo, ring, leaf, coin };
   const weatherTextures = { halo, ring, leaf, bird };
   const sampleWeather = createWeatherSampler();
+  const lightUniforms = lightFilter?.resources.lightUniforms.uniforms;
   let sunWidth = 0;
   let sunHeight = 0;
   let sunNight: boolean | undefined;
   let tier = { auto: 2, low: 0, standard: 1, high: 2, ultra: 3 }[quality];
+  canvas.dataset.tier = String(tier);
   let w = 1,
     h = 1,
     raf = 0,
@@ -234,6 +236,7 @@ export async function createRenderer(
         const next = qualityStep(tier, total / count);
         if (next !== tier) {
           tier = next;
+          canvas.dataset.tier = String(tier);
           deadline = 0;
           resize();
         }
@@ -248,8 +251,7 @@ export async function createRenderer(
     deadline = nextDeadline;
     prev = now;
     clock += Math.min(50, dt) / 1000;
-    if (canvas.dataset.tier !== String(tier)) canvas.dataset.tier = String(tier);
-    if (lightFilter) lightFilter.resources.lightUniforms.uniforms.uTime = clock;
+    if (lightUniforms) lightUniforms.uTime = clock;
     const id = host.dataset.panorama as Landmark,
       scene = scenes[id];
     if (canvas.dataset.effect && id !== host.dataset.landmark) clearCombatEffects();
