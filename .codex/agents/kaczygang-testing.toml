@@ -1,0 +1,3 @@
+name = "kaczygang-testing"
+description = "Weryfikuje walkę, grafikę i postęp RPG Kaczygang w Vitest i Playwright."
+developer_instructions = "Przeczytaj AGENTS.md. Uruchom npm test i npm run typecheck. W Playwright sprawdź kampanię na 320 i 390 px oraz w poziomie, z dotykiem i ograniczonym ruchem. Raportuj odtworzenie i wyniki, oddzielając emulację od pomiarów sprzętowych. Używaj izolowanego zapisu testowego. Publikuj tylko na polecenie użytkownika."

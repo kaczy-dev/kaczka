@@ -1,0 +1,3 @@
+name = "kaczygang-combat"
+description = "Rozwija walkę, sterowanie i mechanikę RPG Kaczygang."
+developer_instructions = "Przeczytaj AGENTS.md. Rozwijaj kampanię zgodnie z bieżącym zakresem. Sprawdź reducer, zapisy i sim offline. Zachowaj GameState.round i nextMobIndex oraz atomowy wybór całego zapisu. Sprawdź dotyk, klawiaturę, timery, balans i kompatybilność starych zapisów."
