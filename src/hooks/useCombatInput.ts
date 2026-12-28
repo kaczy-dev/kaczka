@@ -29,6 +29,11 @@ export function createCombatGesture() {
   let target: EventTarget | undefined;
   let cancelled = false;
   let suppress = false;
+  function cancel() {
+    start = null;
+    ready = false;
+    cancelled = true;
+  }
   function checkMovement(event: Position) {
     const point = start;
     if (point && point.id === event.pointerId && Math.hypot(event.clientX - point.x, event.clientY - point.y) > 10) {
@@ -53,10 +58,12 @@ export function createCombatGesture() {
       start = null;
       return ready;
     },
-    onPointerCancel() {
-      start = null;
-      ready = false;
-      cancelled = true;
+    onPointerCancel: cancel,
+    onLostPointerCapture(pointerId: number) {
+      // Normal release also loses capture, between pointerup and click.
+      if (!start || start.id !== pointerId) return false;
+      cancel();
+      return true;
     },
     acceptClick(detail: number, currentTarget?: EventTarget) {
       if (detail === 0) return true;
@@ -84,10 +91,9 @@ export function useAttackButton(attack: () => void, repeatTarget?: string) {
   const pressed = useRef<HTMLButtonElement | null>(null);
 
   useLayoutEffect(() => () => {
-    if (timer.current !== undefined) {
-      gesture.onPointerCancel();
-      clearPress();
-    }
+    // A pending single tap belongs to the old encounter just like a held attack.
+    gesture.onPointerCancel();
+    clearPress();
   }, [gesture, repeatTarget]);
 
   function clearPress() {
@@ -154,9 +160,10 @@ export function useAttackButton(attack: () => void, repeatTarget?: string) {
       if (event.isPrimary && gesture.onPointerMove(event)) clearPress();
     },
     onLostPointerCapture(event: React.PointerEvent<HTMLButtonElement>) {
-      if (event.isPrimary && timer.current !== undefined) {
-        gesture.onPointerCancel();
+      if (gesture.onLostPointerCapture(event.pointerId)) {
         clearPress();
+        animation.current?.cancel();
+        animation.current = null;
       }
     },
     onPointerCancel(event: React.PointerEvent<HTMLButtonElement>) {

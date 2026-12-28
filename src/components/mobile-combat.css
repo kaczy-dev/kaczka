@@ -97,6 +97,26 @@
     min-width: 44px;
     min-height: 44px;
   }
+  /* The campaign controls can occupy only 43% of a landscape viewport. */
+  .mobile-game-shell .home-combat > :is(.combat-actions, .skill-bar) {
+    container: campaign-controls / inline-size;
+  }
+  @container campaign-controls (max-width: 21rem) {
+    .mobile-game-shell .home-combat .combat-actions a {
+      width: 44px;
+      padding-inline: 0;
+    }
+    .home-combat .combat-actions a > span,
+    .home-combat .combat-actions .attack-icon { display: none; }
+    .mobile-game-shell .home-combat .combat-actions > button { padding-inline: 4px; }
+  }
+  @container campaign-controls (max-width: 16rem) {
+    .home-combat .skill-bar .skill-btn .skill-icon { display: none; }
+    .home-combat .skill-bar .skill-btn .skill-name {
+      grid-column: 1 / -1;
+    }
+    .home-combat .skill-bar .skill-btn .skill-sub { overflow-wrap: anywhere; }
+  }
   .mobile-battle-shell .battle-attack :is(.attack-btn, .boss-dodge) {
     min-width: 44px;
     min-height: 44px;

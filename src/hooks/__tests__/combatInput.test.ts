@@ -57,6 +57,38 @@ it("ignoruje ruch drugiego palca przy dotyku przycisku", () => {
   expect(gesture.acceptClick(1)).toBe(true);
 });
 
+it("utrata przechwycenia aktywnego dotyku anuluje atak do następnego gestu", () => {
+  const gesture = createCombatGesture();
+  const touch = { ...point, pointerId: 7 };
+  gesture.onPointerDown(touch);
+  expect(gesture.onLostPointerCapture(touch.pointerId)).toBe(true);
+  expect(gesture.onLostPointerCapture(touch.pointerId)).toBe(false);
+  expect(gesture.onPointerUp(touch)).toBe(false);
+  expect(gesture.acceptClick(1)).toBe(false);
+  gesture.onPointerDown(touch);
+  expect(gesture.onPointerUp(touch)).toBe(true);
+  expect(gesture.acceptClick(1)).toBe(true);
+});
+
+it("utrata przechwycenia innego palca nie przerywa ataku", () => {
+  const gesture = createCombatGesture();
+  const touch = { ...point, pointerId: 7 };
+  gesture.onPointerDown(touch);
+  expect(gesture.onLostPointerCapture(8)).toBe(false);
+  expect(gesture.onPointerUp(touch)).toBe(true);
+  expect(gesture.acceptClick(1)).toBe(true);
+});
+
+it("automatyczne zwolnienie przechwycenia po pointerup zachowuje jeden click", () => {
+  const gesture = createCombatGesture();
+  const mouse = { ...point, pointerId: 1, currentTarget: new EventTarget() };
+  gesture.onPointerDown(mouse);
+  expect(gesture.onPointerUp(mouse)).toBe(true);
+  expect(gesture.onLostPointerCapture(mouse.pointerId)).toBe(false);
+  expect(gesture.acceptClick(1, mouse.currentTarget)).toBe(true);
+  expect(gesture.acceptClick(1, mouse.currentTarget)).toBe(false);
+});
+
 it("nie dolicza dotknięcia po serii i przyjmuje następne stuknięcie", () => {
   const gesture = createCombatGesture();
   gesture.onPointerDown(point);

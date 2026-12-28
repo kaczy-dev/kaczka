@@ -268,6 +268,9 @@ export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
                     gesture.onPointerCancel();
                     endPress();
                   }}
+                  onLostPointerCapture={event => {
+                    if (gesture.onLostPointerCapture(event.pointerId)) endPress();
+                  }}
                 >
                   <span className="skill-icon" aria-hidden><Icon size={18} /></span>
                   <span className="skill-meta">
