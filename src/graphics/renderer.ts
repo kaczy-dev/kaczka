@@ -1,3 +1,4 @@
+import { frameDeadline } from "./frameDeadline";
 import {
   Container,
   Sprite,
@@ -132,6 +133,7 @@ export async function createRenderer(
     h = 1,
     raf = 0,
     prev = 0,
+    deadline = 0,
     clock = 0,
     count = 0,
     total = 0,
@@ -219,15 +221,18 @@ export async function createRenderer(
         const next = qualityStep(tier, total / count);
         if (next !== tier) {
           tier = next;
+          deadline = 0;
           resize();
         }
         count = total = 0;
       }
     }
-    if (prev && dt < 1000 / (tier ? 60 : 30) - 1) {
+    const nextDeadline = frameDeadline(now, deadline, 1000 / (tier ? 60 : 30));
+    if (nextDeadline === null) {
       raf = requestAnimationFrame(draw);
       return;
     }
+    deadline = nextDeadline;
     prev = now;
     clock += Math.min(50, dt) / 1000;
     if (canvas.dataset.tier !== String(tier)) canvas.dataset.tier = String(tier);
@@ -304,7 +309,7 @@ export async function createRenderer(
     running = shouldRender;
     host.dataset.rendering = running ? "active" : "paused";
     cancelAnimationFrame(raf);
-    prev = lastFrame = count = total = 0;
+    prev = lastFrame = deadline = count = total = 0;
     if (running) {
       raf = requestAnimationFrame(draw);
     } else {
