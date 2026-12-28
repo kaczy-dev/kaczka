@@ -44,45 +44,51 @@ export function drawCombatEffects(
   const impact = event === "hit" || event === "counter" || event === "critical";
   const counter = event === "counter";
   const critical = event === "critical";
-  const particleCount = counter ? 7 + tier : critical ? 9 + tier : 5;
   const progress = age / combatEffectDuration(event);
+  const guarding = event === "guarded";
+  const shield = guarding || event === "exposed";
+  const shieldParticles = tier > 1 ? 12 : 8;
+  const particleCount = impact ? (counter ? 7 + tier : critical ? 9 + tier : 5)
+    : shield ? Math.min(shieldParticles + 1, 12 + 6 * tier) : 12 + 6 * tier;
+  const size = Math.min(w, h);
+  const originX = centerX * w;
+  const originY = centerY * h;
+  const fade = impact ? (1 - progress) ** 2 : 0;
+  const travel = impact ? size * (.025 + .21 * (1 - fade)) : 0;
+  const shieldAlpha = shield ? Math.sin(progress * Math.PI) : 0;
   burst.forEach((s, i) => {
-    s.visible = progress < 1 && i < (impact ? particleCount : 12 + 6 * tier);
+    s.visible = progress < 1 && i < particleCount;
     if (!s.visible) return;
     if (impact) {
-      const size = Math.min(w, h);
       const core = i === 0;
       const shockwave = critical && i === 1;
       const direction = counter ? -.62 : critical ? -2.52 : -.25;
       const angle = direction + ((i * 13) % 17 / 16 - .5) * 1.65;
-      const travel = size * (.025 + .21 * (1 - (1 - progress) ** 2));
       const radius = size * (.12 + progress * .24);
       s.texture = shockwave ? ring : core ? halo : leaf;
       s.tint = colors[event];
-      s.alpha = (1 - progress) ** 2 * (shockwave ? .65 : core ? .8 : .9);
+      s.alpha = fade * (shockwave ? .65 : core ? .8 : .9);
       s.width = shockwave ? radius * 2 : core ? size * (.13 + progress * .22) : 4;
       s.height = shockwave ? radius * 1.35 : core ? size * (counter ? .045 : .095) : 12 - 6 * progress;
       s.rotation = shockwave ? 0 : core ? direction : angle + Math.PI / 2;
       const distance = core || shockwave ? 0 : travel * (.65 + (i % 4) * .17);
-      s.position.set(centerX * w + Math.cos(angle) * distance,
-        centerY * h + Math.sin(angle) * distance);
+      s.position.set(originX + Math.cos(angle) * distance,
+        originY + Math.sin(angle) * distance);
       return;
     }
-    if (event === "guarded" || event === "exposed") {
-      const guarding = event === "guarded";
-      const count = tier > 1 ? 12 : 8;
-      const radius = Math.min(w, h) * (guarding ? .29 - .11 * progress : .16 + .26 * progress);
-      const angle = i / count * Math.PI * 2;
-      s.visible = i <= count;
-      s.texture = i === count ? ring : leaf;
+    if (shield) {
+      const radius = size * (guarding ? .29 - .11 * progress : .16 + .26 * progress);
+      const angle = i / shieldParticles * Math.PI * 2;
+      const rim = i === shieldParticles;
+      s.texture = rim ? ring : leaf;
       s.tint = colors[event];
-      s.alpha = Math.sin(progress * Math.PI) * (i === count ? .42 : .82);
-      s.width = i === count ? radius * 2 : 5;
-      s.height = i === count ? radius * 1.65 : 12;
-      s.rotation = i === count ? 0 : angle + Math.PI / 2;
+      s.alpha = shieldAlpha * (rim ? .42 : .82);
+      s.width = rim ? radius * 2 : 5;
+      s.height = rim ? radius * 1.65 : 12;
+      s.rotation = rim ? 0 : angle + Math.PI / 2;
       s.position.set(
-        centerX * w + (i === count ? 0 : Math.cos(angle) * radius),
-        centerY * h + (i === count ? 0 : Math.sin(angle) * radius * .82),
+        originX + (rim ? 0 : Math.cos(angle) * radius),
+        originY + (rim ? 0 : Math.sin(angle) * radius * .82),
       );
       return;
     }
