@@ -1,6 +1,6 @@
 # Kaczy Gang — jeden plan rozwoju kampanii
 
-Ten dokument ustala kolejność prac. Starsze plany w tools/graphics zachowują szczegóły projektowe. Przy sprzecznościach obowiązuje poniższa kolejność. Najpierw telefon, potem kontrola na desktopie. Arena, trening, osobny spacer 3D i zmiany rankingu pozostają poza cyklem.
+Ten dokument ustala kolejność prac. Starsze plany w tools/graphics zachowują szczegóły projektowe. Przy sprzecznościach obowiązuje poniższa kolejność. Najpierw telefon, potem kontrola na desktopie. Arena, trening i zmiany rankingu pozostają poza cyklem. Po etapach 1–9 przejdź do [finału planu](#final).
 
 ## Audyt i kierunek
 
@@ -244,3 +244,24 @@ Chrome 149 w emulatorze Androida Pixel 4a zarejestrował po jednym ataku na dotk
 - [x] Porada AI o rozwoju kaczki na podstawie opisu stylu walki
 - [x] Eksport statystyk walk, dropów i osiągnięć do CSV
 - [x] Suwaki głośności: muzyka, efekty walki, powiadomienia
+
+<a id="final"></a>
+
+## 10. Szczecin po godzinach — do wykonania na samym końcu
+
+Po etapach 1–9 połączyć Atlas, „Rozejrzyj się”, spacer 3D i szlaki w jedną przygodę. Przykład pierwszej wizyty: na Dworcu gracz znajduje skasowany bilet, porównuje numer z domofonem przy Łuczniczej i wybiera, czy iść za mewą, czy zapytać barmana. Obie drogi dają wskazówkę i inną puentę. Powrót do kampanii zajmuje jedno dotknięcie.
+
+### Kolejność wdrożenia
+
+- [ ] **10.1. Jeden zapis odkryć.** Zinwentaryzować CityDiscovery, ZoneAtlas, StreetWalk, QuayWalk, cityTrails i Szlak Tropiciela. Wspólne identyfikatory miejsc, tropów i nagród. Przenieść dotychczasowe 22 fanty, pieczątki, pocztówki i postęp bez utraty kolekcji ani ponownej wypłaty. Sprawdzić dwukrotną migrację.
+- [ ] **10.2. Przebudować „Rozejrzyj się”.** Przed wejściem pokazać liczbę nieodkrytych śladów i możliwy łup. W scenie dać jeden krótki cel, np. odnaleźć właściwy domofon po dźwięku lub wzorze migania. Po trafieniu odegrać reakcję mieszkańca i odsłonić fragment opowieści. Podpowiedź na żądanie najpierw wskazuje okolicę, potem obiekt. Dostępna lista tekstowa, dotyk 44 px, brak limitu czasu i przypadkowych ataków. Po zebraniu wszystkiego zaproponować najbliższy brakujący fant.
+- [ ] **10.3. Atlas jako mapa wypraw.** Widoki mapy i listy, filtry „Nieodkryte”, „Do odbioru” i „Blisko końca”. Przypinanie celu na planszy, wznowienie od ostatniego przystanku, podgląd nagrody i warunku odblokowania. Zachować filtr, pozycję i aktywny trop po powrocie. Zablokowane miejsce ma dostępną alternatywę.
+- [ ] **10.4. Przebudować spacer 3D.** Krótkie odcinki z wyborem drogi, poruszającymi się mieszkańcami i przedmiotami do obejrzenia. Pilot na Łuczniczej 43, 41 i 39, potem Łasztownia. Przeciągnięcie obraca kamerę, tap wybiera punkt, przycisk centruje widok. Ładować 3D dopiero po wejściu. Przy słabszej wydajności lub utracie WebGL przejść do panoramy 2,5D z tym samym postępem i nagrodami.
+- [ ] **10.5. Przebudować wszystkie szlaki.** Każdy dostaje odrębną zagadkę, wybór i finał do powtórzenia. „Tajemnica spod Łuczniczej 43” łączy bilet, domofon i mostek. „Światła nad Odrą” wymagają odtworzenia sygnału dźwigów. „Dwa leśne tropy” pozwalają dopasować szkic wieży do odbicia w jeziorze. „Od straganu do Klatki 43” prowadzi śladem paragonu i zaginionego kufla. Tygodniowy Szlak Tropiciela łączy dostępne przystanki w zmienną trasę z wyborem kolejności. Zapewnić wariant bez rozpoznawania kolorów, dźwięku i presji czasu.
+- [ ] **10.6. System zdobywania „Gablotka Gangu”.** Gracz wybiera pamiątkę, np. neon 43, ślad Fali lub ramkę profilu. Atlas wskazuje trzy konkretne części i miejsca ich zdobycia. Pierwsze odkrycie daje gwarantowaną część. Powtórki dają znaczek za pierwszy ukończony dodatkowy trop dnia. Trzy znaczki można wymienić na wybraną brakującą część. Pokazać postęp, historię odbiorów i podgląd wyposażenia. Komplet uruchamia scenkę, np. mewę wystawiającą mandat za parkowanie na ławce.
+- [ ] **10.7. Codzienne logowanie „Bilet na siedem wizyt”.** Pierwsze wejście dnia daje stempel automatycznie, również gościom. Po 1., 3., 5. i 7. wizycie odpowiednio znaczek, wybór tropu z premią, wybrana część i unikalny kosmetyk z animowaną pocztówką. Pokaż wszystkie progi z góry. Przerwa zachowuje postęp. Kolejny bilet wybiera inny motyw dzielnicy. Bez obowiązkowego okna przy starcie i bez resetowania istniejących serii misji.
+
+### Warunki odbioru finału
+
+- [ ] Jeden stempel na dzień według Europe/Warsaw. Przetestować zmianę czasu, północ, przerwę, tryb offline, ponowne otwarcie, dwa urządzenia i przejście z gościa na konto. Odbiory mają trwałe identyfikatory. Zachować wybór całego zapisu gry i zabezpieczyć przed podwójną wypłatą.
+- [ ] W Playwright przejść pełną trasę od przypięcia tropu do założenia nagrody na 320×568, 390×844, 844×390 i desktopie. Sprawdzić wznowienie po zamknięciu, duży tekst, klawiaturę, ograniczony ruch i awarię 3D. Na telefonach potwierdzić budżety etapu 3.

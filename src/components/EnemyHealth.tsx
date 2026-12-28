@@ -7,12 +7,15 @@ interface Props {
   current: number;
   max: number;
   boss: boolean;
+  showPercent?: boolean;
   wave?: ReturnType<typeof goldenWaveWindow>;
 }
 
-export function EnemyHealth({ current, max, boss, wave }: Props) {
+export function EnemyHealth({ current, max, boss, wave, showPercent }: Props) {
   const percent = max > 0 ? Math.min(100, Math.max(0, current / max * 100)) : 0;
-  const visiblePercent = percent > 0 && percent < 1 ? "<1" : Math.floor(percent);
+  // Don't show the 10% finisher threshold before the boss actually reaches it.
+  const visiblePercent = percent > 0 && percent < 1 ? "<1"
+    : showPercent && current > max * .1 && percent < 11 ? ">10" : Math.floor(percent);
   const low = percent > 0 && percent < 25;
   const trail = useRef<HTMLSpanElement>(null);
   const previous = useRef(percent);
@@ -26,7 +29,7 @@ export function EnemyHealth({ current, max, boss, wave }: Props) {
     ], { duration: 180, easing: "ease-out" });
     return () => animation?.cancel();
   }, [percent]);
-  const label = max >= 100_000
+  const label = showPercent || max >= 100_000
     ? `${combatNumber(current)} HP · ${visiblePercent}%`
     : `${current.toLocaleString("pl-PL")} / ${max.toLocaleString("pl-PL")} HP`;
   return (

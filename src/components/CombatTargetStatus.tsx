@@ -7,6 +7,7 @@ import type { GameState } from "@/game/useGameState";
 import type { ComponentProps } from "react";
 
 type Props = {
+  campaign?: boolean;
   state: GameState;
   name: string;
   boss: boolean;
@@ -15,11 +16,14 @@ type Props = {
   stats: NonNullable<ComponentProps<typeof BarTooltip>["extraRows"]>;
 };
 
-export function CombatTargetStatus({ state, name, boss, stats, reactionActive, counters }: Props) {
+export function CombatTargetStatus({ state, name, boss, stats, reactionActive, counters, campaign }: Props) {
   const trait = enemyPhase(state);
   const lowHealth = state.mobHp > 0 && state.mobHp < state.mobMaxHp * .25;
   const wave = boss && state.mobHp > 0 && state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
-  const showWave = !reactionActive && wave && trait?.tone !== "exposed" &&
+  // Keep the hint's footprint during a dodge so the controls stay under the thumb.
+  const renderHint = campaign || !reactionActive;
+  const hintClass = reactionActive ? " invisible" : "";
+  const showWave = renderHint && wave && trait?.tone !== "exposed" &&
     (wave.timing === "active" || (!trait && wave.timing === "upcoming"));
 
   return (
@@ -50,17 +54,18 @@ export function CombatTargetStatus({ state, name, boss, stats, reactionActive, c
           current={state.mobHp}
           max={state.mobMaxHp}
           boss={boss}
+          showPercent={campaign && boss}
           wave={wave}
         />
       </BarTooltip>
-      {!reactionActive && trait && !showWave && (
-        <p className="combat-enemy-trait" data-tone={trait.tone} aria-live="polite">
+      {renderHint && trait && !showWave && (
+        <p className={`combat-enemy-trait${hintClass}`} data-tone={trait.tone} aria-live="polite" aria-hidden={reactionActive}>
           <strong>{trait.title}</strong> · {trait.hint}
           {trait.quip && <span className="sr-only"> „{trait.quip}”</span>}
         </p>
       )}
       {showWave && (
-        <p className="combat-wave-label" role="status">
+        <p className={`combat-wave-label${hintClass}`} role="status" aria-hidden={reactionActive}>
           {wave.timing === "active" && (
             <>Boss odsłonięty · Fala ×2{wave.furyBonus > 0 && ` · Furia +${wave.furyBonus}%`}</>
           )}
