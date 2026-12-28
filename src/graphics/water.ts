@@ -135,6 +135,7 @@ export function createWaterRipples(stage: Container, ringTexture: Texture, light
   let scene: Landmark | undefined;
   let surface: Surface | undefined;
   let rows: Array<{ y: number; left: number; right: number }> = [];
+  let highlightPositions: Array<{ depth: number; x: number; y: number }> = [];
   let disturbance: { time: number; x: number } | undefined;
 
   function resize(host: HTMLElement, landmark: Landmark, width: number, height: number) {
@@ -143,6 +144,7 @@ export function createWaterRipples(stage: Container, ringTexture: Texture, light
     surface = surfaces[landmark];
     layer.visible = false;
     rows = [];
+    highlightPositions = [];
     if (!surface) return;
 
     const styles = getComputedStyle(host);
@@ -180,6 +182,14 @@ export function createWaterRipples(stage: Container, ringTexture: Texture, light
       const y = first + ((index + 0.5) / 24) * (last - first);
       const span = spanAt(polygon, y, width);
       if (span) rows.push({ y, left: span[0], right: span[1] });
+    }
+    if (rows.length) {
+      highlightPositions = highlights.map((_, index) => {
+        const depth = ((index + 0.5) * 0.618) % 1;
+        const row = rows[Math.floor(depth * (rows.length - 1))];
+        const x = row.left + (row.right - row.left) * ((index * 0.41 + 0.13) % 1);
+        return { depth, x, y: row.y };
+      });
     }
 
     mask.clear().poly(polygon.flat()).fill(0xffffff);
@@ -223,14 +233,12 @@ export function createWaterRipples(stage: Container, ringTexture: Texture, light
     highlights.forEach((sprite, index) => {
       sprite.visible = index < 6 + tier * 4;
       if (!sprite.visible) return;
-      const depth = ((index + 0.5) * 0.618) % 1;
-      const row = rowAt(depth);
+      const { depth, x, y } = highlightPositions[index];
       const phase = time * (speed + depth) + index * 2.4;
-      const x = row.left + (row.right - row.left) * ((index * 0.41 + 0.13) % 1);
       // Neighboring highlights rise together as the breeze crosses the lake.
       const swell = swells ? Math.sin(time * 1.15 - depth * 8 + x / 62) : 0;
       const crest = Math.cos(phase);
-      sprite.position.set(x + Math.sin(phase * 2) * (3 + 5 * depth), row.y + crest * 2 + swell * depth * 4);
+      sprite.position.set(x + Math.sin(phase * 2) * (3 + 5 * depth), y + crest * 2 + swell * depth * 4);
       sprite.width = (pavement ? 4 + 8 * depth : 10 + 22 * depth) * (0.8 + 0.2 * crest);
       sprite.height = pavement ? 2 + depth * 4 : 1.5 + depth * 2.2;
       sprite.alpha = (0.13 + 0.15 * Math.max(0, Math.sin(phase * 3))) * (1 + swell * 0.3) * (night ? 1.15 : 1);
