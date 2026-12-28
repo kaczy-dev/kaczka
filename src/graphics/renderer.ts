@@ -153,10 +153,17 @@ export async function createRenderer(
     offset = 0,
     aim = 0,
     bossFocus = 0;
+  let resolution = 0;
   function resize() {
-    w = Math.max(host.clientWidth, 1);
-    h = Math.max(host.clientHeight, 1);
-    gpu.resize(w, h, Math.min(devicePixelRatio, [1, 1, 1.5, 2][tier]));
+    const width = Math.max(host.clientWidth, 1);
+    const height = Math.max(host.clientHeight, 1);
+    const nextResolution = Math.min(devicePixelRatio, [1, 1, 1.5, 2][tier]);
+    if (width !== w || height !== h || nextResolution !== resolution) {
+      gpu.resize(width, height, nextResolution);
+      w = width;
+      h = height;
+      resolution = nextResolution;
+    }
     waterRipples.resize(host, host.dataset.panorama as Landmark, w, h);
   }
   const observer = new ResizeObserver(resize);
@@ -167,8 +174,9 @@ export async function createRenderer(
   });
   // Follow the same pause signal as CSS without watching every combat DOM update.
   const modal = new ResizeObserver(syncRendering);
+  let pendingPointerX: number | undefined;
   const point = (e: PointerEvent) => {
-    aim = (e.clientX - host.getBoundingClientRect().left) / w - 0.5;
+    pendingPointerX = e.clientX;
   };
   const parent = host.parentElement!;
   parent.addEventListener("pointermove", point);
@@ -251,6 +259,10 @@ export async function createRenderer(
       age = Math.max(0, now - effectStartedAt) / 1000;
     const focusTarget = host.hasAttribute("data-boss-scene") ? 1 : 0;
     bossFocus += (focusTarget - bossFocus) * Math.min(1, dt / 160);
+    if (pendingPointerX !== undefined) {
+      aim = (pendingPointerX - host.getBoundingClientRect().left) / w - 0.5;
+      pendingPointerX = undefined;
+    }
     const desiredOffset = aim * (1 - 0.75 * bossFocus);
     if (Math.abs(desiredOffset - offset) > 0.001) {
       offset += (desiredOffset - offset) * 0.06;

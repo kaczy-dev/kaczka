@@ -21,17 +21,17 @@ export function drawWeather(
   const { bird, ring, halo, leaf } = textures;
   const { width: w, height: h, time: t, tier, intensity, wind, offset, night, discoveryLift } = frame;
   const rain = scene.weather === "rain",
-    birds = scene.foreground === "birds";
+    birds = scene.foreground === "birds",
+    falling = scene.foreground === "leaves";
+  const visibleCount = rain ? (12 + 16 * tier) * (0.55 + 0.45 * intensity) : birds ? 4 : 5 + tier * 4;
   motes.forEach((s, i) => {
     const flight = birds && i < 4;
-    s.visible =
-      flight ||
-      i < (rain ? (12 + 16 * tier) * (0.55 + 0.45 * intensity) : birds ? 4 : 5 + tier * 4);
+    s.visible = flight || i < visibleCount;
     if (!s.visible) return;
     const speed = 0.7 + (i % 6) * 0.1,
       phase = i * 2.39 + t * speed;
-    s.rotation = 0;
     if (flight) {
+      s.rotation = 0;
       s.texture = bird;
       s.tint = night ? 0xcbd8db : 0x223044;
       s.alpha = 0.72;
@@ -57,16 +57,16 @@ export function drawWeather(
         h * ((splash ? 0.89 : f) + 0.09 * ((i * 0.31) % 1)),
       );
     } else {
-      const falling = scene.foreground === "leaves";
+      const sway = Math.sin(phase);
       s.texture = falling ? leaf : halo;
       s.tint = falling ? 0xffbe55 : scene.light;
-      s.alpha = 0.48 + 0.26 * Math.sin(phase);
-      s.width = falling ? 6 + 3 * Math.sin(phase) : 5 + (i % 6);
+      s.alpha = 0.48 + 0.26 * sway;
+      s.width = falling ? 6 + 3 * sway : 5 + (i % 6);
       s.height = falling ? 10 : s.width;
       s.rotation = phase;
       const progress = (t * 0.065 * speed + i * 0.739) % 1;
       s.position.set(
-        w * ((i * 0.618) % 1) + 18 * Math.sin(phase) + wind * progress * 26 - offset * 22,
+        w * ((i * 0.618) % 1) + 18 * sway + wind * progress * 26 - offset * 22,
         h * (falling ? progress : 1 - progress),
       );
     }
