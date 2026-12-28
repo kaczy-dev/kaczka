@@ -129,6 +129,9 @@ export async function createRenderer(
   const combatTextures = { halo, ring, leaf, coin };
   const weatherTextures = { halo, ring, leaf, bird };
   const sampleWeather = createWeatherSampler();
+  let sunWidth = 0;
+  let sunHeight = 0;
+  let sunNight: boolean | undefined;
   let tier = { auto: 2, low: 0, standard: 1, high: 2, ultra: 3 }[quality];
   let w = 1,
     h = 1,
@@ -206,6 +209,7 @@ export async function createRenderer(
 
   // Keep moving highlights away from the center of the boss composition.
   function ambientOpacity(sprite: Sprite) {
+    if (bossFocus === 0) return 1;
     const horizontal = Math.abs(sprite.x / w - 0.5) / 0.42;
     const vertical = Math.abs(sprite.y / h - 0.54) / 0.38;
     const distance = Math.min(1, horizontal * horizontal + vertical * vertical);
@@ -257,9 +261,14 @@ export async function createRenderer(
     const night = host.dataset.light === "night";
     const waterfront = waterRipples.draw(clock, tier, wind, offset * 5, night);
     sun.position.set(w * x - offset * 10, h * y);
-    sun.width = w * (night ? 0.36 : 0.75);
-    sun.height = h * (night ? 0.48 : 1.2);
-    sun.tint = scene.light;
+    if (sunWidth !== w || sunHeight !== h || sunNight !== night) {
+      sun.width = w * (night ? 0.36 : 0.75);
+      sun.height = h * (night ? 0.48 : 1.2);
+      sunWidth = w;
+      sunHeight = h;
+      sunNight = night;
+    }
+    if (sun.tint !== scene.light) sun.tint = scene.light;
     sun.alpha =
       0.24 +
       0.055 * Math.sin(t * 1.6) +
@@ -270,12 +279,13 @@ export async function createRenderer(
       s.visible = !waterfront && i < 6 + tier * 6;
       if (!s.visible) return;
       const a = t * (0.65 + (i % 4) * 0.14) + i * 21;
+      const wave = Math.sin(a);
       s.tint = i % 3 ? scene.light : 0xfff9e3;
-      s.alpha = (0.28 + 0.26 * Math.sin(a)) * (water ? 1 : 0.6);
+      s.alpha = (0.28 + 0.26 * wave) * (water ? 1 : 0.6);
       s.width = water ? 12 + (i % 7) * 4 : 5 + (i % 4) * 3;
       s.height = water ? 2.5 : s.width;
       s.position.set(
-        w * ((i * 0.618) % 1) + 6 * Math.sin(a) - offset * 12,
+        w * ((i * 0.618) % 1) + 6 * wave - offset * 12,
         h * (water ? water + (1 - water) * ((i * 0.43) % 1) : 0.16 + 0.67 * ((i * 0.71) % 1)) +
           3 * Math.cos(a),
       );
