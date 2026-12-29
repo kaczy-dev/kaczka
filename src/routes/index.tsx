@@ -646,7 +646,7 @@ function KaczygangPage() {
             </TabsContent>
             <TabsContent value="stats">
               <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Ładowanie statystyk…</p>}>
-                <StatsPanel state={state} dispatch={dispatch} dps={dps} clickDmg={clickDmg}
+                {loaded && <StatsPanel state={state} dispatch={dispatch} dps={dps} clickDmg={clickDmg}
                   onFight={returnToCombat}
                   onForge={() => {
                     openMobilePanel("inv");
@@ -661,7 +661,7 @@ function KaczygangPage() {
                   onReward={key => {
                     openMobilePanel("inv");
                     requestAnimationFrame(() => document.getElementById(key)?.focus());
-                  }} />
+                  }} />}
               </Suspense>
             </TabsContent>
             <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>

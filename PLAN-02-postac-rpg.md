@@ -10,6 +10,18 @@ Mobilny wynik rundy prowadzi do karty postaci. Gracz może przypiąć jeden z tr
 
 Test campaignBalance.test.ts porównuje 99 sekund z tym samym wyposażeniem i poziomem 20. Przy ataku co 500 ms Falownik używa Fali 4 razy zamiast 3, a Kontrujący po trzech kontrach używa Furii 6 razy zamiast 5. Przy odstępie 1550 ms tylko Rytmik utrzymuje serię. Pozostają próby na telefonach oraz porównanie czasu pokonania bossów z różnymi zestawami.
 
+## Porównanie pojedynków
+
+Test `districtDuels.test.ts` porównuje 81 walk na poziomie 20. Dla każdej kombinacji trzech bossów, trzech zestawów i trzech specjalizacji sprawdza trzy rytmy. Atak następuje co 500 ms, a co szósty odstęp wynosi 500, 1550 lub 1750 ms. Wszystkie przedmioty mają jednakowe statystyki. Model zakłada udaną kontrę przy pierwszym ataku po przekroczeniu progu i brak losowych krytyków.
+
+| Pub Klatka 43 z Zestawem portowym | Rytmik | Falownik | Kontrujący |
+|---|---:|---:|---:|
+| Co 500 ms | 37 s | 37 s | 35 s |
+| Przerwa 1550 ms | 42,5 s | 78 s | 76,95 s |
+| Przerwa 1750 ms | 80 s | 79 s | 78,5 s |
+
+Przy 1550 ms Rytmik zachowuje combo, bo jego okno to 1600 ms. Pozostałe style tracą serię po 1500 ms. Następna próba powinna uwzględnić zmienne odstępy, nietrafione uniki oraz Falę zachowaną na odsłonięcie bossa. Wynik symulacji nie mierzy szybkości telefonu.
+
 ## Specjalizacje i mistrzostwo
 
 Od poziomu 5 w karcie postaci dostępne są trzy style kampanii. Wybór zapisuje się w konfiguracjach A/B. Zmiana w trakcie walki czeka na pokonanie wroga. Daily przypomina o celu, a zdobyte tytuły i postęp pozostają po odrodzeniu.

@@ -1,0 +1,67 @@
+import { expect, it, vi } from "vitest";
+import { bossReaction, masteryMoves } from "../bossReaction";
+import { pathKeys, type Path } from "../campaignMastery";
+import { campaignComboTalentMs } from "../campaignTalents";
+import { MOBS_PER_BOSS, zoneTier, type Slot, type Zone } from "../data";
+import { setRewardKeys, setRewards, setRewardZone, type SetRewardKey } from "../setRewards";
+import { savesStreetCombo, streetComboGraceMs, streetSetCount } from "../streetSet";
+import { comboWindowMs, createInitialState, gameReducer, rollAttack, type GameState } from "../useGameState";
+
+// Keep all four slot stats equal. Only set names and specialization vary.
+function fight(zone: Zone, key: SetRewardKey, path: Path, pause: number) {
+  const start = Date.UTC(2026, 0, 5, 12);
+  vi.setSystemTime(start);
+  const initial = createInitialState();
+  const pieces: Partial<Record<Slot,string>> = setRewards[key].pieces;
+  const equipped: GameState["equipped"] = {};
+  for (const slot of ["weapon","helmet","armor","amulet"] as const) {
+    equipped[slot] = { slot, id:slot, name:pieces[slot] ?? slot, tier:"rare", baseStat:4, itemLevel:1, level:5 };
+  }
+  let state = gameReducer({ ...initial, level:20, equipped, campaignPath:path,
+    unlockedZone:zoneTier(zone), round:{ ...initial.round, points:initial.round.target } },
+    { type:"selectZone", zoneId:zone.id });
+  expect(state.mobIndex).toBe(MOBS_PER_BOSS-1);
+  const moves = masteryMoves(bossReaction(zone.id,state.mobIndex)!);
+  const window = comboWindowMs(state.stats.vitality) + campaignComboTalentMs(state);
+  let grace = streetSetCount(equipped) === 2 ? streetComboGraceMs : 0;
+  let combo = 0, nextHit = 0, last = -Infinity, hits = 0;
+  for (let t = 0; t <= 180000; t += 50) {
+    const now = start+t;
+    vi.setSystemTime(now);
+    if (t && t % 1000 === 0) state = gameReducer(state,{type:"tick",dt:1,campaign:true});
+    for (const id of ["furia","wir","fala"] as const) {
+      if (!state.totals.kills && state.skills[id].cdUntil <= now)
+        state = gameReducer(state,{type:"castSkill",id,campaign:true});
+    }
+    if (!state.totals.kills && t === nextHit) {
+      const gap = t-last;
+      const rescued = savesStreetCombo(gap,window,grace);
+      if (rescued) grace = 0;
+      combo = gap < window || rescued ? combo+1 : 1;
+      last = t;
+      nextHit += ++hits % 6 === 0 ? pause : 500;
+      // Model one successful response at the first input after each HP threshold.
+      const counter = moves.length && state.mobHp <= moves[0].threshold * state.mobMaxHp ? "perfect" : false;
+      if (counter) moves.shift();
+      const hit = rollAttack(state, combo, now, .99, counter, true);
+      state = gameReducer(state,{type:"click",...hit,at:now,combo,counter,campaign:true});
+    }
+    if (state.totals.kills) return t;
+  }
+  throw new Error(`Timeout: ${zone.name} / ${key} / ${path}`);
+}
+
+it.each([500, 1550, 1750])("compares 27 boss, set and style combinations with a %i ms gap", pause => {
+  vi.useFakeTimers();
+  try {
+    for (const district of setRewardKeys) {
+      const zone = setRewardZone(district)!;
+      for (const key of setRewardKeys) {
+        const times = pathKeys.map(path => fight(zone,key,path,pause));
+        if (process.env.REPORT_DUELS) console.log(pause, zone.name, key, times);
+        expect(times.every(t => t > 0)).toBe(true);
+        if (pause === 1550) expect(times[0]).toBeLessThanOrEqual(Math.min(times[1],times[2]));
+      }
+    }
+  } finally { vi.useRealTimers(); }
+});
