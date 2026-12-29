@@ -1,6 +1,7 @@
 // Lekki system osiągnięć — czysty pure-function check po każdej akcji reducera.
 import type { GameState } from "./useGameState";
 import { MAX_UPGRADE } from "./data";
+import { masteredCount, masteryTitle, pathKeys } from "./campaignMastery";
 
 export interface Achievement {
   id: string;
@@ -24,6 +25,8 @@ export function highestUpgrade({ inventory, equipped }: ForgeState): number {
 }
 
 export const ACHIEVEMENTS: Achievement[] = [
+  { id: "campaign_trident", icon: "🔱", title: masteryTitle, desc: "Zdobądź tytuły wszystkich trzech specjalizacji kampanii.",
+    check: s => !!s.mastery && masteredCount(s.mastery) === pathKeys.length },
   { id: "first_blood",  icon: "🩸", title: "Pierwsza Krew",        desc: "Pokonaj 1. kaczego moba.",                check: s => (s.totals?.kills ?? 0) >= 1 },
   { id: "centurion",    icon: "💯", title: "Centurion",            desc: "Pokonaj 100 mobów łącznie.",              check: s => (s.totals?.kills ?? 0) >= 100 },
   { id: "millennial",   icon: "🌊", title: "Tysiąckaczek",         desc: "Pokonaj 1000 mobów łącznie.",             check: s => (s.totals?.kills ?? 0) >= 1000 },

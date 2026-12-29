@@ -31,6 +31,7 @@ export function goldenWaveMultiplier(state: Parameters<typeof goldenWaveWindow>[
 }
 
 export const waveStyles = [
+  { id: "vortex", name: "Pod prąd", description: "Podczas Piórowego Wiru Fala zadaje o 15% więcej obrażeń." },
   { id: "base", name: "Podstawowa", description: "Standardowa Fala z odnowieniem 35 s." },
   { id: "tide", name: "Przypływ", description: "Trafienie w oknie słabości bossa skraca odnowienie Fali o 4 s." },
   { id: "ferry", name: "Ostatni prom", description: "Fala zadaje o 15% więcej obrażeń celom z 20% HP lub mniej." },

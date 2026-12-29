@@ -20,6 +20,7 @@ try {
       const weapon = { id:"forge-test", slot:"weapon", tier:"rare", baseStat:15, itemLevel:1, level:4, name:"Kotwica" };
       localStorage.setItem("kaczygang.save.v1", JSON.stringify({
         version:7, level:20, gold:100000, zoneId:6, mobIndex:9, mobHp:100000, mobMaxHp:100000,
+        mastery:{wave:3,counter:2},
         stats:{strength:1, dexterity:0, vitality:0}, equipped:{ weapon }, lastSavedTs:Date.now(),
       }));
     });
@@ -30,7 +31,12 @@ try {
     for (const name of [/Kontrujący/, /Falownik/, /Rytmik/]) {
       await tap(button(name));
       assert.equal(await button(name).getAttribute("aria-pressed"), "true");
+      if (name.test("Falownik")) await tap(button(/^Zapisz A$/));
+      if (name.test("Rytmik")) await tap(button(/^Zapisz B$/));
     }
+    const table = page.getByRole("table", { name:"Porównanie A/B" });
+    await table.waitFor();
+    assert.deepEqual(await table.locator("tbody strong").allTextContents(), ["Korzystniej 1600","Korzystniej 32"]);
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("kaczygang.save.v1")).campaignPath === "rhythm");
     await page.goto(root + "/", { waitUntil:"commit" });
     await tap(page.locator("summary").filter({hasText:"Kuźnia"}));
@@ -46,6 +52,9 @@ try {
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("kaczygang.save.v1")).mastery?.rhythm === 10);
     await page.goto(root + "/?panel=stats", { waitUntil:"commit" });
     await page.getByText(/★ Metronom Niebuszewa/).waitFor();
+    await page.getByText(/Trofeum zdobyte!/).waitFor();
+    await table.waitFor();
+    assert.ok(await page.evaluate(() => JSON.parse(localStorage.getItem("kaczygang.save.v1")).achievements.includes("campaign_trident")));
     await tap(button(/Falownik/));
     await page.getByText(/Po walce · Falownik/).waitFor();
     assert.ok(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth));

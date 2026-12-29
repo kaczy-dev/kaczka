@@ -2,7 +2,8 @@ import { useState } from "react";
 import { banks, changedSetBonuses, previewLoadout, type Bank } from "@/game/loadouts";
 import { SLOT_INFO } from "@/game/data";
 import { paths } from "@/game/campaignMastery";
-import { campaignComboTalentMs, campaignTalents } from "@/game/campaignTalents";
+import { campaignComboTalentMs, campaignTalents, talentCooldownReduction } from "@/game/campaignTalents";
+import { SKILL_BY_ID } from "@/game/skills";
 import { autoDps, clickDamage, comboWindowMs, type useGameState } from "@/game/useGameState";
 import { Button } from "./ui/button";
 import { Card } from "./ui/card";
@@ -10,12 +11,42 @@ import { Card } from "./ui/card";
 export function CampaignLoadouts({ state, dispatch }: Pick<ReturnType<typeof useGameState>, "state" | "dispatch">) {
   const [confirm, setConfirm] = useState<Bank>();
   const [notice, setNotice] = useState("");
+  const previews = banks.map(bank => {
+    const saved = state.loadouts?.[bank];
+    return saved && previewLoadout(state, saved);
+  });
+  const [a,b] = previews;
   return <Card className="space-y-3 p-3">
     <h3 className="font-display text-base">Konfiguracje postaci</h3>
     <p className="text-sm text-muted-foreground">Zapisz sprzęt i talenty. Zmiana jest darmowa. Podczas walki zaczeka na następnego przeciwnika.</p>
-    {banks.map(bank => {
+    {a && b && <div className="rounded-xl border bg-background/70 p-2 text-sm">
+      <table className="w-full text-right tabular-nums">
+        <caption className="pb-2 text-left font-semibold">Porównanie A/B</caption>
+        <thead><tr><th className="text-left">Parametr</th><th>A</th><th>B</th></tr></thead>
+        <tbody>
+          {[
+            {label:"Cios", value:clickDamage},
+            {label:"Auto DPS", value:autoDps},
+            {label:"Combo (ms)", value:(s: typeof a.next) => comboWindowMs(s.stats.vitality) + campaignComboTalentMs(s)},
+            ...(state.level >= SKILL_BY_ID.fala.unlockLevel ? [{label:"Fala (s)", lower:true,
+              value:(s: typeof a.next) => (SKILL_BY_ID.fala.cdMs - talentCooldownReduction(s,"fala")) / 1000}] : []),
+          ].map(row => {
+            const values = [row.value(a.next), row.value(b.next)];
+            const best = ("lower" in row && row.lower ? Math.min : Math.max)(...values);
+            return <tr key={row.label} className="border-t">
+              <th scope="row" className="py-1 text-left font-normal">{row.label}</th>
+              {values.map((v,i) => <td key={banks[i]}>{v === best && values[0] !== values[1] ?
+                <strong className="text-primary"><span className="sr-only">Korzystniej </span>{v}</strong> : v}</td>)}
+            </tr>;
+          })}
+        </tbody>
+      </table>
+      <p className="text-xs text-muted-foreground">Wyróżniono lepsze wartości. Przy Fali liczy się krótszy czas odnowienia.</p>
+      {(a.missing.length + b.missing.length > 0) && <p className="text-xs">Braki zastępuje obecny sprzęt.</p>}
+    </div>}
+    {banks.map((bank, index) => {
       const saved = state.loadouts?.[bank];
-      const preview = saved && previewLoadout(state, saved);
+      const preview = previews[index];
       const next = preview?.next;
       const queued = bank === state.pendingLoadout;
       return <section key={bank} aria-label={`Konfiguracja ${bank}`} className="rounded-xl border bg-muted/30 p-3 text-sm space-y-2">

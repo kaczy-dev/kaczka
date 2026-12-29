@@ -3,9 +3,10 @@ import { advanceMastery, pathLevel, readMastery, readPath, recordStrike, type Ma
 import { enemyPhase } from "./enemyTraits";
 import { extendRusalkaWhirlwind, rusalkaSetCount } from "./rusalkaSet";
 import { applyPendingLoadout, captureLoadout, readLoadouts, type Bank, type Loadouts } from "./loadouts";
-import { campaignWaveTalentMultiplier, campaignTalentLevel, campaignTalents, type CampaignTalent } from "./campaignTalents";
+import { campaignTalentLevel, campaignTalents, type CampaignTalent } from "./campaignTalents";
+import { campaignWave } from "./campaignWave";
 import { campaignTalentTiers, readAdvancedCampaignTalents, talentCooldownReduction, type AdvancedCampaignTalents } from "./campaignTalents";
-import { brokenEquipmentSet, portSetCount, portWaveMultiplier, type PortRewardSlot } from "./portSet";
+import { brokenEquipmentSet, portSetCount, type PortRewardSlot } from "./portSet";
 import { missingSetPieces, readSetReward, setRewardForLandmark, setRewardWins, setRewardZone, type SetRewardKey, type SetRewardProgress } from "./setRewards";
 import { furyStyles, triggerFury, waveStyles, whirlwindProfile, type FuryStyle, type WaveStyle, type WhirlwindStyle } from "./skills";
 import { useEffect, useReducer, useRef, useState } from "react";
@@ -845,6 +846,7 @@ function baseReducer(state: GameState, action: Action): GameState {
     }
     case "setWaveStyle": {
       if (!state.totals.bossKills || state.level < SKILL_BY_ID.fala.unlockLevel) return state;
+      if (action.style === "vortex" && state.level < SKILL_BY_ID.wir.unlockLevel) return state;
       return { ...state, waveStyle: action.style };
     }
     case "setFuryStyle": {
@@ -1077,16 +1079,14 @@ function baseReducer(state: GameState, action: Action): GameState {
         return { ...state, log: pushLog(state.log, `⏳ ${def.name} niegotowe`) };
       }
       const newRt = startSkill(def, rt, now);
-      if (action.campaign) newRt.cdUntil -= talentCooldownReduction(state, action.id);
+      if (action.campaign && action.id !== "fala") newRt.cdUntil -= talentCooldownReduction(state, action.id);
       if (action.id === "wir" && action.campaign) {
         const profile = whirlwindProfile(state.whirlwindStyle);
         newRt.activeUntil = now + profile.durationMs;
         newRt.whirlwindStyle = profile.id;
       }
-      const waveStyle = action.campaign ? state.waveStyle : "base";
-      if (action.id === "fala" && waveStyle === "tide" && goldenWaveWindow(state)?.timing === "active") {
-        newRt.cdUntil -= 4000;
-      }
+      const wave = action.campaign && action.id === "fala" ? campaignWave(state, now, clickDamage(state)) : null;
+      if (wave) newRt.cdUntil = now + wave.cooldown;
       let next: GameState = {
         ...state,
         skills: { ...state.skills, [action.id]: newRt },
@@ -1097,15 +1097,19 @@ function baseReducer(state: GameState, action: Action): GameState {
         if (action.campaign && isActive(state.skills.furia, now)) {
           next = advanceMastery(next, "wave", (state.mastery?.wave ?? 0) + 1);
         }
-        const portBonus = action.campaign ? portWaveMultiplier(state) : 1;
-        if (portBonus > 1) next.portWave = "spent";
-        const talentBonus = action.campaign ? campaignWaveTalentMultiplier(state) : 1;
-        const dmg = Math.round(clickDamage(state) * waveDamageMultiplier(state, now, waveStyle) * portBonus * talentBonus);
+        if (wave?.port) next.portWave = "spent";
+        if (wave?.street) {
+          const fury = next.skills.furia;
+          next.skills.furia = { ...fury, activeUntil: fury.activeUntil + 1000 };
+        }
+        const dmg = wave?.damage ?? Math.round(clickDamage(state) * waveDamageMultiplier(state, now));
         const res = dealDamageEx(next, dmg, { goldMul: 1.5, campaign: action.campaign });
         next = {
           ...res.state,
           totals: { ...res.state.totals, furyWaves: res.state.totals.furyWaves + Number(isActive(state.skills.furia, now)) },
-          log: pushLog(res.state.log, `💰 Złota Fala — ${dmg} dmg`),
+          log: pushLog(res.state.log, `💰 Złota Fala — ${dmg} dmg` +
+            (wave?.effects ? " · " + wave.effects : "") + (wave?.port ? " · Port +20%" : "") + (wave?.street ? " · Furia +1 s" : "") +
+            (wave?.lake ? " · Rusałka −3 s" : "") + (wave?.vortex ? " · Pod prąd +15%" : "")),
         };
       }
       return next;

@@ -86,6 +86,11 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg, onFight, on
           </div>
           <div><dt className="text-muted-foreground">Założone zestawy</dt>
             <dd>Portowy {portSetCount(state.equipped)}/2 · Ekipa spod 43 {streetSetCount(state.equipped)}/2 · Wiatr znad Rusałki {rusalkaSetCount(state.equipped)}/2</dd>
+            {portSetCount(state.equipped) === 2 && <dd>Zestaw portowy · idealna kontra wzmacnia Falę o 20% raz na przeciwnika.</dd>}
+            <dd className="text-xs">Klucz spod 43 +5 · Fala podczas Furii zadaje o 5% więcej obrażeń.</dd>
+            <dd className="text-xs">Medalion Rusałki +5 · Fala podczas Wiru odnawia się o 1 s szybciej.</dd>
+            {streetSetCount(state.equipped) === 2 && <dd>Ekipa spod 43 · Fala wydłuża aktywną Furię o 1 s.</dd>}
+            {rusalkaSetCount(state.equipped) === 2 && <dd>Wiatr znad Rusałki · podczas Wiru Fala odnawia się o 3 s szybciej.</dd>}
           </div>
         </dl>
         <dl className="grid gap-1 rounded-lg border p-2 text-sm sm:grid-cols-3">
@@ -156,7 +161,8 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg, onFight, on
             ? <p className="text-sm">Wybór od poziomu {SKILL_BY_ID.fala.unlockLevel}.</p>
             : <fieldset className="grid gap-2">
                 <legend className="mb-2 text-sm text-muted-foreground">Wariant zadziała przy kolejnym użyciu Fali.</legend>
-                <StylePicker name="campaign-wave" options={waveStyles} selected={state.waveStyle}
+                {state.level < SKILL_BY_ID.wir.unlockLevel && <p className="text-sm">Pod prąd od poziomu {SKILL_BY_ID.wir.unlockLevel}.</p>}
+                <StylePicker name="campaign-wave" options={waveStyles.filter(style => style.id !== "vortex" || state.level >= SKILL_BY_ID.wir.unlockLevel)} selected={state.waveStyle}
                   onSelect={style => dispatch({ type: "setWaveStyle", style })} />
               </fieldset>}
         </Card>

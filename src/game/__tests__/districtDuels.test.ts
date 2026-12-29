@@ -8,7 +8,7 @@ import { savesStreetCombo, streetComboGraceMs, streetSetCount } from "../streetS
 import { comboWindowMs, createInitialState, gameReducer, rollAttack, type GameState } from "../useGameState";
 
 // Keep all four slot stats equal. Only set names and specialization vary.
-function fight(zone: Zone, key: SetRewardKey, path: Path, pause: number) {
+function fight(zone: Zone, key: SetRewardKey, path: Path, pause: number | "mixed") {
   const start = Date.UTC(2026, 0, 5, 12);
   vi.setSystemTime(start);
   const initial = createInitialState();
@@ -39,10 +39,13 @@ function fight(zone: Zone, key: SetRewardKey, path: Path, pause: number) {
       if (rescued) grace = 0;
       combo = gap < window || rescued ? combo+1 : 1;
       last = t;
-      nextHit += ++hits % 6 === 0 ? pause : 500;
-      // Model one successful response at the first input after each HP threshold.
-      const counter = moves.length && state.mobHp <= moves[0].threshold * state.mobMaxHp ? "perfect" : false;
-      if (counter) moves.shift();
+      hits++;
+      nextHit += pause === "mixed" ? [400,650,1550,500,700,1750,350,950][(hits-1)%8]
+        : hits % 6 === 0 ? pause : 500;
+      const triggered = moves.length > 0 && state.mobHp <= moves[0].threshold * state.mobMaxHp;
+      // The mixed sequence misses the second warning, consuming it without a counter.
+      const counter = triggered && !(pause === "mixed" && moves.length === 2) ? "perfect" : false;
+      if (triggered) moves.shift();
       const hit = rollAttack(state, combo, now, .99, counter, true);
       state = gameReducer(state,{type:"click",...hit,at:now,combo,counter,campaign:true});
     }
@@ -51,7 +54,7 @@ function fight(zone: Zone, key: SetRewardKey, path: Path, pause: number) {
   throw new Error(`Timeout: ${zone.name} / ${key} / ${path}`);
 }
 
-it.each([500, 1550, 1750])("compares 27 boss, set and style combinations with a %i ms gap", pause => {
+it.each([500, 1550, 1750, "mixed"] as const)("compares 27 boss, set and style combinations with cadence %s", pause => {
   vi.useFakeTimers();
   try {
     for (const district of setRewardKeys) {

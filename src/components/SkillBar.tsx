@@ -2,10 +2,10 @@ import { Zap, Waves, Tornado, LockKeyhole } from "lucide-react";
 import { createCombatGesture, observeCombatInterruptions } from "@/hooks/useCombatInput";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { useEffect, useRef, useState } from "react";
-import { goldenWaveMultiplier, waveDamageMultiplier, whirlwindProfile, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
-import type { GameState } from "@/game/useGameState";
-import { portWaveMultiplier } from "@/game/portSet";
-import { campaignWaveTalentMultiplier, talentCooldownReduction } from "@/game/campaignTalents";
+import { goldenWaveMultiplier, waveDamageMultiplier, whirlwindProfile, SKILL_BY_ID, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
+import { clickDamage, type GameState } from "@/game/useGameState";
+import { campaignWave } from "@/game/campaignWave";
+import { talentCooldownReduction } from "@/game/campaignTalents";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface Props {
@@ -92,8 +92,13 @@ function SkillTooltipBody({
 export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
   const [now, setNow] = useState(() => Date.now());
   const terrainWaveBonus = goldenWaveMultiplier(state) / 8;
-  const waveBonus = waveDamageMultiplier(state, now, campaign ? state.waveStyle : "base") / 8 *
-    (campaign ? portWaveMultiplier(state) * campaignWaveTalentMultiplier(state) : 1);
+  const wave = campaign && state.level >= SKILL_BY_ID.fala.unlockLevel &&
+    state.skills.fala.cdUntil <= now ? campaignWave(state, now, clickDamage(state)) : null;
+  const waveBonus = (wave?.multiplier ?? waveDamageMultiplier(state, now)) / 8;
+  const bonuses = wave && [
+    wave.effects, wave.port && "Port +20%", wave.lake && "Rusałka −3 s", wave.street && "Furia +1 s",
+    wave.vortex && "Pod prąd +15%", wave.tide && "Przypływ −4 s",
+  ].filter(Boolean).join(" · ");
   const bar = useRef<HTMLDivElement>(null);
   const previousTime = useRef(now);
   useEffect(() => {
@@ -193,7 +198,9 @@ export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
             ? state.skills.wir.whirlwindStyle : campaign ? state.whirlwindStyle : undefined) : undefined;
           const styled = wind && wind.id !== "base" ? { ...base, durationMs: wind.durationMs, desc: wind.description } : base;
           const reduction = campaign ? talentCooldownReduction(state, base.id) : 0;
-          const def = reduction ? { ...styled, cdMs: base.cdMs - reduction } : styled;
+          const def = base.id === "fala" && wave ? { ...styled, cdMs: wave.cooldown,
+            desc: [`Teraz: ${wave.damage} obrażeń.`, wave.hint, bonuses, styled.desc].filter(Boolean).join(" ") }
+            : reduction ? { ...styled, cdMs: base.cdMs - reduction } : styled;
           const rt = state.skills[def.id];
           const locked = state.level < def.unlockLevel;
           const active = !locked && now < rt.activeUntil;
@@ -251,6 +258,7 @@ export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
                     ? `${aria} Mnożnik Fali ×${waveBonus.toLocaleString("pl-PL")}.` : aria}
                   aria-keyshortcuts={def.hotkey.toLowerCase()}
                   className={cls} data-skill={def.id} data-boss-window={waveReady || undefined}
+                  data-wave-lethal={def.id === "fala" && wave?.lethal || undefined}
                   data-enemy-window={amplified || undefined}
                   onPointerDown={event => {
                     if (!event.isPrimary || event.button !== 0) return;
@@ -284,7 +292,8 @@ export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
                         ? <>Trwa <strong className="skill-cd-seconds">{activeSec} s</strong></>
                         : cd
                         ? <>Za <strong className="skill-cd-seconds">{cdSec} s</strong><span className="skill-cd-percent hidden sm:inline"> · {readyPct}%</span></>
-                        : def.id === "fala" && waveBonus > 1 ? `Gotowe ×${waveBonus.toLocaleString("pl-PL")}` : "Gotowe"}
+                        : def.id === "fala" && wave?.lethal ? "Dobij!"
+                        : def.id === "fala" && waveBonus > 1 ? `Gotowe ×${waveBonus.toLocaleString("pl-PL", {maximumFractionDigits:2})}` : "Gotowe"}
                     </span>
                   </span>
                   <span className="skill-hotkey" aria-hidden>{def.hotkey}</span>

@@ -22,6 +22,12 @@ Test `districtDuels.test.ts` porównuje 81 walk na poziomie 20. Dla każdej komb
 
 Przy 1550 ms Rytmik zachowuje combo, bo jego okno to 1600 ms. Pozostałe style tracą serię po 1500 ms. Następna próba powinna uwzględnić zmienne odstępy, nietrafione uniki oraz Falę zachowaną na odsłonięcie bossa. Wynik symulacji nie mierzy szybkości telefonu.
 
+## Próba zmiennego tempa
+
+Kolejne 27 symulacji (108 łącznie) stosuje przerwy od 350 do 1750 ms i pomija drugą kontrę. W Klatce 43 z Zestawem portowym Rytmik kończy w 82 s, Falownik w 93 s, Kontrujący w 96 s. Przy równych odstępach 500 ms wygrywał Kontrujący. Zachowujemy obecne premie do próby z ręcznym wyborem momentu Fali.
+
+Karta postaci porównuje zapisane A/B dla ciosu, automatycznego DPS, okna combo i bazowego odnowienia Fali z premiami. Komplet trzech tytułów przyznaje trofeum „Trójząb Szczecina”. Test mobilny sprawdza jego trwałość po odświeżeniu.
+
 ## Specjalizacje i mistrzostwo
 
 Od poziomu 5 w karcie postaci dostępne są trzy style kampanii. Wybór zapisuje się w konfiguracjach A/B. Zmiana w trakcie walki czeka na pokonanie wroga. Daily przypomina o celu, a zdobyte tytuły i postęp pozostają po odrodzeniu.

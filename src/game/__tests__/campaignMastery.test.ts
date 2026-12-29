@@ -10,6 +10,14 @@ function player(): GameState {
 const strike = { type:"click", campaign:true, dmg:1, at:1000, counter:true } as const;
 
 describe("campaign mastery", () => {
+  it("awards the trident once when the last style is mastered", () => {
+    const state = { ...player(), campaignPath:"rhythm" as const, mastery:{wave:3,counter:2,rhythm:9} };
+    const before = gameReducer(state,{...strike,combo:9});
+    expect(before.achievements).not.toContain("campaign_trident");
+    const earned = gameReducer(before,{...strike,combo:10});
+    const restored = gameReducer(hydrate(earned),{...strike,combo:11});
+    expect(restored.achievements.filter(id => id === "campaign_trident")).toHaveLength(1);
+  });
   it("restores a saved style and preserves other mastery records", () => {
     const saved = gameReducer({ ...player(), campaignPath:"counter", mastery:{rhythm:10} }, { type:"saveLoadout", bank:"B" });
     const loaded = hydrate(JSON.parse(JSON.stringify(saved)));
