@@ -188,6 +188,7 @@ export interface Item {
   baseStat: number;     // raw stat at +0
   itemLevel: number;    // generation power (zone-based)
   saleLocked?: boolean;
+  imprint?: "tempo" | "tide";
 }
 
 export const MAX_UPGRADE = 10;

@@ -5,7 +5,7 @@ const { chromium } = createRequire(import.meta.url)("playwright-core");
 const root = process.env.KACZY_TEST_URL ?? "http://127.0.0.1:4218";
 const browser = await chromium.launch({ executablePath: process.env.GRAPHICS_BROWSER_PATH, headless: true });
 
-async function campaign(width, height, reducedMotion) {
+async function campaign(width, height, reducedMotion, zoneId = 6) {
   const page = await browser.newPage({ viewport: { width, height }, hasTouch: true, isMobile: width < 1000, reducedMotion });
   const errors = [];
   const profile = process.argv.includes("--profile");
@@ -19,14 +19,14 @@ async function campaign(width, height, reducedMotion) {
   const attack = page.getByRole("button", { name: /^atakuj$/i });
   const dodge = page.locator(".boss-dodge");
   await dodge.waitFor({ timeout: 65000 });
-  await page.waitForFunction(() => {
-    if (document.querySelector('.boss-reaction-cue[data-kind=hook]')) return true;
+  await page.waitForFunction(({zoneId, kind, mobHp}) => {
+    if (document.querySelector('.boss-reaction-cue[data-kind=' + kind + ']')) return true;
     localStorage.setItem("kaczygang.save.v1", JSON.stringify({
-      version: 7, level: 20, zoneId: 6, mobIndex: 9, mobHp: 70001, mobMaxHp: 100000, lastSavedTs: Date.now(),
+      version: 7, level: 20, zoneId, mobIndex: 9, mobHp, mobMaxHp: 100000, lastSavedTs: Date.now(),
     }));
     window.dispatchEvent(new Event('kaczygang:save-replaced'));
     return false;
-  }, undefined, { polling: 300 });
+  }, {zoneId, kind: {1:"ripple",2:"arrow",6:"hook"}[zoneId], mobHp: {1:60001,2:55001,6:70001}[zoneId]}, { polling: 300 });
   await page.waitForTimeout(1500);
   await page.screenshot({path: 'node_modules/combat-' + width + '.png'});
   console.log(width, await dodge.boundingBox());
@@ -87,9 +87,19 @@ async function campaign(width, height, reducedMotion) {
     const cueText = await page.locator('.boss-reaction-cue').innerText();
     console.log(cueText);
     assert.match(cueText, width === 390 ? /\+(45|70)%/ : /\+(35|60)%/);
-    await page.screenshot({path: 'node_modules/counter-' + width + '.png'});
+    const camera = page.locator('.home-combat .szczecin-scene picture').last();
+    if (width === 390) {
+      assert.equal(await camera.evaluate(el => getComputedStyle(el).animationName), "campaign-focus");
+      assert.deepEqual(await page.locator('.home-combat .btn-attack').boundingBox(), box);
+    }
+    if (reducedMotion === "reduce") assert.doesNotMatch(await camera.evaluate(el => getComputedStyle(el).animationName), /campaign-focus/);
+    await page.screenshot({path: 'node_modules/counter-' + width + '-' + zoneId + '.png'});
     await page.getByRole("button", { name: /^kontra$/i }).tap({ timeout: 2000 });
     await attack.waitFor();
+    if (width === 390) {
+      await page.clock.fastForward(50);
+      assert.equal(await camera.evaluate(el => getComputedStyle(el).animationName), "campaign-recoil");
+    }
   }
   assert.deepEqual(errors, []);
   await page.close();
@@ -98,6 +108,8 @@ async function campaign(width, height, reducedMotion) {
 try {
   await campaign(390, 844, "no-preference");
   if (!process.argv.includes("--profile")) {
+    await campaign(390, 844, "no-preference", 1);
+    await campaign(390, 844, "no-preference", 2);
     await campaign(320, 568, "reduce");
     await campaign(844, 390, "no-preference");
     await campaign(1366, 768, "reduce");

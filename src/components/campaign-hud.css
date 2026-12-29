@@ -33,16 +33,16 @@
     position: relative;
     overflow: hidden;
     color: #28170b;
-    background: linear-gradient(165deg, #ffe597, #ffae42 70%, #ff902d);
+    --attack-face: linear-gradient(165deg, #ffe597, #ffae42 70%, #ff902d);
     border: 1px solid #ffdc8c;
-    box-shadow: inset 0 2px #fff3, inset 0 -3px #8b3c1a47, 0 3px 8px #08162844;
+    --attack-depth: inset 0 2px #fff3, inset 0 -3px #8b3c1a47, 0 3px 8px #08162844;
     text-shadow: none;
   }
   html:not(.high-contrast) .home-combat .combat-actions .btn-attack[data-counter-ready="true"] {
-    background: linear-gradient(155deg, #d6fff5, #53e7c9);
+    --attack-face: linear-gradient(155deg, #d6fff5, #53e7c9);
     border-color: #ecfffe;
     color: #042e31;
-    box-shadow: inset 0 -3px #046b684d, 0 0 12px #5effda55;
+    --attack-depth: inset 0 -3px #046b684d, 0 0 12px #5effda55;
   }
   html:not(.high-contrast) .home-combat .combat-actions .boss-dodge[data-ready="true"] {
     background: #fff3c7;

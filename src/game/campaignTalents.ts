@@ -2,6 +2,7 @@ import { portSetCount } from "./portSet";
 import { streetSetCount } from "./streetSet";
 import { rusalkaSetCount } from "./rusalkaSet";
 import type { Item } from "./data";
+import { activePath, imprintCount, type Path } from "./campaignMastery";
 
 export const campaignTalentLevel = 5;
 export const campaignTalents = [
@@ -30,19 +31,23 @@ export function readAdvancedCampaignTalents(value: AdvancedCampaignTalents | und
   };
 }
 
-export function talentCooldownReduction(state: { level: number; advancedCampaignTalents?: AdvancedCampaignTalents }, skill: string) {
-  if (state.level < 12) return 0;
+export function talentCooldownReduction(state: { level: number; advancedCampaignTalents?: AdvancedCampaignTalents;
+  campaignPath?: Path; equipped?: Partial<Record<Item["slot"], Item>> }, skill: string) {
+  const extra = skill === "fala" ? imprintCount(state.equipped, "tide") * 1000 + (activePath(state) === "wave" ? 3000 : 0) : 0;
+  if (state.level < 12) return extra;
   const talent = state.advancedCampaignTalents?.[12];
-  if (skill === "fala" && talent === "returning-wave") return 2000;
+  if (skill === "fala" && talent === "returning-wave") return 2000 + extra;
   if (skill === "wir" && talent === "steady-wind") return 5000;
-  return 0;
+  return extra;
 }
 
 export function campaignComboTalentMs(state: Parameters<typeof activeCampaignTalent>[0] & {
+  campaignPath?: Path;
   advancedCampaignTalents?: AdvancedCampaignTalents;
   equipped: Partial<Record<Item["slot"], Item>>;
 }) {
-  const base = activeCampaignTalent(state) === "rhythm" ? 100 : 0;
+  const base = (activeCampaignTalent(state) === "rhythm" ? 100 : 0)
+    + (activePath(state) === "rhythm" ? 100 : 0) + imprintCount(state.equipped, "tempo") * 50;
   const talent = state.level >= 20 ? state.advancedCampaignTalents?.[20] : undefined;
   const complete = portSetCount(state.equipped) === 2 || streetSetCount(state.equipped) === 2 || rusalkaSetCount(state.equipped) === 2;
   return base + ((talent === "set-mastery" && complete) || (talent === "independent" && !complete) ? 120 : 0);

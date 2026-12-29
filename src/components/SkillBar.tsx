@@ -5,7 +5,7 @@ import { useEffect, useRef, useState } from "react";
 import { goldenWaveMultiplier, waveDamageMultiplier, whirlwindProfile, SKILL_DEFS, type SkillDef, type SkillId } from "@/game/skills";
 import type { GameState } from "@/game/useGameState";
 import { portWaveMultiplier } from "@/game/portSet";
-import { campaignWaveTalentMultiplier } from "@/game/campaignTalents";
+import { campaignWaveTalentMultiplier, talentCooldownReduction } from "@/game/campaignTalents";
 import { Tooltip, TooltipContent, TooltipProvider, TooltipTrigger } from "@/components/ui/tooltip";
 
 interface Props {
@@ -191,7 +191,9 @@ export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
         {SKILL_DEFS.filter(def => !visibleSkills || visibleSkills.includes(def.id)).map((base) => {
           const wind = base.id === "wir" ? whirlwindProfile(now < state.skills.wir.activeUntil
             ? state.skills.wir.whirlwindStyle : campaign ? state.whirlwindStyle : undefined) : undefined;
-          const def = wind && wind.id !== "base" ? { ...base, durationMs: wind.durationMs, desc: wind.description } : base;
+          const styled = wind && wind.id !== "base" ? { ...base, durationMs: wind.durationMs, desc: wind.description } : base;
+          const reduction = campaign ? talentCooldownReduction(state, base.id) : 0;
+          const def = reduction ? { ...styled, cdMs: base.cdMs - reduction } : styled;
           const rt = state.skills[def.id];
           const locked = state.level < def.unlockLevel;
           const active = !locked && now < rt.activeUntil;

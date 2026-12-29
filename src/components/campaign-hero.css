@@ -22,7 +22,12 @@
 
 /* These maps frame the opponent on the left. Mirror art, never input. */
 @media (max-width: 767px) and (orientation: portrait) {
+  [data-city-arena="lucznicza"] .campaign-hero {
+    left: 17%;
+    width: min(22%, 12svh);
+  }
   :is(
+      [data-city-arena="park-kasprowicza"],
       [data-city-arena="szmaragdowe"],
       [data-city-arena="dworzec-niebuszewo"],
       [data-city-arena="zamek"],
@@ -34,6 +39,7 @@
     --evade: 17%;
   }
   :is(
+      [data-city-arena="park-kasprowicza"],
       [data-city-arena="szmaragdowe"],
       [data-city-arena="dworzec-niebuszewo"],
       [data-city-arena="zamek"],
@@ -74,8 +80,55 @@
 .campaign-riposte {
   display: none;
 }
+
+/* Move only the artwork. The timer, input targets and Pixi coordinates stay fixed. */
+.home-combat .arena-stage {
+  --camera-anchor: 50% 64%;
+  --counter-light: #ffd684;
+}
+.home-combat .arena-stage:has(> [data-landmark="park-kasprowicza"]) {
+  --camera-anchor: 52% 72%;
+  --counter-light: #72ffdd;
+}
+.home-combat .arena-stage:has(> [data-landmark="lucznicza"]) {
+  --camera-anchor: 46% 58%;
+  --counter-light: #ffac68;
+}
+@keyframes campaign-focus {
+  from { scale: 1; }
+  to { scale: 1.055; }
+}
+@keyframes campaign-recoil {
+  from { scale: 1.055; }
+  20% { scale: 1.083; }
+  to { scale: 1; }
+}
+@keyframes campaign-light {
+  0%, 100% { opacity: 0; }
+  22% { opacity: .48; }
+}
 @media (prefers-reduced-motion: no-preference) {
   html:not(.reduce-motion, .high-contrast) {
+    .home-combat .arena-stage {
+      > .szczecin-scene > picture { transform-origin: var(--camera-anchor); }
+      &[data-perfect="true"]:is([data-phase="dodged"], [data-phase="counter"]) {
+        > .szczecin-scene:not([data-quality="low"]) > picture {
+          animation: campaign-focus 240ms ease-out both;
+        }
+      }
+      &[data-perfect-counter="true"]:not([data-phase="warning"]) {
+        > .szczecin-scene:not([data-quality="low"]) > picture {
+          animation: campaign-recoil 420ms ease-out both;
+        }
+        > .szczecin-scene:not([data-quality="low"]) .city-stage-vignette::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: radial-gradient(ellipse at var(--camera-anchor), transparent 38%, var(--counter-light));
+          animation: campaign-light 370ms ease-out both;
+        }
+      }
+    }
     .arena-stage:is([data-phase="dodged"], [data-phase="counter"]) .campaign-hero {
       animation: hero-evade 330ms ease-out;
     }

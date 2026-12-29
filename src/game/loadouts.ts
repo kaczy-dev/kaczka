@@ -1,11 +1,30 @@
 import { campaignTalents, readAdvancedCampaignTalents, type AdvancedCampaignTalents, type CampaignTalent } from "./campaignTalents";
 import { SLOT_INFO, type Slot } from "./data";
 import type { GameState } from "./useGameState";
+import { readPath, type Path } from "./campaignMastery";
+import { portSetCount } from "./portSet";
+import { streetSetCount } from "./streetSet";
+import { rusalkaSetCount } from "./rusalkaSet";
+import { setRewards } from "./setRewards";
+
+const bonuses = [
+  [setRewards.portReward.title, portSetCount],
+  [setRewards.streetReward.title, streetSetCount],
+  [setRewards.rusalkaReward.title, rusalkaSetCount],
+] as const;
+
+export function changedSetBonuses(before: GameState["equipped"], after: GameState["equipped"]) {
+  return bonuses.flatMap(([title, count]) => {
+    const active = count(after) === 2;
+    return active === (count(before) === 2) ? [] : [{ title, active }];
+  });
+}
 
 export const banks = ["A", "B"] as const;
 export type Bank = typeof banks[number];
 const slots = Object.keys(SLOT_INFO) as Slot[];
 type Loadout = {
+  path?: Path;
   gear: Partial<Record<Slot, string>>;
   talent?: CampaignTalent;
   advanced?: AdvancedCampaignTalents;
@@ -23,6 +42,7 @@ export function readLoadouts(raw?: Loadouts): Loadouts {
       if (typeof id === "string" && id) gear[slot] = id;
     }
     result[bank] = {
+      path: readPath(saved.path),
       gear,
       talent: campaignTalents.find(t => t.id === saved.talent)?.id,
       advanced: readAdvancedCampaignTalents(saved.advanced ?? {}),
@@ -37,7 +57,7 @@ export function captureLoadout(state: GameState): Loadout {
     const item = state.equipped[slot];
     if (item) gear[slot] = item.id;
   }
-  return { gear, talent: state.campaignTalent, advanced: state.advancedCampaignTalents };
+  return { gear, path: state.campaignPath, talent: state.campaignTalent, advanced: state.advancedCampaignTalents };
 }
 
 export function previewLoadout(state: GameState, saved: Loadout) {
@@ -64,6 +84,7 @@ export function previewLoadout(state: GameState, saved: Loadout) {
     if (state.level >= tier && talent) Object.assign(advanced, { [tier]: talent });
   }
   return { missing, next: { ...state, equipped, inventory,
+    campaignPath: saved.path ?? state.campaignPath,
     campaignTalent: state.level >= 5 && saved.talent ? saved.talent : state.campaignTalent,
     advancedCampaignTalents: advanced, pendingLoadout: undefined } };
 }

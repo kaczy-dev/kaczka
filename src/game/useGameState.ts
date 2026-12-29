@@ -1,4 +1,5 @@
 import { counterMultiplier, type Counter } from "./bossReaction";
+import { advanceMastery, pathLevel, readMastery, readPath, recordStrike, type Mastery, type Path } from "./campaignMastery";
 import { enemyPhase } from "./enemyTraits";
 import { extendRusalkaWhirlwind, rusalkaSetCount } from "./rusalkaSet";
 import { applyPendingLoadout, captureLoadout, readLoadouts, type Bank, type Loadouts } from "./loadouts";
@@ -136,6 +137,10 @@ export interface GameState {
   campaignTalent?: CampaignTalent;
   loadouts?: Loadouts;
   pendingLoadout?: Bank;
+  campaignPath?: Path;
+  pendingPath?: Path;
+  mastery?: Mastery;
+  encounterCounters?: number;
   advancedCampaignTalents?: AdvancedCampaignTalents;
   portWave?: "ready" | "spent";
   portReward?: SetRewardProgress;
@@ -162,6 +167,8 @@ export interface GameState {
 }
 
 type Action =
+  | { type: "choosePath"; path: Path }
+  | { type: "imprint"; itemId: string; imprint: NonNullable<Item["imprint"]> }
   | { type: "saveLoadout"; bank: Bank }
   | { type: "selectLoadout"; bank?: Bank }
   | { type: "setRoundTarget"; target: number }
@@ -449,6 +456,11 @@ export function hydrate(raw: any): GameState {
     stats: { ...base.stats, ...(loaded?.stats ?? {}) },
     equipped: { ...(loaded?.equipped ?? {}) },
     loadouts,
+    campaignPath: readPath(loaded.campaignPath),
+    pendingPath: readPath(loaded.pendingPath),
+    mastery: readMastery(loaded.mastery),
+    encounterCounters: loaded.mobIndex === MOBS_PER_BOSS - 1 &&
+      [1, 2, 3].includes(loaded.encounterCounters) ? loaded.encounterCounters : 0,
     pendingLoadout: (pending === "A" || pending === "B") && loadouts[pending as Bank] ? pending : undefined,
     totals: { ...emptyTotals(), ...(loaded?.totals ?? {}) },
     achievements: Array.isArray(loaded?.achievements) ? loaded.achievements : [],
@@ -703,6 +715,7 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   const nextAffix = next.isBoss ? bossAffix(newState.totals.roundsWon) : rollAffix(newState.zoneId);
   const nextHp = Math.max(1, Math.round(next.hp * affixMods(nextAffix).hpMul));
   newState.mobIndex = nextIndex;
+  newState.encounterCounters = 0;
   newState.mobAffix = nextAffix;
   newState.mobHp = nextHp;
   newState.mobMaxHp = nextHp;
@@ -720,6 +733,9 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   }
 
   if (opts.campaign && newState.pendingLoadout) newState = applyPendingLoadout(newState);
+  if (opts.campaign && newState.pendingPath) {
+    newState = { ...newState, campaignPath: newState.pendingPath, pendingPath: undefined };
+  }
   return { state: newState, killed: true, goldGain: gold, xpGain: xp, wasBoss: isBoss };
 }
 
@@ -789,13 +805,29 @@ function baseReducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "load": return action.state;
     case "reset": return initialState();
+    case "choosePath": {
+      if (state.level < pathLevel || !readPath(action.path)) return state;
+      if (state.campaignPath === action.path || state.pendingPath === action.path) return { ...state, pendingPath: undefined };
+      if (state.mobHp < state.mobMaxHp) return { ...state, pendingPath: action.path, pendingLoadout: undefined };
+      return { ...state, campaignPath: action.path, pendingPath: undefined, pendingLoadout: undefined };
+    }
+    case "imprint": {
+      const { itemId, imprint } = action;
+      if (imprint !== "tempo" && imprint !== "tide") return state;
+      const item = state.inventory.find(i => i.id === itemId) ?? Object.values(state.equipped).find(i => i?.id === itemId);
+      if (!item || item.level < 5 || item.imprint === imprint) return state;
+      const updated = { ...item, imprint };
+      return state.equipped[item.slot]?.id === itemId
+        ? { ...state, equipped: { ...state.equipped, [item.slot]: updated } }
+        : { ...state, inventory: state.inventory.map(i => i.id === itemId ? updated : i) };
+    }
     case "saveLoadout":
       if (state.pendingLoadout === action.bank) return state;
       return { ...state, loadouts: { ...state.loadouts, [action.bank]: captureLoadout(state) } };
     case "selectLoadout": {
       if (!action.bank) return { ...state, pendingLoadout: undefined };
       if (!state.loadouts?.[action.bank]) return state;
-      const queued = { ...state, pendingLoadout: action.bank };
+      const queued = { ...state, pendingLoadout: action.bank, pendingPath: undefined };
       return state.mobHp === state.mobMaxHp ? applyPendingLoadout(queued) : queued;
     }
     case "setAdvancedCampaignTalent": {
@@ -823,12 +855,14 @@ function baseReducer(state: GameState, action: Action): GameState {
       const dmg = action.dmg ?? applyEnemyTrait(state, clickDamage(state), 1, !!action.crit, Date.now());
       const fury = triggerFury(state.skills.furia, state.furyStyle, action.at ?? Date.now(),
         action.combo ?? 0, action.counter === true || action.counter === "perfect");
-      const after = dealDamageEx(state, dmg, { campaign: action.campaign }).state;
+      const prepared = fury === state.skills.furia ? state : { ...state, skills: { ...state.skills, furia: fury } };
+      const strike = action.campaign ? recordStrike(prepared, action.combo ?? 0,
+        action.counter === true || action.counter === "perfect", action.at ?? Date.now()) : prepared;
+      const after = dealDamageEx(strike, dmg, { campaign: action.campaign }).state;
       return {
         ...after,
         portWave: after.totals.kills !== state.totals.kills ? undefined
           : !state.portWave && action.counter === "perfect" && portSetCount(state.equipped) === 2 ? "ready" : state.portWave,
-        skills: fury === state.skills.furia ? after.skills : { ...after.skills, furia: fury },
         totals: {
           ...after.totals,
           clicks: after.totals.clicks + 1,
@@ -854,6 +888,7 @@ function baseReducer(state: GameState, action: Action): GameState {
       return {
         ...state,
         zoneId: zone.id,
+        encounterCounters: 0,
         mobIndex,
         mobAffix: af,
         mobHp: hp,
@@ -1059,6 +1094,9 @@ function baseReducer(state: GameState, action: Action): GameState {
         log: pushLog(state.log, `${def.icon} ${def.name}!`),
       };
       if (action.id === "fala") {
+        if (action.campaign && isActive(state.skills.furia, now)) {
+          next = advanceMastery(next, "wave", (state.mastery?.wave ?? 0) + 1);
+        }
         const portBonus = action.campaign ? portWaveMultiplier(state) : 1;
         if (portBonus > 1) next.portWave = "spent";
         const talentBonus = action.campaign ? campaignWaveTalentMultiplier(state) : 1;
@@ -1158,6 +1196,8 @@ function baseReducer(state: GameState, action: Action): GameState {
         furyStyle: state.furyStyle,
         waveStyle: state.waveStyle,
         campaignTalent: state.campaignTalent,
+        campaignPath: state.campaignPath,
+        mastery: state.mastery,
         advancedCampaignTalents: state.advancedCampaignTalents,
         portReward: state.portReward,
         rusalkaReward: state.rusalkaReward,

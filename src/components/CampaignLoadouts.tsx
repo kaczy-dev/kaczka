@@ -1,6 +1,7 @@
 import { useState } from "react";
-import { banks, previewLoadout, type Bank } from "@/game/loadouts";
+import { banks, changedSetBonuses, previewLoadout, type Bank } from "@/game/loadouts";
 import { SLOT_INFO } from "@/game/data";
+import { paths } from "@/game/campaignMastery";
 import { campaignComboTalentMs, campaignTalents } from "@/game/campaignTalents";
 import { autoDps, clickDamage, comboWindowMs, type useGameState } from "@/game/useGameState";
 import { Button } from "./ui/button";
@@ -20,8 +21,12 @@ export function CampaignLoadouts({ state, dispatch }: Pick<ReturnType<typeof use
       return <section key={bank} aria-label={`Konfiguracja ${bank}`} className="rounded-xl border bg-muted/30 p-3 text-sm space-y-2">
         <strong>{bank} · {next ? campaignTalents.find(t => t.id === next.campaignTalent)?.name ?? "Sprzęt" : "Wolne miejsce"}</strong>
         {next && <>
+          {next.campaignPath && <p>Styl · {paths[next.campaignPath].name}</p>}
           <p className="tabular-nums">Cios {clickDamage(next)} · DPS {autoDps(next)} · Combo {((comboWindowMs(next.stats.vitality) + campaignComboTalentMs(next)) / 1000).toLocaleString("pl-PL")} s</p>
           <p className="text-muted-foreground">{Object.values(next.equipped).map(item => item && item.name + " +" + item.level).filter(Boolean).join(" · ") || "Bez sprzętu"}</p>
+          {changedSetBonuses(state.equipped, next.equipped).map(({ title, active }) => (
+            <p key={title} className="font-semibold">{active ? "Zyskasz premię" : "Stracisz premię"} · {title}</p>
+          ))}
         </>}
         {!!preview?.missing.length && <p>Brak w plecaku ({preview.missing.map(s => SLOT_INFO[s].label).join(", ")}). Zachowasz obecne wyposażenie w tych miejscach.</p>}
         <div className="flex flex-wrap gap-2">

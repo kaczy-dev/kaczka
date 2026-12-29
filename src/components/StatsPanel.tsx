@@ -1,6 +1,9 @@
 import { lazy, Suspense, useState } from "react";
 import { KeyboardHints } from "@/components/KeyboardHints";
 import { CampaignLoadouts } from "./CampaignLoadouts";
+import { CampaignMastery } from "./CampaignMastery";
+import { CampaignGoal } from "./CampaignGoal";
+import type { SetRewardKey } from "@/game/setRewards";
 import { PrestigePanel } from "@/components/PrestigePanel";
 import { EventsSummary } from "@/components/EventsSummary";
 import { EventsJournal } from "@/components/EventsJournal";
@@ -45,7 +48,10 @@ function StylePicker<T extends string>({ name, options, selected, onSelect }: {
   ));
 }
 
-export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
+export default function StatsPanel({ state, dispatch, dps, clickDmg, onFight, onReward, onForge }: {
+  onForge: () => void;
+  onFight: () => void;
+  onReward: (key: SetRewardKey) => void;
   state: ReturnType<typeof useGameState>["state"];
   dispatch: ReturnType<typeof useGameState>["dispatch"];
   dps: number;
@@ -62,6 +68,7 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
   const actualPer1000 = t.kills > 0 ? (t.legendaryDrops / t.kills) * 1000 : 0;
   return (
     <div className="mt-2 space-y-3">
+      <CampaignGoal state={state} dispatch={dispatch} onFight={onFight} onReward={onReward} onForge={onForge} />
       <Card className="p-2 sm:p-3 space-y-3">
         <div className="flex items-center justify-between">
           <h3 className="font-display text-base">Postać · poziom {state.level}</h3>
@@ -70,7 +77,7 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
           </Badge>
         </div>
         <dl className="grid gap-1 rounded-lg border p-2 text-sm sm:grid-cols-2">
-          <div><dt className="text-muted-foreground">Specjalizacje</dt>
+          <div><dt className="text-muted-foreground">Warianty umiejętności</dt>
             <dd>{[
               furyStyles.find(style => style.id === state.furyStyle),
               state.level >= SKILL_BY_ID.fala.unlockLevel && waveStyles.find(style => style.id === state.waveStyle),
@@ -84,7 +91,7 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
         <dl className="grid gap-1 rounded-lg border p-2 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-muted-foreground">Okno combo</dt>
-            <dd>{comboSeconds.toLocaleString("pl-PL")} s{comboTalentMs > 0 && ` · talent +${comboTalentMs} ms`}</dd>
+            <dd>{comboSeconds.toLocaleString("pl-PL")} s{comboTalentMs > 0 && ` · premie +${comboTalentMs} ms`}</dd>
             {streetSetCount(state.equipped) === 2 && <dd className="text-xs">Ekipa spod 43 · dodatkowe 0,4 s raz na bossa</dd>}
           </div>
           {state.level >= SKILL_BY_ID.fala.unlockLevel && <div>
@@ -104,9 +111,10 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
         <StatAllocation key={`${strength}-${dexterity}-${vitality}`} state={state} dispatch={dispatch} />
       </Card>
 
+      <CampaignMastery state={state} dispatch={dispatch} />
       <CampaignLoadouts state={state} dispatch={dispatch} />
       <Card className="space-y-2 p-3">
-        <h3 className="font-display text-base">Talenty kampanii</h3>
+        <h3 id="campaign-talents" tabIndex={-1} className="scroll-mt-24 font-display text-base">Talenty kampanii</h3>
         {state.level < campaignTalentLevel ? <p className="text-sm">Wybór od poziomu {campaignTalentLevel}.</p> : (
           <fieldset className="grid gap-2">
             <legend className="mb-2 text-sm text-muted-foreground">Wybierz jeden talent. Zmiana jest darmowa.</legend>

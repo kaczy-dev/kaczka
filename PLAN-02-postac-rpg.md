@@ -6,7 +6,21 @@ Po [przebudowie walki](PLAN-01-walka-mobile.md) gracz łatwo sprawdzi, co zmieni
 
 W karcie postaci są dwa miejsca na sprzęt i talenty. Zmiana zapisanej konfiguracji przy uszkodzonym przeciwniku czeka do jego pokonania w kampanii. Brakujący przedmiot zostawia obecny sprzęt. Wybór można anulować. Osobne ręczne zmiany wyposażenia i talentów działają po staremu.
 
-Po próbie graficznej wrócić do nawigacji z podsumowania walki, porównania premii kompletów, wyróżnienia trzech stylów, premii kuźni +5, dziennika dzielnic i mistrzostwa.
+Mobilny wynik rundy prowadzi do karty postaci. Gracz może przypiąć jeden z trzech zestawów, przejść na mapę lub do wyboru nagrody. Podgląd A/B pokazuje zysk i utratę premii kompletów. Dziennik obejmuje 10 miejsc, w tym 8 z pieczątkami. Skróty prowadzą do talentów i otwierają kuźnię z ostatnio wybranym przedmiotem w bieżącej sesji. Scenariusz mobilny jest w tools/campaign-journal.mjs.
+
+Test campaignBalance.test.ts porównuje 99 sekund z tym samym wyposażeniem i poziomem 20. Przy ataku co 500 ms Falownik używa Fali 4 razy zamiast 3, a Kontrujący po trzech kontrach używa Furii 6 razy zamiast 5. Przy odstępie 1550 ms tylko Rytmik utrzymuje serię. Pozostają próby na telefonach oraz porównanie czasu pokonania bossów z różnymi zestawami.
+
+## Specjalizacje i mistrzostwo
+
+Od poziomu 5 w karcie postaci dostępne są trzy style kampanii. Wybór zapisuje się w konfiguracjach A/B. Zmiana w trakcie walki czeka na pokonanie wroga. Daily przypomina o celu, a zdobyte tytuły i postęp pozostają po odrodzeniu.
+
+| Styl | Premia | Wyzwanie | Tytuł |
+|---|---|---|---|
+| Rytmik | +100 ms do combo | Combo ×10 | Metronom Niebuszewa |
+| Falownik | Odnowienie Fali krótsze o 3 s | 3 Fale podczas Furii | Władca Odry |
+| Kontrujący | Kolejne kontry na jednym bossie skracają odnowienie Furii o 3, 2 i 1 s | 2 kontry na jednym bossie | Dyżurny od haka |
+
+W kuźni od +5 każdy przedmiot ma jeden bezpłatny, wymienny grawerunek. Rytm daje +50 ms do combo, a Prąd skraca odnowienie Fali o 1 s. Premie założonych przedmiotów sumują się. Test mobilny jest w tools/campaign-mastery.mjs.
 
 ## Zakres
 

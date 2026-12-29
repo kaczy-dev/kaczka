@@ -121,6 +121,9 @@ export async function createRenderer(
       : undefined;
   if (lightFilter) sun.filters = [lightFilter];
   const glints = Array.from({ length: 24 }, () => sprite(halo));
+  const glintOrigins = glints.map(() => ({ x: 0, y: 0 }));
+  let glintScene: Landmark | undefined;
+  let glintWidth = 0, glintHeight = 0;
   const waterRipples = createWaterRipples(stage, ring, halo);
   const motes = Array.from({ length: 64 }, () => sprite(halo));
   const burstLayer = new Container({ visible: false });
@@ -288,23 +291,31 @@ export async function createRenderer(
       0.055 * Math.sin(t * 1.6) +
       (storm ? 0.14 * Math.pow(Math.max(0, Math.sin(t * 0.43)), 32) * (1 - bossFocus * 0.75) : 0) +
       (event === "discover" ? 0.35 * Math.max(0, 1 - age) : 0);
-    const water = scene.water;
-    glints.forEach((s, i) => {
-      s.visible = !waterfront && i < 6 + tier * 6;
-      if (!s.visible) return;
+    // Glint geometry is static until the panorama or viewport changes.
+    if (glintScene !== id || glintWidth !== w || glintHeight !== h) {
+      const water = scene.water;
+      glints.forEach((s, i) => {
+        s.tint = i % 3 ? scene.light : 0xfff9e3;
+        s.width = water ? 12 + (i % 7) * 4 : 5 + (i % 4) * 3;
+        s.height = water ? 2.5 : s.width;
+        glintOrigins[i].x = w * ((i * 0.618) % 1);
+        glintOrigins[i].y = h * (water ? water + (1 - water) * ((i * 0.43) % 1) : 0.16 + 0.67 * ((i * 0.71) % 1));
+      });
+      glintScene = id;
+      glintWidth = w;
+      glintHeight = h;
+    }
+    const activeGlints = waterfront ? 0 : 6 + tier * 6;
+    for (let i = 0; i < glints.length; i++) {
+      const s = glints[i];
+      if (s.visible !== (i < activeGlints)) s.visible = i < activeGlints;
+      if (!s.visible) continue;
       const a = t * (0.65 + (i % 4) * 0.14) + i * 21;
       const wave = Math.sin(a);
-      s.tint = i % 3 ? scene.light : 0xfff9e3;
-      s.alpha = (0.28 + 0.26 * wave) * (water ? 1 : 0.6);
-      s.width = water ? 12 + (i % 7) * 4 : 5 + (i % 4) * 3;
-      s.height = water ? 2.5 : s.width;
-      s.position.set(
-        w * ((i * 0.618) % 1) + 6 * wave - offset * 12,
-        h * (water ? water + (1 - water) * ((i * 0.43) % 1) : 0.16 + 0.67 * ((i * 0.71) % 1)) +
-          3 * Math.cos(a),
-      );
-      s.alpha *= ambientOpacity(s);
-    });
+      const origin = glintOrigins[i];
+      s.position.set(origin.x + 6 * wave - offset * 12, origin.y + 3 * Math.cos(a));
+      s.alpha = (0.28 + 0.26 * wave) * (scene.water ? 1 : 0.6) * ambientOpacity(s);
+    }
     drawWeather(motes, weatherTextures, scene, {
       width: w,
       height: h,

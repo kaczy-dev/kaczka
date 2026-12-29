@@ -1,7 +1,8 @@
 import { describe, expect, it } from "vitest";
 import { campaignComboTalentMs, talentCooldownReduction } from "../campaignTalents";
 import type { Item } from "../data";
-import { previewLoadout } from "../loadouts";
+import { changedSetBonuses, previewLoadout } from "../loadouts";
+import { streetPieces } from "../streetSet";
 import { portPieceName, portSetCount } from "../portSet";
 import { createInitialState, gameReducer, hydrate, type GameState } from "../useGameState";
 
@@ -13,6 +14,16 @@ const hook = item("weapon", "hook", portPieceName("weapon"));
 const charm = item("amulet", "charm", portPieceName("amulet"));
 const sword = item("weapon", "sword");
 const cap = item("helmet", "cap");
+
+it("compares whole sets including the weapon shared by two configurations", () => {
+  const before = { weapon: hook, amulet: charm };
+  const after = { ...before, weapon: { ...sword, name: streetPieces.weapon }, helmet: { ...cap, name: streetPieces.helmet } };
+  expect(changedSetBonuses(before, after)).toEqual([
+    { title: "Zestaw portowy", active: false },
+    { title: "Ekipa spod 43", active: true },
+  ]);
+  expect(changedSetBonuses(before, { ...before, helmet: cap })).toEqual([]);
+});
 
 function twoBanks() {
   const a = gameReducer({

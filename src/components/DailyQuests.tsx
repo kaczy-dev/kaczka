@@ -3,6 +3,7 @@ import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { prioritizeDailyQuests, questPct, questProgress, templateFor, type DailyQuest } from "@/game/quests";
 import type { GameState } from "@/game/useGameState";
+import { activePath, paths } from "@/game/campaignMastery";
 
 interface Props {
   state: GameState;
@@ -21,6 +22,7 @@ export function DailyQuests({ state, onClaim, onFight, compact = false }: Props)
   const { ready, active, claimed, next } = prioritizeDailyQuests(quests, totals, baseline);
   const doneCount = claimed.length;
   const readyCount = ready.length;
+  const path = activePath(state);
 
   return (
     <div className="space-y-2">
@@ -36,6 +38,10 @@ export function DailyQuests({ state, onClaim, onFight, compact = false }: Props)
         </div>
       </div>
 
+      {!compact && path && <p className="rounded-lg border p-2 text-sm">
+        Mistrzostwo · {paths[path].name} · {(state.mastery?.[path] ?? 0) >= paths[path].goal
+          ? `★ ${paths[path].title}` : `${paths[path].task} (${state.mastery?.[path] ?? 0}/${paths[path].goal}) · bez limitu czasu`}
+      </p>}
       {!compact && (
         <p className="text-xs text-muted-foreground">
           Cele losują się codziennie. Odbierz nagrody przed północą — komplet daje bonus złota.

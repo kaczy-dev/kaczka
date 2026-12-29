@@ -6,7 +6,9 @@ Gracz widzi swoją kaczkę, odczytuje zamiar bossa i odpowiada jednym ruchem. Pi
 
 W kampanii działają postać gracza, doskok, unik kierunkowy, premie kontry, znaczniki progów HP i pasek combo na przycisku. Projekt do importu do Figmy jest w [design/lasztownia.svg](design/lasztownia.svg). Test przeglądarkowy znajduje się w tools/campaign-combat.mjs.
 
-Po restarcie zacząć od porównania wydajności z wersją 634e15b i sprawdzenia kadru na Łuczniczej i nad Rusałką. Pozostają ruch kamery, pomiary na telefonach, porównanie Pixi z Three.js i indywidualne reakcje otoczenia. Nie ma jeszcze wiarygodnego pomiaru FPS sprzed zmian.
+Kamera zbliża panoramę po idealnym uniku i cofa po kontrze. Na niskiej jakości i przy ograniczonym ruchu pozostaje nieruchoma. Na Łuczniczej bohater stoi obok mieszkańca, nad Rusałką po przeciwnej stronie niż przycisk odkrycia. Pixi przelicza rozmiary i pozycje bazowe refleksów po zmianie panoramy lub rozmiaru.
+
+Próba lokalna Edge 390 × 844 na Łasztowni, po 30 sekund i 59 ataków. Przed zmianą kamery i refleksów 1578 klatek, po zmianie 1639. P95 odstępu między klatkami 33,4 → 16,9 ms, od kliknięcia do aktualizacji DOM paska HP 68,2 → 60,3 ms. To jedna para prób bieżącej wersji deweloperskiej, bez porównania z 634e15b. Pozostają pomiary na telefonach, porównanie Pixi z Three.js i indywidualne reakcje otoczenia.
 
 ## Zakres
 

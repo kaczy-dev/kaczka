@@ -127,8 +127,8 @@
     min-height: 52px; border-radius: 14px; letter-spacing: .035em; font-size: 1.18rem;
   }
   .home-combat .combat-actions .btn-attack, .battle-card .battle-attack .attack-btn {
-    background: linear-gradient(110deg,#ffb52e,#ffdc6b) !important;
-    color: #281906; border: 0; box-shadow: inset 0 2px #fff3af, inset 0 -3px #ed9e24 !important;
+    background: var(--attack-face, linear-gradient(110deg,#ffb52e,#ffdc6b)) !important;
+    color: #281906; border: 0; box-shadow: var(--attack-depth, inset 0 2px #fff3af, inset 0 -3px #ed9e24) !important;
     transition: transform 90ms ease-out !important; animation: none; font-size: 1.16rem !important;
   }
   .home-combat .combat-actions .btn-attack:hover, .battle-attack .attack-btn:hover { transform: none; }

@@ -198,6 +198,7 @@ function KaczygangPage() {
   const { panel, section } = Route.useSearch();
   const [questSection, setQuestSection] = useState<"daily" | "expedition">(section ?? "daily");
   const [tab, setTab] = useState<string>(panel ?? "inv");
+  const [forgeItem, setForgeItem] = useState("");
   const [combatFocus, setCombatFocus] = useState(false);
   const navigate = useNavigate();
   const attackBtnRef = useRef<HTMLButtonElement>(null);
@@ -547,6 +548,7 @@ function KaczygangPage() {
         <DodgeTraining zoneId={state.zoneId} />
         {zone.landmark === "lucznicza" && <StreetWalkLink from="campaign" />}
         <CombatRewardFeedback
+          onCharacter={() => openMobilePanel("stats")}
           onTravel={zoneId => {
             dispatch({ type: "selectZone", zoneId });
             returnToCombat();
@@ -601,6 +603,7 @@ function KaczygangPage() {
           <SwipeableTabs tab={tab} setTab={openMobilePanel} order={TAB_ORDER}>
             <TabsContent value="inv">
               <InventoryPanel
+                forgeItem={forgeItem} onForgeItem={setForgeItem}
                 portReward={state.portReward}
                 rusalkaReward={state.rusalkaReward}
                 streetReward={state.streetReward}
@@ -643,7 +646,22 @@ function KaczygangPage() {
             </TabsContent>
             <TabsContent value="stats">
               <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Ładowanie statystyk…</p>}>
-                <StatsPanel state={state} dispatch={dispatch} dps={dps} clickDmg={clickDmg} />
+                <StatsPanel state={state} dispatch={dispatch} dps={dps} clickDmg={clickDmg}
+                  onFight={returnToCombat}
+                  onForge={() => {
+                    openMobilePanel("inv");
+                    requestAnimationFrame(() => {
+                      const forge = document.querySelector<HTMLDetailsElement>("#campaign-forge");
+                      if (!forge) return;
+                      forge.open = true;
+                      forge.querySelector("summary")?.focus({ preventScroll: true });
+                      forge.scrollIntoView({ block: "start" });
+                    });
+                  }}
+                  onReward={key => {
+                    openMobilePanel("inv");
+                    requestAnimationFrame(() => document.getElementById(key)?.focus());
+                  }} />
               </Suspense>
             </TabsContent>
             <TabsContent value="ach"><AchievementsPanel state={state} /></TabsContent>
@@ -717,8 +735,7 @@ function inventoryUpgrade(item: Item, gold: number) {
   return { cost, maxed, reason };
 }
 
-function CampaignForge({ inventory, equipped, gold, dispatch, achievements }: Pick<InventoryProps, "inventory" | "equipped" | "gold" | "dispatch" | "achievements">) {
-  const [selectedId, setSelectedId] = useState("");
+function CampaignForge({ inventory, equipped, gold, dispatch, achievements, forgeItem: selectedId, onForgeItem: setSelectedId }: Pick<InventoryProps, "inventory" | "equipped" | "gold" | "dispatch" | "achievements" | "forgeItem" | "onForgeItem">) {
   const [affordableOnly, setAffordableOnly] = useState(false);
   const items = [...Object.values(equipped), ...inventory];
   const item = items.find(candidate => candidate.id === selectedId);
@@ -730,7 +747,7 @@ function CampaignForge({ inventory, equipped, gold, dispatch, achievements }: Pi
     : items;
 
   return (
-    <details className="rounded-lg border p-3">
+    <details id="campaign-forge" className="scroll-mt-24 rounded-lg border p-3">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold">
         Kuźnia <span className="text-sm text-muted-foreground">{gold.toLocaleString("pl-PL")} złota</span>
       </summary>
@@ -771,6 +788,18 @@ function CampaignForge({ inventory, equipped, gold, dispatch, achievements }: Pi
             <Button className="min-h-11" disabled={!!upgrade.reason} onClick={() => dispatch({ type: "upgrade", itemId: item.id })}>
               {upgrade.maxed ? "Maksymalny poziom" : `Ulepsz za ${upgrade.cost.toLocaleString("pl-PL")} złota`}
             </Button>
+            {item.level === 4 && <p className="text-sm">Na +5 wybierzesz za darmo +50 ms do combo lub o 1 s szybsze odnowienie Fali.</p>}
+            {item.level >= 5 && <fieldset className="grid gap-2 rounded-xl border border-primary/40 p-3">
+              <legend className="px-1 font-semibold">Grawerunek +5</legend>
+              <p className="text-sm">Bezpłatna zmiana. Premia działa po założeniu w kampanii.</p>
+              {(["tempo", "tide"] as const).map(imprint => (
+                <Button key={imprint} variant={item.imprint === imprint ? "default" : "outline"}
+                  aria-pressed={item.imprint === imprint} className="min-h-11 whitespace-normal"
+                  onClick={() => dispatch({ type: "imprint", itemId: item.id, imprint })}>
+                  {imprint === "tempo" ? "Rytm · combo +50 ms" : "Prąd · odnowienie Fali −1 s"}
+                </Button>
+              ))}
+            </fieldset>}
           </>
         )}
       </div>
@@ -779,6 +808,8 @@ function CampaignForge({ inventory, equipped, gold, dispatch, achievements }: Pi
 }
 
 type InventoryProps = Pick<GameState, "inventory" | "equipped" | "gold" | "stats" | "prestige" | "achievements" | SetRewardKey> & {
+  forgeItem: string;
+  onForgeItem: (id: string) => void;
   dispatch: ReturnType<typeof useGameState>["dispatch"];
   returnToCombat: () => void;
   onOpenShop: () => void;
@@ -882,7 +913,8 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
 
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
-      <CampaignForge inventory={state.inventory} equipped={state.equipped} gold={state.gold} dispatch={dispatch} achievements={state.achievements} />
+      <CampaignForge inventory={state.inventory} equipped={state.equipped} gold={state.gold} dispatch={dispatch} achievements={state.achievements}
+        forgeItem={state.forgeItem} onForgeItem={state.onForgeItem} />
       {setRewardKeys.map(key => {
         const progress = state[key];
         if (!progress?.wins || progress.claimed) return null;
@@ -890,7 +922,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
         const missing = missingSetPieces(key, state.inventory, state.equipped);
         const remaining = setRewardWins - progress.wins;
         return (
-          <section key={key} className="space-y-2 rounded-lg border p-3" aria-label={`Nagroda · ${reward.title}`}>
+          <section key={key} id={key} tabIndex={-1} className="scroll-mt-24 space-y-2 rounded-lg border p-3" aria-label={`Nagroda · ${reward.title}`}>
           <h3 className="font-display text-sm">{reward.title} · {progress.wins}/{setRewardWins}</h3>
           {remaining > 0 ? (
             <p className="text-sm">Pokonaj bossa {reward.place} w kampanii jeszcze {remaining} {remaining === 1 ? "raz" : "razy"}, aby odebrać brakującą część.</p>

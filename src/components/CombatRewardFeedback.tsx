@@ -5,6 +5,7 @@ import { ChevronDown, Compass, Trophy, X } from "lucide-react";
 import { DropReveal, type DropProps } from "./DropReveal";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 import { toast } from "sonner";
+import { paths } from "@/game/campaignMastery";
 import { firstVictoryDestination, nextPassportZone, PASSPORT_ZONES } from "@/game/cityPassport";
 import { expeditionRoundsLabel, nextExpeditionMilestone } from "@/game/expedition";
 import { ZONES, zoneTier } from "@/game/data";
@@ -92,9 +93,12 @@ interface Victory {
   postcard?: string;
 }
 
-type Props = Omit<DropProps, "drop" | "showEquipToast"> & { onTravel: (zoneId: number) => void };
+type Props = Omit<DropProps, "drop" | "showEquipToast"> & {
+  onTravel: (zoneId: number) => void;
+  onCharacter?: () => void;
+};
 
-export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
+export function CombatRewardFeedback({ state, onTravel, onCharacter, ...actions }: Props) {
   const [victory, setVictory] = useState<Victory | null>(null);
   const [resultCard, setResultCard] = useState<HTMLElement | null>(null);
   const previous = useRef(state);
@@ -115,6 +119,11 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
       return;
     }
 
+    const path = before.campaignPath;
+    if (onCharacter && path && before.mastery !== state.mastery &&
+      (before.mastery?.[path] ?? 0) < paths[path].goal && state.mastery?.[path] === paths[path].goal) {
+      toast.success(`Nowy tytuł · ${paths[path].title}`, { id: "campaign-mastery", duration: 2800 });
+    }
     const newStamp = state.cityStamps.length > before.cityStamps.length;
     const drop = state.lastDrop?.item.id !== before.lastDrop?.item.id ? state.lastDrop : null;
     if (drop || state.totals.roundsWon < before.totals.roundsWon) setVictory(null);
@@ -172,7 +181,7 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
       state.daily.quests.some(quest => quest.claimed && before.daily.quests.some(old => old.id === quest.id && !old.claimed))) {
       toast.success("Nagroda za misję odebrana", { id: "combat-reward", duration: 1900 });
     }
-  }, [state, onTravel, lootOpen, mobile]);
+  }, [state, onTravel, onCharacter, lootOpen, mobile]);
 
   useEffect(() => {
     if (lootOpen || state.offlineSummary) return;
@@ -256,6 +265,15 @@ export function CombatRewardFeedback({ state, onTravel, ...actions }: Props) {
         </button>
       )}
       <button className="result-close" onClick={dismiss} aria-label="Zamknij wynik"><X size={18} /></button>
+      {onCharacter && (
+        <button type="button" className="result-travel" aria-controls="game-panels" onClick={() => {
+          setVictory(null);
+          onCharacter();
+        }}>
+          <span>Postać · poziom {state.level}</span>
+          <span className="result-travel-action">{state.unspentPoints ? "Rozdaj punkty" : "Wybierz cel"}</span>
+        </button>
+      )}
       {upgrade && (
         <DropReveal {...actions} state={state} drop={upgrade} showEquipToast={false}
           onEquip={id => {
