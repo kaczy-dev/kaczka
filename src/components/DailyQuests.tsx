@@ -1,24 +1,26 @@
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { questPct, questProgress, templateFor, type DailyQuest } from "@/game/quests";
+import { prioritizeDailyQuests, questPct, questProgress, templateFor, type DailyQuest } from "@/game/quests";
 import type { GameState } from "@/game/useGameState";
 
 interface Props {
   state: GameState;
   onClaim: (questId: string) => void;
+  onFight?: () => void;
   /** Kompaktowy wariant (np. na arenie). */
   compact?: boolean;
 }
 
-export function DailyQuests({ state, onClaim, compact = false }: Props) {
+export function DailyQuests({ state, onClaim, onFight, compact = false }: Props) {
   const totals = state.totals as unknown as Record<string, number>;
   const baseline = state.daily.baseline as Record<string, number>;
   const quests = state.daily.quests;
-  const doneCount = quests.filter((q) => q.claimed).length;
-  const readyCount = quests.filter(
-    (q) => !q.claimed && questProgress(q, totals, baseline) >= q.target,
-  ).length;
+  const challenge = onFight ? quests.find(quest => quest.metric === "roundsWon") : undefined;
+  const challengeProgress = challenge ? questProgress(challenge, totals, baseline) : 0;
+  const { ready, active, claimed, next } = prioritizeDailyQuests(quests, totals, baseline);
+  const doneCount = claimed.length;
+  const readyCount = ready.length;
 
   return (
     <div className="space-y-2">
@@ -39,11 +41,34 @@ export function DailyQuests({ state, onClaim, compact = false }: Props) {
           Cele losują się codziennie. Odbierz nagrody przed północą — komplet daje bonus złota.
         </p>
       )}
+      {!compact && readyCount === 0 && next && (
+        <p className="text-sm text-muted-foreground">
+          Najbliżej ukończenia · {templateFor(next.metric).label(next.target)}
+          {" "}({questPct(next, totals, baseline)}%)
+        </p>
+      )}
+      {challenge && (
+        <section className="space-y-2 rounded-lg border border-gold/40 bg-gold/5 p-3" aria-label="Tryb Daily">
+          <h4 className="font-display text-base text-gold">Tryb Daily</h4>
+          <QuestRow
+            quest={challenge}
+            progress={challengeProgress}
+            pct={questPct(challenge, totals, baseline)}
+            onClaim={() => onClaim(challenge.id)}
+          />
+          {challengeProgress < challenge.target && (
+            <Button onClick={onFight} className="min-h-11 w-full">Przejdź do walki w kampanii</Button>
+          )}
+        </section>
+      )}
+      {onFight && !challenge && (
+        <p className="text-sm text-muted-foreground">Tryb Daily pojawi się wraz z następnym zestawem misji.</p>
+      )}
       <div role="status" className={readyCount > 0 ? "quest-claim-status" : "sr-only"}>
         {readyCount > 0 ? `Nagrody do odebrania · ${readyCount}` : `Odebrane nagrody · ${doneCount} z ${quests.length}`}
       </div>
 
-      {quests.map((q) => (
+      {[...ready, ...active, ...claimed].filter(q => q !== challenge).map((q) => (
         <QuestRow
           key={q.id}
           quest={q}

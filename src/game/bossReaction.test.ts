@@ -1,4 +1,4 @@
-import { gradeDodge, counterMultiplier, masteryMoves } from "./bossReaction";
+import { campaignDodgeTarget, gradeDodge, counterMultiplier, masteryMoves, resolveDodge } from "./bossReaction";
 import { describe, expect, it } from "vitest";
 import { bossReaction, crossedBossMove, crossedReactionThreshold } from "./bossReaction";
 import { MOBS_PER_BOSS } from "./data";
@@ -38,7 +38,7 @@ describe("boss reactions", () => {
     expect(counter).toEqual({ dmg: Math.round(normal.dmg * 1.35), crit: normal.crit });
   });
 
-  it.each([[2, .25], [7, .4], [6, .35]])("uses only the first crossing per hit in zone %i", (zoneId, secondThreshold) => {
+  it.each([[2, .25], [5, .325], [6, .35], [7, .4]])("uses only the first crossing per hit in zone %i", (zoneId, secondThreshold) => {
     const config = bossReaction(zoneId, MOBS_PER_BOSS - 1)!;
     expect(config.second?.threshold).toBe(secondThreshold);
     expect(crossedBossMove(config, 1, secondThreshold - .01)).toBe(config);
@@ -51,6 +51,37 @@ describe("boss reactions", () => {
 it("grades the last 200 ms and rejects expired dodges", () => {
   expect([901, 900, 201, 200, 1, 0, -1].map(ms => counterMultiplier(gradeDodge(ms))))
     .toEqual([1, 1.35, 1.35, 1.6, 1.6, 1, 1]);
+});
+
+it("keeps the hook directions tied to the HP thresholds even when several moves queue", () => {
+  const hook = bossReaction(6, MOBS_PER_BOSS - 1)!;
+  expect(masteryMoves(hook).map(move => campaignDodgeTarget(hook, move))).toEqual(["left", "right", "left"]);
+});
+
+it("preserves perfect timing for taps and wrong directions, without granting their bonus", () => {
+  for (const input of ["tap", "right", "left"] as const) {
+    expect(resolveDodge(200, "left", input)).toMatchObject({
+      grade: "perfect", direction: input, directionBonus: input === "left",
+    });
+    expect(resolveDodge(200, undefined, input).directionBonus).toBe(false);
+    expect(resolveDodge(0, "left", input).directionBonus).toBe(false);
+  }
+});
+
+it.each([
+  [201, false, 1.35], [201, true, 1.45],
+  [200, false, 1.6], [200, true, 1.7],
+  [0, true, 1],
+] as const)("grades %i ms remaining with direction bonus %s as ×%f", (remaining, bonus, expected) => {
+  const state = {
+    ...createInitialState(), zoneId: 6, mobIndex: MOBS_PER_BOSS - 1, mobHp: 500, mobMaxHp: 1000,
+  };
+  const grade = gradeDodge(remaining);
+  expect(counterMultiplier(grade, bonus)).toBe(expected);
+  const normal = rollAttack(state, 1, 0, .99);
+  expect(rollAttack(state, 1, 0, .99, grade, bonus).dmg).toBe(Math.round(normal.dmg * expected));
+  expect(rollAttack(state, 1, 0, .99)).toEqual(normal);
+  expect(counterMultiplier("exposed", bonus)).toBe(1.25);
 });
 
 it("gives every boss three descending reaction thresholds for mastery", () => {

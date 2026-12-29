@@ -81,7 +81,9 @@ export function WaveSceneReaction({ place }: { place: "manhattan" | "park-kaspro
         <div key={gust} className="station-wave-tickets"><span /><span /></div>
       )}
       {gust > 0 && place === "lasztownia" && (
-        <div key={gust} className="lasztownia-wave-splash"><span /><span /><span /></div>
+        <div key={gust} className="lasztownia-wave-splash" data-victory={victory || undefined}>
+          <span /><span /><span />
+        </div>
       )}
       {gust > 0 && place === "pub-klatka-43" && (
         <div key={gust} className="pub-wave-coasters"><span /><span /></div>

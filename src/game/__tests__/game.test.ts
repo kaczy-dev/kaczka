@@ -2,7 +2,7 @@ import { describe, it, expect } from "vitest";
 import { createInitialState, comboBonus, rollAttack, equipmentImpact, lootUpgrade, gameReducer, hydrate, migrateSave, SAVE_VERSION, clickDamage, autoDps } from "../useGameState";
 import { prestigePointsFor, prestigeMultiplier, canPrestige, PRESTIGE_MIN_LEVEL } from "../prestige";
 import { rollAffix, affixMods, AFFIX_BY_ID, expectedLegendariesPer1000, rollTier, type Item } from "../data";
-import { rollDailyQuests, questProgress, todayKey, QUESTS_PER_DAY } from "../quests";
+import { prioritizeDailyQuests, questPct, rollDailyQuests, questProgress, todayKey, QUESTS_PER_DAY } from "../quests";
 import { comboWindowMs, rolloverDaily } from "../useGameState";
 import { rusalkaPieces } from "../rusalkaSet";
 
@@ -329,12 +329,25 @@ describe("skille", () => {
 });
 
 describe("dzienne misje", () => {
-  it("losuje 3 różne misje deterministycznie dla dnia", () => {
+  it("wyróżnia gotowe nagrody i wskazuje najbliższy cel jako nieukończony", () => {
+    const [claimed, active, almostReady, ready] = rollDailyQuests("2026-08-06", 10);
+    const first = { ...claimed, claimed: true };
+    const almost = { ...almostReady, target: 201 };
+    const totals = { [active.metric]: 1, [almost.metric]: 200, [ready.metric]: ready.target };
+    const result = prioritizeDailyQuests([first, active, almost, ready], totals, {});
+    expect(result).toEqual({ ready: [ready], active: [active, almost], claimed: [first], next: almost });
+    expect(questPct(almost, totals, {})).toBe(99);
+  });
+
+  it("losuje unikalne misje i dodaje jedno wyzwanie rundy", () => {
     const a = rollDailyQuests("2026-08-06", 10);
     const b = rollDailyQuests("2026-08-06", 10);
     expect(a).toHaveLength(QUESTS_PER_DAY);
     expect(a).toEqual(b);
     expect(new Set(a.map((q) => q.metric)).size).toBe(a.length);
+    expect(a.filter(q => q.metric === "roundsWon")).toEqual([
+      expect.objectContaining({ id: "2026-08-06-roundsWon", target: 1 }),
+    ]);
     expect(rollDailyQuests("2026-08-07", 10)).not.toEqual(a);
   });
 
@@ -370,6 +383,23 @@ describe("dzienne misje", () => {
     const rolled = rolloverDaily(stale);
     expect(rolled.daily.day).toBe(todayKey());
     expect(rolled.daily.baseline.kills).toBe(42);
+  });
+
+  it("wyzwanie Daily liczy tylko rundy wygrane po rozpoczęciu dnia", () => {
+    const state = createInitialState();
+    const previousDay = {
+      ...state,
+      totals: { ...state.totals, roundsWon: 14 },
+      daily: { ...state.daily, day: "2000-01-01" },
+    };
+    const today = rolloverDaily(previousDay);
+    const challenge = today.daily.quests.find(q => q.metric === "roundsWon")!;
+    const claim = { type: "claimQuest", questId: challenge.id } as const;
+    expect(gameReducer(today, claim).gold).toBe(today.gold);
+    const wonRound = { ...today, totals: { ...today.totals, roundsWon: 15 } };
+    const claimed = gameReducer(wonRound, claim);
+    expect(claimed.gold).toBeGreaterThanOrEqual(today.gold + challenge.rewardGold);
+    expect(gameReducer(claimed, claim).gold).toBe(claimed.gold);
   });
 
   it("migracja starego zapisu dodaje misje i liczniki", () => {

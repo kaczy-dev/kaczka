@@ -1,19 +1,26 @@
 import { playCounter } from "@/game/audio";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
-  exposureWindow, gradeDodge, type Counter, bossReaction, counterWindow, masteryMoves, crossedReactionThreshold, dodgeRecovery, warningWindow, type ReactionMove,
+  exposureWindow, resolveDodge, type Counter, bossReaction, counterWindow, masteryMoves, crossedReactionThreshold, dodgeRecovery, warningWindow, type ReactionMove,
+  campaignDodgeTarget, type DodgeInput, type DodgeSide,
 } from "@/game/bossReaction";
 import type { GameState } from "@/game/useGameState";
 
 type Phase = "idle" | "warning" | "dodged" | "counter" | "missed" | "exposed";
-type Runtime = { phase: Phase; until: number; buffered?: boolean; grade?: Counter };
+type Runtime = {
+  phase: Phase; until: number; buffered?: boolean; grade?: Counter;
+  target?: DodgeSide; direction?: DodgeInput; directionBonus?: boolean;
+};
 const idle: Runtime = { phase: "idle", until: 0 };
 const openDialog = '[role="dialog"]:is([data-state="open"], [aria-modal="true"]:not([data-state="closed"]))';
 
 type ReactionState = Pick<GameState, "zoneId" | "mobIndex" | "mobMaxHp" | "mobHp" | "lastSavedTs">
   & { totals: Pick<GameState["totals"], "kills"> };
 
-export function useBossReaction(state: ReactionState, perform: (counter: Counter) => void, training = false) {
+export function useBossReaction(state: ReactionState, perform: (counter: Counter, directionBonus?: boolean) => void,
+  mode: boolean | "campaign" = false) {
+  const training = mode === true;
+  const campaign = mode === "campaign";
   const isInterrupted = useCallback(() => document.hidden ||
     Boolean(document.querySelector(training ? `${openDialog}:not([data-dodge-training])` : openDialog)), [training]);
   const config = bossReaction(state.zoneId, state.mobIndex);
@@ -60,8 +67,10 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
       pending.current.push(...moves.filter(move => crossedReactionThreshold(before.health, health, move.threshold)));
     }
     if (runtime.current.phase !== "idle" || pending.current.length === 0) return;
-    setMove(pending.current.shift());
-    change({ phase: "warning", until: performance.now() + warningWindow });
+    const next = pending.current.shift()!;
+    setMove(next);
+    const target = campaign ? campaignDodgeTarget(config, next) : undefined;
+    change({ phase: "warning", until: performance.now() + warningWindow, target });
     timer.current = window.setTimeout(() => {
       if (isInterrupted()) {
         cancel();
@@ -70,7 +79,7 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
       change({ phase: "missed", until: 0 });
       timer.current = window.setTimeout(() => change(idle), 550);
     }, warningWindow);
-  }, [cancel, change, config, encounter, health, isInterrupted, phase, training]);
+  }, [cancel, change, config, encounter, health, isInterrupted, phase, training, campaign]);
 
   useEffect(() => {
     if (phase === "idle") return;
@@ -102,7 +111,7 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
     };
   }, [cancel]);
 
-  function strikeCounter(grade: Counter) {
+  function strikeCounter(grade: Counter, directionBonus = false) {
     if (grade) playCounter(grade === "perfect");
     if (grade && !training) {
       counterCount.current += 1;
@@ -112,27 +121,33 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
         timer.current = window.setTimeout(() => change(idle), exposureWindow);
       }
     }
-    attackRef.current(grade);
+    attackRef.current(grade, directionBonus);
   }
 
-  function dodge() {
+  function consumeCounter(current: Runtime) {
+    // Drop the offer synchronously before dispatch, including on buffered attacks.
+    change(idle);
+    const active = performance.now() < current.until;
+    strikeCounter(active && (current.grade ?? false), active && current.directionBonus);
+  }
+
+  function dodge(direction: DodgeInput) {
     const now = performance.now();
     if (runtime.current.phase !== "warning" || now >= runtime.current.until || isInterrupted()) return;
-    const grade = gradeDodge(runtime.current.until - now);
-    change({ phase: "dodged", until: now + counterWindow, grade });
+    const { target, until } = runtime.current;
+    const response = { ...resolveDodge(until - now, target, direction), until: now + counterWindow };
+    change({ phase: "dodged", ...response });
     timer.current = window.setTimeout(() => {
       if (isInterrupted()) {
         cancel();
         return;
       }
-      const { buffered, until } = runtime.current;
-      if (buffered) {
-        change(idle);
-        strikeCounter(performance.now() < until && grade);
+      if (runtime.current.buffered) {
+        consumeCounter(runtime.current);
         return;
       }
-      change({ phase: "counter", until, grade });
-      timer.current = window.setTimeout(() => change(idle), Math.max(0, until - performance.now()));
+      change({ phase: "counter", ...response });
+      timer.current = window.setTimeout(() => change(idle), Math.max(0, response.until - performance.now()));
     }, dodgeRecovery);
   }
 
@@ -146,19 +161,25 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
       runtime.current = { ...current, buffered: true };
       return;
     }
-    const counter = Boolean(config && current.phase === "counter" && performance.now() < current.until);
-    if (current.phase === "counter") change(idle);
+    if (current.phase === "counter" && config) {
+      consumeCounter(current);
+      return;
+    }
     if (current.phase === "exposed" && performance.now() < current.until) {
       attackRef.current("exposed");
       return;
     }
-    strikeCounter(counter && (current.grade ?? true));
+    strikeCounter(false);
   }
 
   return { config, move: phase === "idle" ? config : move ?? config,
     isSecondMove: phase !== "idle" && !!config?.second && move === config.second,
     phase, warningEndsAt: phase === "warning" ? until : null,
-    dodge, attack, encounter,
+    counterEndsAt: phase === "counter" ? until : null,
+    dodge: () => dodge("tap"), dodgeWithDirection: dodge, attack, encounter,
+    directional: campaign && !!config?.directions,
+    dodgeTarget: reaction.target, dodgeDirection: reaction.direction,
+    directionBonus: !!reaction.directionBonus,
     counters: counters < 3 || reaction.phase === "exposed" ? counters : 0,
     perfect: reaction.grade === "perfect" };
 }

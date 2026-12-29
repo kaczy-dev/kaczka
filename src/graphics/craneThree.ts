@@ -181,8 +181,10 @@ export async function createCraneView(
       camera.position.set(quayPosition + 0.45, 1.85, 6.7);
       camera.lookAt(quayPosition, 1.12, -0.45);
     } else {
-      const position = craneCamera(angle + (transparent ? 0.12 * hookProgress : 0), camera.aspect);
-      camera.position.set(position.x, position.y, position.z);
+      const approach = transparent ? hookProgress ** 2 * (3 - 2 * hookProgress) : 0;
+      const position = craneCamera(angle + 0.12 * approach, camera.aspect);
+      const distance = 1 - 0.08 * approach;
+      camera.position.set(position.x * distance, position.y - 0.25 * approach, position.z * distance);
       camera.lookAt(craneTarget.x, craneTarget.y, craneTarget.z);
     }
     renderer.render(scene, camera);
@@ -273,6 +275,16 @@ export async function createCraneView(
     const boom = model.scene.getObjectByName("CraneBoom");
     const hook = model.scene.getObjectByName("CraneHook");
     const cable = model.scene.getObjectByName("CraneCable");
+    // The exported cable and hook share the boom's local coordinates.
+    const suspension = new Group();
+    if (transparent && boom && cable && hook) {
+      suspension.position.set(1.65, 3.48, 0);
+      boom.add(suspension);
+      const rig = new Group();
+      rig.position.copy(suspension.position).negate();
+      suspension.add(rig);
+      rig.add(cable, hook);
+    }
     return {
       rotate(next) { angle = next; draw(); },
       moveAlongQuay(position) { quayPosition = position; draw(); },
@@ -280,6 +292,8 @@ export async function createCraneView(
         hookProgress = progress;
         if (boom) {
           const tilt = 0.09 * Math.sin(Math.PI * progress);
+          // Compensate for boom pitch so the line hangs under gravity.
+          suspension.rotation.z = tilt + 0.105 * Math.sin(2 * Math.PI * progress);
           boom.rotation.z = -tilt;
           // Pivot around the back of the boom where it meets the cabin.
           boom.position.set(-0.5 + 0.5 * Math.cos(tilt) - 2.22 * Math.sin(tilt), 2.22 - 0.5 * Math.sin(tilt) - 2.22 * Math.cos(tilt), 0);

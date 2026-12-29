@@ -8,10 +8,11 @@ interface Props {
   max: number;
   boss: boolean;
   showPercent?: boolean;
+  moves?: readonly { threshold: number }[];
   wave?: ReturnType<typeof goldenWaveWindow>;
 }
 
-export function EnemyHealth({ current, max, boss, wave, showPercent }: Props) {
+export function EnemyHealth({ current, max, boss, wave, showPercent, moves }: Props) {
   const percent = max > 0 ? Math.min(100, Math.max(0, current / max * 100)) : 0;
   // Don't show the 10% finisher threshold before the boss actually reaches it.
   const visiblePercent = percent > 0 && percent < 1 ? "<1"
@@ -47,6 +48,9 @@ export function EnemyHealth({ current, max, boss, wave, showPercent }: Props) {
           style={{ insetInlineStart: `${wave.min}%`, inlineSize: `${wave.max - wave.min}%` }}
         />
       )}
+      {moves?.map(({ threshold }) => percent > threshold * 100 && (
+        <span key={threshold} className="campaign-hp-notch" style={{ left: threshold * 100 + "%" }} />
+      ))}
       <span className="absolute inset-0 grid place-items-center">
         <span className="enemy-hp-value tabular-nums">{low && "⚠ "}{label}</span>
       </span>

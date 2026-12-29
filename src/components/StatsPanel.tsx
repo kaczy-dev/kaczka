@@ -1,5 +1,6 @@
 import { lazy, Suspense, useState } from "react";
 import { KeyboardHints } from "@/components/KeyboardHints";
+import { CampaignLoadouts } from "./CampaignLoadouts";
 import { PrestigePanel } from "@/components/PrestigePanel";
 import { EventsSummary } from "@/components/EventsSummary";
 import { EventsJournal } from "@/components/EventsJournal";
@@ -103,6 +104,7 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg }: {
         <StatAllocation key={`${strength}-${dexterity}-${vitality}`} state={state} dispatch={dispatch} />
       </Card>
 
+      <CampaignLoadouts state={state} dispatch={dispatch} />
       <Card className="space-y-2 p-3">
         <h3 className="font-display text-base">Talenty kampanii</h3>
         {state.level < campaignTalentLevel ? <p className="text-sm">Wybór od poziomu {campaignTalentLevel}.</p> : (

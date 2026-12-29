@@ -23,7 +23,7 @@ import { AlertDialog, AlertDialogAction, AlertDialogCancel, AlertDialogContent, 
 import { useAutoRankSubmit } from "@/hooks/useAutoRankSubmit";
 import { StrategyHud } from "@/components/StrategyHud";
 import { ZONES, MAX_UPGRADE, MOBS_PER_BOSS, TIER_INFO, SLOT_INFO, itemStat, upgradeCost, xpForLevel, type Item, type Slot } from "@/game/data";
-import { ACHIEVEMENTS } from "@/game/achievements";
+import { ACHIEVEMENTS, FORGE_MILESTONES, highestUpgrade } from "@/game/achievements";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import { RoundProgress } from "@/components/RoundProgress";
@@ -44,6 +44,7 @@ import { FirstRoundHint } from "@/components/FirstRoundHint";
 import { CombatTargetStatus } from "@/components/CombatTargetStatus";
 import { bossEffect, CombatTargetArt } from "@/components/CombatTargetArt";
 import { BossDodge, BossReactionCue } from "@/components/BossReaction";
+import { CampaignHero } from "@/components/CampaignHero";
 import { DodgeTraining } from "@/components/DodgeTraining";
 import { StreetWalkLink } from "@/components/StreetWalkLink";
 import { useBossReaction } from "@/hooks/useBossReaction";
@@ -298,7 +299,8 @@ function KaczygangPage() {
   const streetGrace = isBoss && streetSetCount(state.equipped) === 2 ? streetComboGraceMs : 0;
   const { combo, registerHit, savedCombo, displayWindowMs } = useCombatCombo(
     `${state.zoneId}:${state.mobIndex}:${state.totals.kills}:${state.lastSavedTs}`, windowMs, streetGrace);
-  const reaction = useBossReaction(state, strike);
+  const [perfectCounter, restartPerfectCounter] = useRestartableAnimation();
+  const reaction = useBossReaction(state, strike, "campaign");
   const handleClick = reaction.attack;
   const attackInput = useAttackButton(handleClick, reaction.phase === "idle" ? reaction.encounter : undefined);
   const { burst, showDamage } = useDamageBurst(state.zoneId, state.totals.kills);
@@ -309,9 +311,10 @@ function KaczygangPage() {
     return () => window.clearTimeout(timer);
   }, [deathFx]);
 
-  function strike(counter: Counter) {
+  function strike(counter: Counter, directionBonus = false) {
     const defeatedMob = currentMob;
-    const { dmg, crit, finisher } = performClick(registerHit(), counter);
+    const { dmg, crit, finisher } = performClick(registerHit(), counter, directionBonus);
+    if (counter === "perfect") restartPerfectCounter(480);
     const animate = !shouldReduceMotion();
     const defeated = dmg >= state.mobHp;
     if (!counter || counter === "exposed") playHit(crit);
@@ -469,7 +472,10 @@ function KaczygangPage() {
         <RoundProgress {...state.round} isBoss={isBoss} round={state.totals.roundsWon + 1} landmark={zone.landmark} mobAffix={state.mobAffix} history={state.roundHistory} />
         </div>
 
-        <div className="arena-stage relative flex flex-col items-center py-6 select-none">
+        <div className="arena-stage relative flex flex-col items-center py-6 select-none"
+          data-phase={reaction.phase} data-dodge-target={reaction.dodgeTarget} data-dodge-direction={reaction.dodgeDirection}
+          data-direction-bonus={reaction.directionBonus || undefined} data-perfect={reaction.perfect || undefined}
+          data-perfect-counter={perfectCounter || undefined}>
           {loaded && (
             <SzczecinBackdrop
               zone={zone}
@@ -518,6 +524,7 @@ function KaczygangPage() {
             </button>
             <div className="mob-floor" aria-hidden />
           </div>
+          {zone.landmark && <CampaignHero key={zone.id} hit={burst?.time} counter={burst?.counter} hook={reaction.config?.kind === "hook"} />}
           <BossReactionCue reaction={reaction} />
           <ComboMeter combo={combo} state={state} windowMs={displayWindowMs} savedCombo={savedCombo} />
         </div>
@@ -527,6 +534,8 @@ function KaczygangPage() {
             data-counter-ready={reaction.phase === "dodged" || reaction.phase === "counter"}
             className="btn-attack min-h-12 touch-manipulation w-full font-display text-lg tracking-wider">
             <span aria-hidden className="attack-icon"><Swords size={21} /></span>
+            {combo > 0 && <span key={combo} aria-hidden className="combo-window"
+              style={{ animationDuration: `${displayWindowMs}ms` }} />}
             {reaction.phase === "dodged" || reaction.phase === "counter" ? "KONTRA" : "ATAKUJ"}
           </Button>
           <BossDodge reaction={reaction} />
@@ -600,6 +609,7 @@ function KaczygangPage() {
                 gold={state.gold}
                 stats={state.stats}
                 prestige={state.prestige}
+                achievements={state.achievements}
                 dispatch={dispatch}
                 returnToCombat={returnToCombat}
                 onOpenShop={openShop}
@@ -621,6 +631,7 @@ function KaczygangPage() {
                     section={questSection}
                     onSectionChange={setQuestSection}
                     readyCount={questsReady}
+                    onFight={returnToCombat}
                     onTravel={(zoneId) => {
                       dispatch({ type: "selectZone", zoneId });
                       returnToCombat();
@@ -706,11 +717,17 @@ function inventoryUpgrade(item: Item, gold: number) {
   return { cost, maxed, reason };
 }
 
-function CampaignForge({ inventory, equipped, gold, dispatch }: Pick<InventoryProps, "inventory" | "equipped" | "gold" | "dispatch">) {
+function CampaignForge({ inventory, equipped, gold, dispatch, achievements }: Pick<InventoryProps, "inventory" | "equipped" | "gold" | "dispatch" | "achievements">) {
   const [selectedId, setSelectedId] = useState("");
+  const [affordableOnly, setAffordableOnly] = useState(false);
   const items = [...Object.values(equipped), ...inventory];
   const item = items.find(candidate => candidate.id === selectedId);
   const upgrade = item && inventoryUpgrade(item, gold);
+  const bestLevel = highestUpgrade({ inventory, equipped });
+  const milestone = FORGE_MILESTONES.find(entry => !achievements.includes(entry.id));
+  const choices = affordableOnly
+    ? items.filter(candidate => candidate.id === selectedId || !inventoryUpgrade(candidate, gold).reason)
+    : items;
 
   return (
     <details className="rounded-lg border p-3">
@@ -718,11 +735,26 @@ function CampaignForge({ inventory, equipped, gold, dispatch }: Pick<InventoryPr
         Kuźnia <span className="text-sm text-muted-foreground">{gold.toLocaleString("pl-PL")} złota</span>
       </summary>
       <div className="grid gap-2">
+        {milestone && (
+          <div className="grid gap-1">
+            <label htmlFor="forge-milestone" className="text-sm">
+              {milestone.title} · +{Math.min(bestLevel, milestone.goal)} / +{milestone.goal}
+            </label>
+            <progress id="forge-milestone" value={bestLevel} max={milestone.goal} className="w-full accent-primary" />
+          </div>
+        )}
+        <label className="flex min-h-11 items-center gap-2 text-sm">
+          <input type="checkbox" checked={affordableOnly} onChange={event => {
+            setAffordableOnly(event.target.checked);
+            if (event.target.checked && upgrade?.reason) setSelectedId("");
+          }} />
+          Pokaż przedmioty, które mogę ulepszyć
+        </label>
         <label htmlFor="forge-item" className="text-sm">Przedmiot do ulepszenia</label>
         <select id="forge-item" value={item?.id ?? ""} onChange={event => setSelectedId(event.target.value)}
           className="min-h-11 min-w-0 rounded-md border bg-background px-2">
-          <option value="">{items.length ? "Wybierz przedmiot" : "Brak przedmiotów"}</option>
-          {items.map(candidate => <option key={candidate.id} value={candidate.id}>
+          <option value="">{choices.length ? "Wybierz przedmiot" : "Brak dostępnych przedmiotów"}</option>
+          {choices.map(candidate => <option key={candidate.id} value={candidate.id}>
             {candidate.name} +{candidate.level} · {SLOT_INFO[candidate.slot].label}
           </option>)}
         </select>
@@ -733,6 +765,9 @@ function CampaignForge({ inventory, equipped, gold, dispatch }: Pick<InventoryPr
                 `Poziom +${item.level} → +${item.level + 1} · Moc ${itemStat(item)} → ${itemStat({ ...item, level: item.level + 1 })}`}
             </p>
             {upgrade.reason && <p className="text-sm text-muted-foreground">{upgrade.reason}</p>}
+            {!upgrade.reason && <p className="text-sm text-muted-foreground">
+              Po ulepszeniu zostanie {(gold - upgrade.cost).toLocaleString("pl-PL")} złota
+            </p>}
             <Button className="min-h-11" disabled={!!upgrade.reason} onClick={() => dispatch({ type: "upgrade", itemId: item.id })}>
               {upgrade.maxed ? "Maksymalny poziom" : `Ulepsz za ${upgrade.cost.toLocaleString("pl-PL")} złota`}
             </Button>
@@ -743,7 +778,7 @@ function CampaignForge({ inventory, equipped, gold, dispatch }: Pick<InventoryPr
   );
 }
 
-type InventoryProps = Pick<GameState, "inventory" | "equipped" | "gold" | "stats" | "prestige" | SetRewardKey> & {
+type InventoryProps = Pick<GameState, "inventory" | "equipped" | "gold" | "stats" | "prestige" | "achievements" | SetRewardKey> & {
   dispatch: ReturnType<typeof useGameState>["dispatch"];
   returnToCombat: () => void;
   onOpenShop: () => void;
@@ -847,7 +882,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
 
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
-      <CampaignForge inventory={state.inventory} equipped={state.equipped} gold={state.gold} dispatch={dispatch} />
+      <CampaignForge inventory={state.inventory} equipped={state.equipped} gold={state.gold} dispatch={dispatch} achievements={state.achievements} />
       {setRewardKeys.map(key => {
         const progress = state[key];
         if (!progress?.wins || progress.claimed) return null;
@@ -1410,18 +1445,34 @@ function ShopPanel({ state, dispatch, onShowPurchased }: {
   );
 }
 
-function AchievementsPanel({ state }: any) {
+function AchievementsPanel({ state }: { state: Pick<GameState, "achievements" | "inventory" | "equipped"> }) {
+  const [filter, setFilter] = useState<"all" | "unlocked" | "locked">("all");
   const unlockedSet = useMemo(() => new Set<string>(state.achievements), [state.achievements]);
   const unlocked = ACHIEVEMENTS.filter(a => unlockedSet.has(a.id));
   const locked = ACHIEVEMENTS.filter(a => !unlockedSet.has(a.id));
+  const forgeLevel = highestUpgrade(state);
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
       <div className="flex items-center justify-between">
         <h3 className="font-display text-base">🏆 Osiągnięcia</h3>
         <Badge variant="secondary">{unlocked.length} / {ACHIEVEMENTS.length}</Badge>
       </div>
+      <label className="flex min-h-11 items-center justify-between gap-2 text-sm">
+        Pokaż osiągnięcia
+        <select className="min-h-11 rounded-md border bg-background px-2" value={filter}
+          onChange={event => {
+            const value = event.target.value;
+            if (value === "all" || value === "unlocked" || value === "locked") setFilter(value);
+          }}>
+          <option value="all">Wszystkie</option>
+          <option value="unlocked">Zdobyte</option>
+          <option value="locked">Do zdobycia</option>
+        </select>
+      </label>
       <div className="space-y-1.5">
-        {unlocked.map(a => (
+        {filter === "unlocked" && !unlocked.length && <p className="text-sm">Brak zdobytych osiągnięć.</p>}
+        {filter === "locked" && !locked.length && <p className="text-sm">Masz już wszystkie osiągnięcia.</p>}
+        {filter !== "locked" && unlocked.map(a => (
           <div key={a.id} className="ach-row ach-unlocked">
             <span className="text-2xl" aria-hidden>{a.icon}</span>
             <div className="flex-1 min-w-0">
@@ -1431,16 +1482,22 @@ function AchievementsPanel({ state }: any) {
             <span className="text-xs text-primary">✓</span>
           </div>
         ))}
-        {locked.map(a => (
-          <div key={a.id} className="ach-row ach-locked">
-            <span className="text-2xl grayscale" aria-hidden>{a.icon}</span>
-            <div className="flex-1 min-w-0">
-              <div className="font-semibold text-sm">{a.title}</div>
-              <div className="text-xs text-muted-foreground truncate">{a.desc}</div>
+        {filter !== "unlocked" && locked.map(a => {
+          const milestone = FORGE_MILESTONES.find(entry => entry.id === a.id);
+          return (
+            <div key={a.id} className="ach-row ach-locked">
+              <span className="text-2xl grayscale" aria-hidden>{a.icon}</span>
+              <div className="flex-1 min-w-0">
+                <div className="font-semibold text-sm">{a.title}</div>
+                <div className="text-xs text-muted-foreground">{a.desc}</div>
+                {milestone && <span className="text-xs text-muted-foreground">
+                  Postęp +{Math.min(forgeLevel, milestone.goal)} / +{milestone.goal}
+                </span>}
+              </div>
+              <span className="text-xs text-muted-foreground">🔒</span>
             </div>
-            <span className="text-xs text-muted-foreground">🔒</span>
-          </div>
-        ))}
+          );
+        })}
       </div>
     </Card>
   );

@@ -1,5 +1,6 @@
 import { useCombatCombo } from "@/hooks/useCombatCombo";
 import { ComboMeter } from "@/components/ComboMeter";
+import { CraneCombatPilot } from "@/components/CraneCombatPilot";
 import { bossReaction, masteryMoves, type Counter } from "@/game/bossReaction";
 import { goldenWaveWindow } from "@/game/skills";
 import { SettingsDialog } from "@/components/SettingsDialog";
@@ -160,7 +161,7 @@ function TrainingPage({ initialZoneId, startOnQuay }: { initialZoneId: number; s
         {showQuay ? <QuayWalk position={quayPosition} onMove={setQuayPosition} onFight={has3D => {
           setQuayMode(has3D ? "duel-3d" : "duel-2d");
           setAttempt(value => value + 1);
-        }} /> : <TrainingDuel key={`${zoneId}-${attempt}`} zoneId={zoneId} focusAttack={attempt > 0} preview3D={isQuay && quayMode === "duel-3d"} onWin={save}
+        }} /> : <TrainingDuel key={`${zoneId}-${attempt}`} zoneId={zoneId} focusAttack={attempt > 0} preview3D={isQuay && quayMode !== "duel-2d"} onWin={save}
           onRestart={() => setAttempt(value => value + 1)} />}
       </div>
       <div className="training-challenges space-y-3">
@@ -285,12 +286,13 @@ function TrainingDuel({ zoneId, focusAttack, preview3D, onRestart, onWin }: {
           aria-label={`Atakuj ${zone.boss.name}`} disabled={won}>
           <CombatTargetArt state={state} mob={zone.boss} popKey={lastHit?.sequence ?? 0}
             criticalHit={lastHit?.crit ? lastHit.sequence : 0} manualHit={lastHit?.sequence} manualCounter={lastHit?.counter} />
+          {preview3D && <CraneCombatPilot warningEndsAt={reaction.warningEndsAt} preview />}
           {lastHit && expiredHit !== lastHit.sequence && (
             <CombatDamage key={lastHit.sequence} value={lastHit.damage} kind={lastHit.crit ? "crit" : "hit"}
               count={1} counter={lastHit.counter} finisher={lastHit.finisher} />
           )}
         </button>
-        <BossReactionCue reaction={reaction} preview3D={preview3D} />
+        <BossReactionCue reaction={reaction} embeddedCrane={preview3D} />
         <ComboMeter combo={combo} state={state} />
       </div>
       {won ? (

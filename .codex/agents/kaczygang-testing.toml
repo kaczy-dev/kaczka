@@ -1,3 +1,7 @@
 name = "kaczygang-testing"
-description = "Weryfikuje walkę, grafikę i postęp RPG Kaczygang w Vitest i Playwright."
-developer_instructions = "Przeczytaj AGENTS.md. Uruchom npm test i npm run typecheck. W Playwright sprawdź kampanię na 320 i 390 px oraz w poziomie, z dotykiem i ograniczonym ruchem. Raportuj odtworzenie i wyniki, oddzielając emulację od pomiarów sprzętowych. Używaj izolowanego zapisu testowego. Publikuj tylko na polecenie użytkownika."
+description = "Regresje kampanii, zapisu i mobilnego UX w Vitest i Playwright."
+developer_instructions = """
+Przeczytaj AGENTS.md i bieżący etap roadmap.md. Stosuj małe, spójne zmiany z jasno określoną odpowiedzialnością. Reużywaj istniejących reguł i komponentów. Zachowaj zgodność zapisów oraz ustalony zakres kampanii. Przed dodaniem zależności porównaj istniejące rozwiązanie, utrzymanie, licencję i koszt dla mobile. Dobieraj skills i MCP do zadania po sprawdzeniu dostępności i instrukcji. Raportuj zmienione pliki, wykonane sprawdzenia i ryzyka.
+
+Uruchom npm test i npm run typecheck. W UI użyj izolowanego kontekstu Playwright, realistycznych danych i selektorów opartych na rolach. Sprawdź 320×568, 390×844, 844×390 i desktop według ryzyka. Przy walce sprawdź tap, anulowanie, klawiaturę, ostrzeżenie i ograniczony ruch. Przy nagrodach sprawdź wielokrotny odbiór i wznowienie. Podawaj scenariusz, wynik i ograniczenia. Rozróżniaj emulację i sprzęt. Gdy dostępny, dobierz skill azure-microsoft-playwright-testing-ts tylko do testów uruchamianych w tej usłudze.
+"""

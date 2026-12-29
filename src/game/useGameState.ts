@@ -1,6 +1,7 @@
 import { counterMultiplier, type Counter } from "./bossReaction";
 import { enemyPhase } from "./enemyTraits";
 import { extendRusalkaWhirlwind, rusalkaSetCount } from "./rusalkaSet";
+import { applyPendingLoadout, captureLoadout, readLoadouts, type Bank, type Loadouts } from "./loadouts";
 import { campaignWaveTalentMultiplier, campaignTalentLevel, campaignTalents, type CampaignTalent } from "./campaignTalents";
 import { campaignTalentTiers, readAdvancedCampaignTalents, talentCooldownReduction, type AdvancedCampaignTalents } from "./campaignTalents";
 import { brokenEquipmentSet, portSetCount, portWaveMultiplier, type PortRewardSlot } from "./portSet";
@@ -133,6 +134,8 @@ export interface GameState {
   furyStyle: FuryStyle;
   waveStyle: WaveStyle;
   campaignTalent?: CampaignTalent;
+  loadouts?: Loadouts;
+  pendingLoadout?: Bank;
   advancedCampaignTalents?: AdvancedCampaignTalents;
   portWave?: "ready" | "spent";
   portReward?: SetRewardProgress;
@@ -159,6 +162,8 @@ export interface GameState {
 }
 
 type Action =
+  | { type: "saveLoadout"; bank: Bank }
+  | { type: "selectLoadout"; bank?: Bank }
   | { type: "setRoundTarget"; target: number }
   | { type: "tick"; dt: number; campaign?: boolean }
   | { type: "click"; dmg?: number; crit?: boolean; combo?: number; counter?: Counter; at?: number; campaign?: boolean }
@@ -289,7 +294,7 @@ export function canFinishBoss(state: Pick<GameState, "mobIndex" | "mobHp" | "mob
     state.mobHp > 0 && state.mobHp <= state.mobMaxHp * .1;
 }
 
-export function rollAttack(state: GameState, combo: number, now: number, roll: number, counter: Counter = false) {
+export function rollAttack(state: GameState, combo: number, now: number, roll: number, counter: Counter = false, directionBonus = false) {
   const mults = activeMultipliers(state.skills, now);
   let localBonus = 0;
   if (state.skills.furia.activeUntil > now) {
@@ -306,7 +311,7 @@ export function rollAttack(state: GameState, combo: number, now: number, roll: n
   const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus + (phase?.criticalChanceBonus ?? 0));
   const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus(combo) * base;
   const adjusted = applyEnemyTrait(state, dmg, combo, crit, now, phase);
-  const damage = counter ? Math.round(adjusted * counterMultiplier(counter)) : adjusted;
+  const damage = counter ? Math.round(adjusted * counterMultiplier(counter, directionBonus)) : adjusted;
   const finisher = canFinishBoss(state, combo) && damage < state.mobHp &&
     Math.floor(damage * 1.5) >= state.mobHp;
   return { dmg: finisher ? state.mobHp : damage, crit, ...(finisher ? { finisher: true } : {}) };
@@ -435,12 +440,16 @@ export function hydrate(raw: any): GameState {
   const base = initialState();
   const roundsWon = loaded?.totals?.roundsWon ?? 0;
   const expedition = currentExpedition(loaded?.expedition, roundsWon);
+  const loadouts = readLoadouts(loaded.loadouts);
+  const pending = loaded.pendingLoadout;
   const merged: GameState = {
     ...base,
     ...loaded,
     unlockedZone: Math.max(loaded?.unlockedZone ?? 0, ...ZONES.filter(z => z.unlockLevel <= (loaded?.level ?? 1)).map(zoneTier)),
     stats: { ...base.stats, ...(loaded?.stats ?? {}) },
     equipped: { ...(loaded?.equipped ?? {}) },
+    loadouts,
+    pendingLoadout: (pending === "A" || pending === "B") && loadouts[pending as Bank] ? pending : undefined,
     totals: { ...emptyTotals(), ...(loaded?.totals ?? {}) },
     achievements: Array.isArray(loaded?.achievements) ? loaded.achievements : [],
     autoSellCommon: !!loaded?.autoSellCommon,
@@ -710,6 +719,7 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
     }
   }
 
+  if (opts.campaign && newState.pendingLoadout) newState = applyPendingLoadout(newState);
   return { state: newState, killed: true, goldGain: gold, xpGain: xp, wasBoss: isBoss };
 }
 
@@ -779,6 +789,15 @@ function baseReducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "load": return action.state;
     case "reset": return initialState();
+    case "saveLoadout":
+      if (state.pendingLoadout === action.bank) return state;
+      return { ...state, loadouts: { ...state.loadouts, [action.bank]: captureLoadout(state) } };
+    case "selectLoadout": {
+      if (!action.bank) return { ...state, pendingLoadout: undefined };
+      if (!state.loadouts?.[action.bank]) return state;
+      const queued = { ...state, pendingLoadout: action.bank };
+      return state.mobHp === state.mobMaxHp ? applyPendingLoadout(queued) : queued;
+    }
     case "setAdvancedCampaignTalent": {
       const { tier, talent } = action.choice;
       if (state.level < tier || !campaignTalentTiers[tier].some(option => option.id === talent)) return state;
@@ -1319,9 +1338,9 @@ export function useGameState(mode: "campaign" | "standard" = "standard") {
   }, [loaded, state]);
 
   /** Wykonaj klik z rzutem krytycznym — zwraca info dla UI. */
-  function performClick(combo = 0, counter: Counter = false) {
+  function performClick(combo = 0, counter: Counter = false, directionBonus = false) {
     const at = Date.now();
-    const hit = rollAttack(state, combo, at, Math.random(), counter);
+    const hit = rollAttack(state, combo, at, Math.random(), counter, mode === "campaign" && directionBonus);
     const strike = mode === "campaign" ? { combo, counter, at, campaign: true } : {};
     dispatch({ type: "click", dmg: hit.dmg, crit: hit.crit, ...strike });
     return hit;

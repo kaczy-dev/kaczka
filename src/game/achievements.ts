@@ -1,5 +1,6 @@
 // Lekki system osiągnięć — czysty pure-function check po każdej akcji reducera.
 import type { GameState } from "./useGameState";
+import { MAX_UPGRADE } from "./data";
 
 export interface Achievement {
   id: string;
@@ -7,6 +8,19 @@ export interface Achievement {
   desc: string;
   icon: string;
   check: (s: GameState) => boolean;
+}
+
+export const FORGE_MILESTONES = [
+  { id: "forge_apprentice", goal: 3, icon: "⚒️", title: "Czeladnik kuźni" },
+  { id: "forge_journeyman", goal: 5, icon: "🔥", title: "Kowal Gangu" },
+  { id: "max_upgrade", goal: MAX_UPGRADE, icon: "🔨", title: "Maksymalny Kowal" },
+] as const;
+
+type ForgeState = Pick<GameState, "inventory" | "equipped">;
+
+export function highestUpgrade({ inventory, equipped }: ForgeState): number {
+  const inventoryLevel = inventory.reduce((highest, item) => Math.max(highest, item.level), 0);
+  return Object.values(equipped).reduce((highest, item) => Math.max(highest, item?.level ?? 0), inventoryLevel);
 }
 
 export const ACHIEVEMENTS: Achievement[] = [
@@ -24,8 +38,11 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: "level_50",     icon: "🔥", title: "Pióro Mistrza",        desc: "Osiągnij 50. poziom.",                    check: s => s.level >= 50 },
   { id: "legendary",    icon: "🦆", title: "Złota Kaczka",         desc: "Zdobądź przedmiot legendarny.",           check: s =>
       [...s.inventory, ...Object.values(s.equipped)].some(i => i?.tier === "duck") },
-  { id: "max_upgrade",  icon: "🔨", title: "Maksymalny Kowal",     desc: "Ulepsz dowolny przedmiot do +10.",        check: s =>
-      [...s.inventory, ...Object.values(s.equipped)].some(i => (i?.level ?? 0) >= 10) },
+  ...FORGE_MILESTONES.map(milestone => ({
+    ...milestone,
+    desc: `Ulepsz dowolny przedmiot do +${milestone.goal}.`,
+    check: (state: GameState) => highestUpgrade(state) >= milestone.goal,
+  })),
   { id: "full_set",     icon: "🛡️", title: "Pełen Komplet",        desc: "Załóż przedmiot w każdy slot.",           check: s =>
       ["weapon","helmet","armor","amulet"].every(sl => (s.equipped as any)[sl]) },
   { id: "explorer",     icon: "🗺️", title: "Odkrywca Bagien",     desc: "Odblokuj wszystkie strefy.",              check: s => s.unlockedZone >= 4 },

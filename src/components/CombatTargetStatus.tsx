@@ -1,4 +1,6 @@
 import { enemyPhase } from "@/game/enemyTraits";
+import { bossReaction, masteryMoves } from "@/game/bossReaction";
+import "./campaign-hud.css";
 import { BarTooltip } from "@/components/BarTooltip";
 import { EnemyHealth } from "@/components/EnemyHealth";
 import { MobAffixChip } from "@/components/MobAffixChip";
@@ -18,6 +20,7 @@ type Props = {
 
 export function CombatTargetStatus({ state, name, boss, stats, reactionActive, counters, campaign }: Props) {
   const trait = enemyPhase(state);
+  const moves = campaign && boss ? bossReaction(state.zoneId, state.mobIndex) : undefined;
   const lowHealth = state.mobHp > 0 && state.mobHp < state.mobMaxHp * .25;
   const wave = boss && state.mobHp > 0 && state.level >= SKILL_BY_ID.fala.unlockLevel ? goldenWaveWindow(state) : null;
   // Keep the hint's footprint during a dodge so the controls stay under the thumb.
@@ -55,6 +58,7 @@ export function CombatTargetStatus({ state, name, boss, stats, reactionActive, c
           max={state.mobMaxHp}
           boss={boss}
           showPercent={campaign && boss}
+          moves={moves ? masteryMoves(moves) : undefined}
           wave={wave}
         />
       </BarTooltip>

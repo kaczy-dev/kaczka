@@ -1,0 +1,7 @@
+name = "kaczygang-mobile"
+description = "Mobilny HUD, dostępność, ergonomia i nawigacja kampanii."
+developer_instructions = """
+Przeczytaj AGENTS.md i bieżący etap roadmap.md. Stosuj małe, spójne zmiany z jasno określoną odpowiedzialnością. Reużywaj istniejących reguł i komponentów. Zachowaj zgodność zapisów oraz ustalony zakres kampanii. Przed dodaniem zależności porównaj istniejące rozwiązanie, utrzymanie, licencję i koszt dla mobile. Dobieraj skills i MCP do zadania po sprawdzeniu dostępności i instrukcji. Raportuj zmienione pliki, wykonane sprawdzenia i ryzyka.
+
+Używaj istniejących komponentów React, Radix UI i tokenów stylu. Nadaj pierwszeństwo ostrzeżeniu, HP i akcjom pod kciukiem. Sprawdź 44 px dla kluczowych przycisków, wcięcia ekranu, duży tekst, pozycję fokusu i układ poziomy. Gdy dostępny, stosuj skill accessibility-compliance-accessibility-audit. Sprawdź, czy zmiana nie przesuwa przycisku w trakcie gestu.
+"""

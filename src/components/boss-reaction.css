@@ -116,11 +116,6 @@
     outline-offset: 2px;
     font-weight: 900;
   }
-  /* Keep the hook's dashed landing marker off the warning text. */
-  .home-combat .boss-reaction-cue[data-kind="hook"][data-phase="warning"]::before {
-    inset: auto 30% calc(100% + .2rem);
-    height: .7rem;
-  }
   .home-combat .boss-warning-timer {
     height: 5px;
     background: #483928;
@@ -175,7 +170,7 @@ html.left-handed .home-combat .combat-actions.lefty-swap {
 }
 html.left-handed .home-combat .combat-actions.lefty-swap .boss-dodge { order: -1; }
 
-.boss-reaction-cue[data-phase="warning"]::before {
+.boss-reaction-cue[data-phase="warning"]:not([data-kind="hook"])::before {
   content: "";
   position: absolute;
   inset: auto -12% .9rem;
@@ -192,6 +187,12 @@ html.left-handed .home-combat .combat-actions.lefty-swap .boss-dodge { order: -1
   border: 3px solid #fff3da;
   background: #d45843;
   box-shadow: 0 .45rem 0 -.31rem #fff3da;
+}
+
+.boss-reaction-cue[data-kind="ticket"][data-phase="warning"][data-second-move]::before {
+  border-style: double;
+  border-width: 4px;
+  background: #865810;
 }
 
 .boss-reaction-cue[data-kind="ripple"][data-phase="warning"] {
@@ -299,6 +300,31 @@ html.left-handed .home-combat .combat-actions.lefty-swap .boss-dodge { order: -1
   border-left: 2px solid #ffdb91;
 }
 
+.boss-hook-shadow {
+  position: absolute;
+  inset: auto 30% calc(100% + .35rem);
+  height: .65rem;
+  border: 1px solid #ffc96e;
+  border-radius: 50%;
+  background: #070d18db;
+}
+
+.boss-reaction-cue[data-phase="counter"] .boss-hook-shadow {
+  border-color: #9de8c2;
+  background: #133a31;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .boss-hook-shadow {
+    animation: hook-shadow-window var(--hook-window) linear var(--hook-delay) both;
+  }
+}
+
+@keyframes hook-shadow-window {
+  from { transform: scaleX(1.45); }
+  to { transform: scaleX(.55); }
+}
+
 .boss-reaction-cue[data-kind="hook"]:is([data-phase="dodged"], [data-phase="missed"])::before {
   content: "";
   position: absolute;
@@ -377,9 +403,6 @@ html.left-handed .home-combat .combat-actions.lefty-swap .boss-dodge { order: -1
     animation: boss-stagger .43s ease-out both;
   }
 
-  html:not(.reduce-motion, .high-contrast) .boss-reaction-cue[data-kind="hook"][data-phase="warning"]::before {
-    animation: hook-target .9s linear both;
-  }
   html:not(.reduce-motion, .high-contrast) .boss-hook {
     animation: hook-drop .9s cubic-bezier(.68, .01, .93, .61) both;
   }
@@ -414,10 +437,6 @@ html.left-handed .home-combat .combat-actions.lefty-swap .boss-dodge { order: -1
   }
 }
 
-@keyframes hook-target {
-  from { transform: scale(1.45); }
-  to { transform: scale(.85); }
-}
 @keyframes hook-drop {
   from { transform: translateY(-2rem); }
   to { transform: translateY(.15rem); }

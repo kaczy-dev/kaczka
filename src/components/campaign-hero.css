@@ -1,0 +1,144 @@
+.campaign-hero,
+.campaign-riposte {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+}
+
+.campaign-hero {
+  width: min(28%, 14svh, 8rem);
+  aspect-ratio: 1;
+  left: 1%;
+  bottom: 5%;
+  --hero-light: #ffda84;
+  --evade: -17%;
+}
+
+/* Preserve the lane below the enemy for the timed warning and combo. */
+.arena-stage:has(> .boss-reaction-cue) .campaign-hero {
+  bottom: clamp(3.2rem, 8svh, 4.7rem);
+}
+
+/* These maps frame the opponent on the left. Mirror art, never input. */
+@media (max-width: 767px) and (orientation: portrait) {
+  :is(
+      [data-city-arena="szmaragdowe"],
+      [data-city-arena="dworzec-niebuszewo"],
+      [data-city-arena="zamek"],
+      [data-city-arena="pub-klatka-43"]
+    )
+    .campaign-hero {
+    left: auto;
+    right: 1%;
+    --evade: 17%;
+  }
+  :is(
+      [data-city-arena="szmaragdowe"],
+      [data-city-arena="dworzec-niebuszewo"],
+      [data-city-arena="zamek"],
+      [data-city-arena="pub-klatka-43"]
+    )
+    .campaign-hero-facing {
+    transform: scaleX(-1);
+  }
+}
+
+.campaign-hero-stride {
+  position: relative;
+  transform-origin: 50% 92%;
+}
+.campaign-hero-stride img {
+  position: relative;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2px 2px #071326d9) drop-shadow(0 0 1px var(--hero-light));
+}
+.campaign-hero-stride::before {
+  content: "";
+  position: absolute;
+  inset: 84% 7% -2%;
+  background: radial-gradient(ellipse, #071326ed, #06122488 42%, transparent 72%);
+}
+
+.arena-stage[data-dodge-direction="right"] .campaign-hero {
+  --evade: 23%;
+}
+.arena-stage[data-dodge-direction="left"] .campaign-hero {
+  --evade: -17%;
+}
+.arena-stage[data-direction-bonus="true"] .campaign-hero {
+  --hero-light: #68ffdc;
+}
+
+.campaign-riposte {
+  display: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) {
+    .arena-stage:is([data-phase="dodged"], [data-phase="counter"]) .campaign-hero {
+      animation: hero-evade 330ms ease-out;
+    }
+    .campaign-hero-stride[data-action] {
+      animation: hero-lunge 245ms cubic-bezier(0.18, 0.72, 0.23, 1);
+    }
+    .campaign-hero-stride[data-action="counter"] {
+      animation-duration: 390ms;
+      --lunge: 47%;
+    }
+    .campaign-riposte {
+      display: block;
+      left: 35%;
+      bottom: 3.7rem;
+      width: min(10%, 6svh, 3rem);
+      animation: hook-rebound 450ms ease-out both;
+    }
+    .arena-stage[data-perfect-counter="true"] .campaign-riposte::before {
+      content: "";
+      position: absolute;
+      inset: 65% -160% -12%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, #fff8cc, #ffc14a99 24%, transparent 70%);
+      animation: quay-glint 440ms ease-out both;
+    }
+  }
+}
+
+@keyframes hero-evade {
+  32% {
+    transform: translate(var(--evade), -14%) rotate(-9deg);
+  }
+  68% {
+    transform: translate(var(--evade), 0) scale(1.05, 0.94);
+  }
+}
+@keyframes hero-lunge {
+  26% {
+    transform: translate(var(--lunge, 29%), -7%) rotate(12deg);
+  }
+  61% {
+    transform: translate(10%, 1%) rotate(-4deg);
+  }
+}
+@keyframes hook-rebound {
+  from {
+    transform: translate(-75%, 10%) rotate(-25deg);
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(115%, -135%) rotate(54deg);
+    opacity: 0;
+  }
+}
+@keyframes quay-glint {
+  from {
+    transform: scaleX(0.3);
+  }
+  to {
+    transform: scaleX(1.7);
+    opacity: 0;
+  }
+}

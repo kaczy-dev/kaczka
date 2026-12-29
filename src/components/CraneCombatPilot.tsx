@@ -9,8 +9,9 @@ const combatFrameInterval = 1000 / 30;
 export function CraneCombatPilot({ warningEndsAt, preview = false }: { warningEndsAt: number | null; preview?: boolean }) {
   const [enabled, setEnabled] = useState(false);
   const [ready, setReady] = useState(false);
-  const host = useRef<HTMLDivElement>(null);
+  const host = useRef<HTMLSpanElement>(null);
   const view = useRef<AnimatedCraneView>(null);
+  const hookPosition = useRef(0);
 
   useEffect(() => {
     if (!preview && new URLSearchParams(location.search).get("crane") !== "3d") {
@@ -56,6 +57,7 @@ export function CraneCombatPilot({ warningEndsAt, preview = false }: { warningEn
       target.removeEventListener("webglcontextlost", lostContext, true);
       view.current?.destroy();
       view.current = null;
+      hookPosition.current = 0;
       setReady(false);
     };
   }, [enabled]);
@@ -64,21 +66,24 @@ export function CraneCombatPilot({ warningEndsAt, preview = false }: { warningEn
     const instance = view.current;
     const target = host.current;
     if (!ready || !instance || !target) return;
-    if (warningEndsAt === null) {
-      instance.lowerHook(0);
-      return;
-    }
+    const initial = hookPosition.current;
+    if (warningEndsAt === null && initial === 0) return;
+    const returnStart = performance.now();
     let frame = 0;
     let lastDraw = -Infinity;
     let inView = typeof IntersectionObserver === "undefined";
     const draw = (now: number) => {
       if (!inView || document.hidden) return;
-      const progress = 1 - Math.min(1, Math.max(0, (warningEndsAt - now) / warningWindow));
-      if (progress === 1 || now - lastDraw >= combatFrameInterval - 1) {
+      const elapsed = warningEndsAt === null
+        ? (now - returnStart) / 420
+        : 1 - (warningEndsAt - now) / warningWindow;
+      const t = Math.min(1, Math.max(0, elapsed));
+      if (t === 1 || now - lastDraw >= combatFrameInterval - 1) {
         lastDraw = now;
-        instance.lowerHook(progress);
+        hookPosition.current = warningEndsAt === null ? initial * (1 - t * t * (3 - 2 * t)) : t;
+        instance.lowerHook(hookPosition.current);
       }
-      if (progress < 1) frame = requestAnimationFrame(draw);
+      if (t < 1) frame = requestAnimationFrame(draw);
     };
     const syncVisibility = () => {
       cancelAnimationFrame(frame);
@@ -98,5 +103,5 @@ export function CraneCombatPilot({ warningEndsAt, preview = false }: { warningEn
     };
   }, [ready, warningEndsAt]);
 
-  return enabled ? <div ref={host} aria-hidden="true" className="crane-combat-pilot" /> : null;
+  return enabled ? <span ref={host} aria-hidden="true" data-ready={ready} className="crane-combat-pilot" /> : null;
 }

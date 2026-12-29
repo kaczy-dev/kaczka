@@ -10,6 +10,8 @@ export type QuestMetric =
   | "drops"
   | "skillCasts"
   | "upgrades"
+  | "dmgDealt"
+  | "roundsWon"
   | "furyWaves";
 
 export interface QuestTemplate {
@@ -34,9 +36,16 @@ export const QUEST_TEMPLATES: QuestTemplate[] = [
   { metric: "skillCasts", icon: "✨", base: 6,   reward: 1.4, label: (t) => `Użyj ${t}× umiejętności` },
   { metric: "furyWaves", icon: "🌊", base: 2, reward: 1.6, minLevel: 5, maxTarget: 3, label: (t) => `Użyj ${t}× Złotej Fali podczas Furii` },
   { metric: "upgrades",   icon: "🔨", base: 4,   reward: 1.4, label: (t) => `Ulepsz ekwipunek ${t}×` },
+  { metric: "dmgDealt", icon: "🎯", base: 175, reward: 1.2, label: (t) => `Zadaj ${t.toLocaleString("pl-PL")} obrażeń` },
 ];
 
-export const QUESTS_PER_DAY = 3;
+const dailyChallenge: QuestTemplate = {
+  metric: "roundsWon", icon: "🏁", base: 1, reward: 2,
+  label: () => "Wygraj rundę w kampanii",
+};
+
+const rotatingQuestsPerDay = 3;
+export const QUESTS_PER_DAY = rotatingQuestsPerDay + 1;
 
 export interface DailyQuest {
   id: string;
@@ -92,7 +101,7 @@ export function rollDailyQuests(day: string, level: number): DailyQuest[] {
   const picked: DailyQuest[] = [];
   const lvlScale = 1 + Math.max(0, level - 1) * 0.12;
 
-  for (let i = 0; i < QUESTS_PER_DAY && pool.length > 0; i++) {
+  for (let i = 0; i < rotatingQuestsPerDay && pool.length > 0; i++) {
     const idx = Math.floor(rnd() * pool.length);
     const tpl = pool.splice(idx, 1)[0];
     const variance = 0.85 + rnd() * 0.45; // 0.85 – 1.30
@@ -107,10 +116,19 @@ export function rollDailyQuests(day: string, level: number): DailyQuest[] {
       claimed: false,
     });
   }
+  picked.push({
+    id: `${day}-${dailyChallenge.metric}`,
+    metric: dailyChallenge.metric,
+    target: dailyChallenge.base,
+    rewardGold: Math.round(70 * dailyChallenge.reward * lvlScale),
+    rewardXp: Math.round(30 * dailyChallenge.reward * lvlScale),
+    claimed: false,
+  });
   return picked;
 }
 
 export function templateFor(metric: QuestMetric): QuestTemplate {
+  if (metric === dailyChallenge.metric) return dailyChallenge;
   return QUEST_TEMPLATES.find((t) => t.metric === metric)!;
 }
 
@@ -130,7 +148,28 @@ export function isQuestComplete(q: DailyQuest, totals: Record<string, number>, b
 }
 
 export function questPct(q: DailyQuest, totals: Record<string, number>, baseline: Record<string, number>): number {
-  return Math.min(100, Math.round((questProgress(q, totals, baseline) / q.target) * 100));
+  return Math.min(100, Math.floor((questProgress(q, totals, baseline) / q.target) * 100));
+}
+
+export function prioritizeDailyQuests(
+  quests: readonly DailyQuest[],
+  totals: Record<string, number>,
+  baseline: Record<string, number>,
+) {
+  const ready: DailyQuest[] = [];
+  const active: DailyQuest[] = [];
+  const claimed: DailyQuest[] = [];
+  for (const quest of quests) {
+    if (quest.claimed) claimed.push(quest);
+    else if (isQuestComplete(quest, totals, baseline)) ready.push(quest);
+    else active.push(quest);
+  }
+  const next = active.reduce<DailyQuest | undefined>((closest, quest) => {
+    if (!closest || questProgress(quest, totals, baseline) / quest.target >
+      questProgress(closest, totals, baseline) / closest.target) return quest;
+    return closest;
+  }, undefined);
+  return { ready, active, claimed, next };
 }
 
 /** Czy poprzedni dzień = wczoraj względem podanego (do serii). */
