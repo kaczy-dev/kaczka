@@ -1,3 +1,7 @@
+import { FinisherImpact } from "@/components/FinisherImpact";
+import { gems, hasSocket } from "@/game/campaignBranches";
+import { legendaryRecipe } from "@/game/campaignLegends";
+import { forgeBudget, forgeTrait } from "@/game/campaignForge";
 import { useCombatCombo } from "@/hooks/useCombatCombo";
 import { campaignComboTalentMs } from "@/game/campaignTalents";
 import type { CSSProperties } from "react";
@@ -485,13 +489,14 @@ function KaczygangPage() {
               supporterWave={portowcyDopingActive(zone.landmark, state.totals.roundsWon, state.round)}
             />
           )}
+          {loaded && <FinisherImpact wave={state.skills.fala} />}
           {zone.landmark && (
             <div className="city-discovery-trigger">
               <CityDiscovery key={zone.landmark} landmark={zone.landmark} unlockedZone={state.unlockedZone} />
             </div>
           )}
           {zone.landmark === "lucznicza" && <LuczniczaCorner />}
-          <CombatTargetStatus campaign state={state} reactionActive={reaction.phase !== "idle"} counters={reaction.counters} name={currentMob.name} boss={isBoss} stats={[
+          <CombatTargetStatus campaign state={state} reactionActive={reaction.phase !== "idle"} counters={state.bossParries ?? reaction.counters} name={currentMob.name} boss={isBoss} stats={[
             { label: "Twój dmg", value: `${clickDmg} / klik`, accent: "primary" },
             { label: "Auto DPS", value: `${dps}/s`, accent: "gold" },
             { label: "Szansa krytu", value: `${Math.round(critChance * 100)}% × ${critMult.toFixed(1)}`, accent: "destructive" },
@@ -735,11 +740,14 @@ function inventoryUpgrade(item: Item, gold: number) {
   return { cost, maxed, reason };
 }
 
-function CampaignForge({ inventory, equipped, gold, dispatch, achievements, forgeItem: selectedId, onForgeItem: setSelectedId }: Pick<InventoryProps, "inventory" | "equipped" | "gold" | "dispatch" | "achievements" | "forgeItem" | "onForgeItem">) {
+function CampaignForge({ inventory, equipped, gold, dispatch, achievements, forgeItem: selectedId, onForgeItem: setSelectedId, ...progress }: Pick<InventoryProps, SetRewardKey | "inventory" | "equipped" | "gold" | "dispatch" | "achievements" | "forgeItem" | "onForgeItem">) {
   const [affordableOnly, setAffordableOnly] = useState(false);
   const items = [...Object.values(equipped), ...inventory];
   const item = items.find(candidate => candidate.id === selectedId);
   const upgrade = item && inventoryUpgrade(item, gold);
+  const recipe = item && legendaryRecipe({ ...progress, gold }, item);
+  const trait = item && forgeTrait(item);
+  const budget = item && item.level < 5 ? forgeBudget(item) : 0;
   const bestLevel = highestUpgrade({ inventory, equipped });
   const milestone = FORGE_MILESTONES.find(entry => !achievements.includes(entry.id));
   const choices = affordableOnly
@@ -788,7 +796,49 @@ function CampaignForge({ inventory, equipped, gold, dispatch, achievements, forg
             <Button className="min-h-11" disabled={!!upgrade.reason} onClick={() => dispatch({ type: "upgrade", itemId: item.id })}>
               {upgrade.maxed ? "Maksymalny poziom" : `Ulepsz za ${upgrade.cost.toLocaleString("pl-PL")} złota`}
             </Button>
+            {budget > 0 && <p className="text-sm">Łącznie do +5 · {budget.toLocaleString("pl-PL")} złota
+              {budget > gold && <> · brakuje {(budget - gold).toLocaleString("pl-PL")}</>}
+            </p>}
+            {item.level < 4 && budget > 0 && gold >= budget && (
+              <details key={item.id + ":" + item.level} className="rounded-xl border p-2 text-sm">
+                <summary className="min-h-11 cursor-pointer py-3 font-semibold">Ulepsz od razu do +5</summary>
+                <p>{item.name} · Moc {itemStat(item)} → {itemStat({ ...item, level: 5 })}</p>
+                <p>Zostanie {(gold - budget).toLocaleString("pl-PL")} złota.</p>
+                <Button className="mt-2 min-h-11 w-full" onClick={() => dispatch({ type: "upgrade", itemId: item.id, toFive: true })}>
+                  Potwierdź · {budget.toLocaleString("pl-PL")} złota
+                </Button>
+              </details>
+            )}
+            {recipe && <div className="grid gap-1 rounded-xl border border-amber-400/40 p-3 text-sm">
+              <strong className="text-amber-400">Legenda · {setRewards[recipe.key].title}</strong>
+              {item.tier === "duck" ? <p role="status">Legendarny przedmiot · od +5 wspiera mistrzostwo II.</p> : <>
+                <p>Boss {setRewards[recipe.key].place} · {recipe.wins}/{setRewardWins} · wymagany poziom przedmiotu +5</p>
+                <p>Moc {itemStat(item)} → {itemStat({ ...item, tier:"duck" })} · koszt {recipe.cost.toLocaleString("pl-PL")} złota</p>
+                {gold < recipe.cost && <p>Brakuje {(recipe.cost - gold).toLocaleString("pl-PL")} złota.</p>}
+                {recipe.ready && <details key={item.id}>
+                  <summary className="min-h-11 cursor-pointer py-3 font-semibold">Przekuj w legendę</summary>
+                  <p>Zostanie {(gold - recipe.cost).toLocaleString("pl-PL")} złota. Zachowasz grawerunek i poziom. Kolejne ulepszenia będą droższe.</p>
+                  <Button className="mt-2 min-h-11 w-full" onClick={() => dispatch({type:"forgeLegend",itemId:item.id})}>Potwierdź przekucie</Button>
+                </details>}
+              </>}
+            </div>}
+            {trait && <div role="status" className="rounded-xl border border-amber-400/40 bg-amber-400/5 p-3 text-sm">
+              <strong className="text-amber-400">Cecha +5 · {item.level < 5 ? "Do odblokowania" :
+                equipped[item.slot]?.id === item.id ? "Założono" : "Załóż przedmiot"}</strong>
+              <p>{trait}</p>
+            </div>}
             {item.level === 4 && <p className="text-sm">Na +5 wybierzesz za darmo +50 ms do combo lub o 1 s szybsze odnowienie Fali.</p>}
+            {item.tier === "duck" && !hasSocket(item) && <p className="text-sm">Na +7 odblokujesz gniazdo klejnotu.</p>}
+            {hasSocket(item) && <fieldset className="grid gap-2 rounded-xl border border-primary/40 p-3">
+              <legend className="px-1 font-semibold">Klejnot +7</legend>
+              <p className="text-sm">Załóż przedmiot i użyj Fali, by wydłużyć aktywną umiejętność. Zmiana jest darmowa. Ten sam klejnot działa tylko raz.</p>
+              {(["amber", "emerald"] as const).map(gem => <Button key={gem}
+                aria-pressed={item.gem === gem} variant={item.gem === gem ? "default" : "outline"}
+                className="min-h-11 whitespace-normal"
+                onClick={() => dispatch({type:"socketGem",itemId:item.id,gem})}>
+                {item.gem === gem && "✓ "}{gems[gem]}
+              </Button>)}
+            </fieldset>}
             {item.level >= 5 && <fieldset className="grid gap-2 rounded-xl border border-primary/40 p-3">
               <legend className="px-1 font-semibold">Grawerunek +5</legend>
               <p className="text-sm">Bezpłatna zmiana. Premia działa po założeniu w kampanii.</p>
@@ -913,7 +963,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
 
   return (
     <Card className="p-2 sm:p-3 mt-2 space-y-3">
-      <CampaignForge inventory={state.inventory} equipped={state.equipped} gold={state.gold} dispatch={dispatch} achievements={state.achievements}
+      <CampaignForge portReward={state.portReward} streetReward={state.streetReward} rusalkaReward={state.rusalkaReward} inventory={state.inventory} equipped={state.equipped} gold={state.gold} dispatch={dispatch} achievements={state.achievements}
         forgeItem={state.forgeItem} onForgeItem={state.onForgeItem} />
       {setRewardKeys.map(key => {
         const progress = state[key];

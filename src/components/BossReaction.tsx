@@ -62,7 +62,7 @@ export function BossReactionCue({ reaction, embeddedCrane = false }: { reaction:
         <span className="boss-reaction-message">
           {reaction.phase === "warning" && <strong>Unik{reaction.dodgeTarget && (reaction.dodgeTarget === "left" ? " w lewo" : " w prawo")}</strong>}
           {reaction.directional && reaction.perfect && <span aria-hidden="true">★</span>}
-          <span>{text}</span>
+          <span>{reaction.phase === "warning" && reaction.move.phaseNumber && `${reaction.move.phaseNumber}/3 · `}{text}</span>
         </span>
       )}
       {reaction.phase === "warning" && <ReactionTimer />}

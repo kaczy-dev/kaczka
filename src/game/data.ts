@@ -132,7 +132,7 @@ export const ZONES: Zone[] = [
       { name: "Kaczor od skrzynek", variant: "crate", emoji: "🥬", art: "mallard", hpMul: 1.4, goldMul: 1.25, xpMul: 1.2 },
     ],
     boss: { name: "Król Straganów", emoji: "🦆", hpMul: 11, goldMul: 7, xpMul: 6 },
-    souvenirs: { weapon: ["Mosiężna waga"], amulet: ["Żeton sprzedawcy"] },
+    souvenirs: { helmet: ["Czapka licytatora"], weapon: ["Mosiężna waga"], amulet: ["Żeton sprzedawcy"] },
   },
   {
     id: 9, name: "Pub Klatka 43", landmark: "pub-klatka-43", unlockLevel: 12, passport: false,
@@ -143,7 +143,7 @@ export const ZONES: Zone[] = [
       { name: "Stały bywalec", variant: "regular", emoji: "🦆", art: "mallard", hpMul: 1.4, goldMul: 1.3, xpMul: 1.2 },
     ],
     boss: { name: "Bramkarz z Klatki", emoji: "🦆", hpMul: 13, goldMul: 9, xpMul: 8 },
-    souvenirs: { helmet: [streetPieces.helmet], armor: ["Kurtka bramkarza"], amulet: ["Brelok Klatki 43"] },
+    souvenirs: { weapon: ["Otwieracz bramkarza"], helmet: [streetPieces.helmet], armor: ["Kurtka bramkarza"], amulet: ["Brelok Klatki 43"] },
   },
 ];
 
@@ -188,6 +188,7 @@ export interface Item {
   baseStat: number;     // raw stat at +0
   itemLevel: number;    // generation power (zone-based)
   saleLocked?: boolean;
+  gem?: "amber" | "emerald";
   imprint?: "tempo" | "tide";
 }
 

@@ -1,3 +1,4 @@
+import { evolutionUnlocked, evolutions } from "@/game/campaignEvolutions";
 import { lazy, Suspense, useState } from "react";
 import { KeyboardHints } from "@/components/KeyboardHints";
 import { CampaignLoadouts } from "./CampaignLoadouts";
@@ -141,6 +142,18 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg, onFight, on
         ))}
       </Card>
 
+      <Card className="space-y-2 p-3">
+        <h3 className="font-display text-base">Ewolucje · walki z bossami</h3>
+        {(["furia", "wir", "fala"] as const).map(id => {
+          const evo = evolutions[id];
+          const unlocked = evolutionUnlocked(state, id);
+          return <div key={id} className="rounded-xl border bg-muted/20 p-3 text-sm">
+            <strong className={unlocked ? "text-primary" : ""}>{unlocked && "✓ "}{evo.name}</strong>
+            {!unlocked && <p className="text-xs text-muted-foreground">Poziom {evo.level} · pokonani bossowie {Math.min(t.bossKills, evo.kills)}/{evo.kills}</p>}
+            <p>{evo.description}</p>
+          </div>;
+        })}
+      </Card>
       <Card className="space-y-2 p-3">
         <h3 className="font-display text-base">Furia Dzioba · kampania</h3>
         {t.bossKills === 0 ? <p className="text-sm">Pokonaj pierwszego bossa, żeby wybrać specjalizację.</p> : (

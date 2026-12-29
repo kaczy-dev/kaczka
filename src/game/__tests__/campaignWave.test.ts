@@ -71,3 +71,80 @@ it("applies only the mastered active path and checks each relic independently", 
   state.mastery.counter = 1;
   expect(campaignWave(state,1,100)).toMatchObject({cooldown:32000, effects:""});
 });
+
+it("reforges only eligible items once and preserves the reward, engraving and loadout identity", () => {
+  const state = player();
+  state.gold = 3000;
+  state.rusalkaReward = {wins:2,claimed:true,itemId:"amulet"};
+  state.equipped.amulet!.imprint = "tempo";
+  const action = {type:"forgeLegend",itemId:"amulet"} as const;
+  expect(gameReducer(state,action)).toEqual(state);
+  state.rusalkaReward.wins = 3;
+  const poor = {...state,gold:999};
+  expect(gameReducer(poor,action)).toEqual(poor);
+  const after = hydrate(gameReducer(state,action));
+  expect(after.equipped.amulet).toMatchObject({tier:"duck",level:5,imprint:"tempo",id:"amulet",saleLocked:true});
+  expect(after.gold).toBe(2000);
+  expect(after.rusalkaReward).toEqual(state.rusalkaReward);
+  expect(gameReducer(after,action).gold).toBe(2000);
+  const bag = {...state,inventory:[state.equipped.amulet!],equipped:{}};
+  expect(gameReducer(bag,action).inventory[0].tier).toBe("duck");
+});
+
+it("requires the matching legendary set piece, title and combat trigger for mastery II", () => {
+  const s = player();
+  s.skills.wir.activeUntil = s.skills.furia.activeUntil = 5000;
+  s.mastery = {rhythm:10,wave:3,counter:2};
+  s.campaignPath = "wave";
+  s.equipped.helmet!.tier = "duck";
+  expect(campaignWave(s,1,100).effects).toContain("Falownik +10%");
+  s.equipped.armor!.tier = "duck";
+  expect(campaignWave(s,1,100).multiplier).toBeCloseTo(23*1.15*1.05);
+  s.campaignPath = "rhythm";
+  expect(campaignWave(s,1,100).cooldown).toBe(28000);
+  s.campaignPath = "counter";
+  s.equipped.weapon = {...s.equipped.weapon!,name:"Hak Dźwigozaura",tier:"duck"};
+  expect(campaignWave(s,1,100).multiplier).toBeCloseTo(23);
+  s.encounterCounters = 1;
+  expect(campaignWave(s,1,100).multiplier).toBeCloseTo(23*1.2);
+  s.mastery.counter = 1;
+  expect(campaignWave(s,1,100).multiplier).toBeCloseTo(23);
+});
+
+it.each(["wave","counter","rhythm"] as const)("keeps %s choices separate and gates them on mastery", path => {
+  const s = player();
+  s.campaignPath = path;
+  const choose = {type:"chooseBranch",path,branch:"power"} as const;
+  expect(gameReducer(s,choose).branches).toBeUndefined();
+  s.mastery = {wave:3,rhythm:10,counter:2};
+  s.skills.wir.activeUntil = s.skills.furia.activeUntil = 5000;
+  s.encounterCounters = 1;
+  const base = campaignWave(s,1,100);
+  const power = gameReducer(s,choose);
+  expect(hydrate(power).branches?.[path]).toBe("power");
+  expect(campaignWave(power,1,100).multiplier).toBeCloseTo(base.multiplier * ({wave:1.05,rhythm:1.06,counter:1.08}[path]));
+  const haste = gameReducer(power,{...choose,branch:"haste"});
+  expect(campaignWave(haste,1,100).cooldown).toBe(base.cooldown-(path==="counter"?3000:2000));
+  expect(campaignWave(haste,1,100).damage).toBe(base.damage);
+  const inactive = {...power,campaignPath:undefined};
+  expect(campaignWave(inactive,1,100).damage).toBe(campaignWave({...inactive,branches:{}},1,100).damage);
+});
+
+it("extends only running campaign skills and ignores duplicate gems", () => {
+  vi.useFakeTimers();
+  try {
+    const s = player();
+    const gem = {type:"socketGem",itemId:"armor",gem:"amber"} as const;
+    expect(gameReducer(s,gem).equipped.armor?.gem).toBeUndefined();
+    for (const piece of Object.values(s.equipped)) Object.assign(piece,{tier:"duck",level:7,gem:"amber"});
+    const socketed = hydrate(gameReducer(s,{...gem,gem:"emerald"}));
+    expect(socketed.equipped.armor?.gem).toBe("emerald");
+    expect(campaignWave(socketed,Date.now(),10)).toMatchObject({windExtension:0,furyExtension:0});
+    const end = Date.now()+1000;
+    socketed.skills.wir.activeUntil = socketed.skills.furia.activeUntil = end;
+    const after = gameReducer(socketed,cast);
+    expect(after.skills.wir.activeUntil).toBe(end+1000);
+    expect(after.skills.furia.activeUntil).toBe(end+2000);
+    expect(gameReducer(socketed,{...cast,campaign:false}).skills.wir.activeUntil).toBe(end);
+  } finally { vi.useRealTimers(); }
+});

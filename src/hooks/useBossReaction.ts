@@ -2,7 +2,7 @@ import { playCounter } from "@/game/audio";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import {
   exposureWindow, resolveDodge, type Counter, bossReaction, counterWindow, masteryMoves, crossedReactionThreshold, dodgeRecovery, warningWindow, type ReactionMove,
-  campaignDodgeTarget, type DodgeInput, type DodgeSide,
+  campaignMoves, campaignDodgeTarget, type DodgeInput, type DodgeSide,
 } from "@/game/bossReaction";
 import type { GameState } from "@/game/useGameState";
 
@@ -14,7 +14,7 @@ type Runtime = {
 const idle: Runtime = { phase: "idle", until: 0 };
 const openDialog = '[role="dialog"]:is([data-state="open"], [aria-modal="true"]:not([data-state="closed"]))';
 
-type ReactionState = Pick<GameState, "zoneId" | "mobIndex" | "mobMaxHp" | "mobHp" | "lastSavedTs">
+type ReactionState = Pick<GameState, "zoneId" | "mobIndex" | "mobMaxHp" | "mobHp" | "lastSavedTs" | "bossParries">
   & { totals: Pick<GameState["totals"], "kills"> };
 
 export function useBossReaction(state: ReactionState, perform: (counter: Counter, directionBonus?: boolean) => void,
@@ -62,7 +62,7 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
       pending.current = [];
       return;
     }
-    const moves = training ? [config] : masteryMoves(config);
+    const moves = training ? [config] : campaign ? campaignMoves(config) : masteryMoves(config);
     if (health < before.health) {
       pending.current.push(...moves.filter(move => crossedReactionThreshold(before.health, health, move.threshold)));
     }
@@ -114,7 +114,7 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
   function strikeCounter(grade: Counter, directionBonus = false) {
     if (grade) playCounter(grade === "perfect");
     if (grade && !training) {
-      counterCount.current += 1;
+      counterCount.current = (campaign ? state.bossParries ?? 0 : counterCount.current) + 1;
       setCounters(counterCount.current);
       if (counterCount.current === 3) {
         change({ phase: "exposed", until: performance.now() + exposureWindow });
@@ -173,7 +173,7 @@ export function useBossReaction(state: ReactionState, perform: (counter: Counter
   }
 
   return { config, move: phase === "idle" ? config : move ?? config,
-    isSecondMove: phase !== "idle" && !!config?.second && move === config.second,
+    isSecondMove: phase !== "idle" && !!config?.second && move?.threshold === config.second.threshold,
     phase, warningEndsAt: phase === "warning" ? until : null,
     counterEndsAt: phase === "counter" ? until : null,
     dodge: () => dodge("tap"), dodgeWithDirection: dodge, attack, encounter,

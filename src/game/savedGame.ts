@@ -14,6 +14,7 @@ const roundReward = z.object({
   expeditionGold: counter,
   passportGold: counter,
   gilded: z.boolean(),
+  perfectGold: counter.optional(),
 });
 
 export type RoundReward = z.infer<typeof roundReward>;

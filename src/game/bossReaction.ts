@@ -31,6 +31,7 @@ export function counterMultiplier(counter: Counter, directionBonus = false) {
 }
 
 export type ReactionMove = {
+  phaseNumber?: number;
   threshold: number;
   warning: string;
   missed: string;
@@ -126,6 +127,26 @@ export function crossedBossMove(config: ReactionConfig, before: number, health: 
 export function masteryMoves(config: ReactionConfig): ReactionMove[] {
   const followUp = config.second ?? { ...config, threshold: config.threshold * .65 };
   return [config, followUp, { ...config, threshold: followUp.threshold * .55 }];
+}
+
+const finalWarnings: Record<ReactionConfig["kind"], string> = {
+  hook: "Hak wraca nad nabrzeże",
+  ticket: "Kontrola na ostatnim stopniu",
+  ripple: "Wsteczna fala Rusałki",
+  lantern: "Ostatni błysk latarni",
+  arrow: "Rykoszet od domofonu",
+  emerald: "Szmaragdowy półobrót",
+  steam: "Czajnik zrywa pokrywkę",
+  clock: "Gryf wybija trzynastą",
+  crate: "Lawina skrzynek",
+  foam: "Piana aż po sufit",
+};
+
+export function campaignMoves(config: ReactionConfig) {
+  return masteryMoves(config).map((move, index) => ({
+    ...move, phaseNumber: index + 1,
+    warning: index === 2 ? finalWarnings[config.kind] : move.warning,
+  }));
 }
 
 export function campaignDodgeTarget(config: ReactionConfig, move: ReactionMove) {

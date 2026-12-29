@@ -104,6 +104,7 @@ export const RoundProgress = memo(function RoundProgress({ points, target, isBos
                 <li key={reward.round} className="space-y-0.5 rounded-md border p-2 text-xs">
                   <h5 className="font-semibold">Nagroda za rundę {reward.round}</h5>
                   <p className="text-muted-foreground">{ZONES[reward.zoneId].name}</p>
+                  {!!reward.perfectGold && <p>★ 3 kontry · w tym {reward.perfectGold} złota premii</p>}
                   <p>{reward.gilded ? "Pozłacany boss" : "Boss"} · +{formatNumber.format(reward.gold)} złota · +{formatNumber.format(reward.xp)} XP</p>
                   {reward.expeditionGold > 0 && <p>Wyprawa · +{formatNumber.format(reward.expeditionGold)} złota</p>}
                   {reward.passportGold > 0 && <p>Paszport · +{formatNumber.format(reward.passportGold)} złota</p>}

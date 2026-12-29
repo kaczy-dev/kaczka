@@ -1,3 +1,6 @@
+import { finishers } from "@/game/campaignFinishers";
+import { openingEvolution } from "@/game/campaignEvolutions";
+import { activeChain } from "@/game/campaignForge";
 import { Zap, Waves, Tornado, LockKeyhole } from "lucide-react";
 import { createCombatGesture, observeCombatInterruptions } from "@/hooks/useCombatInput";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
@@ -197,10 +200,13 @@ export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
           const wind = base.id === "wir" ? whirlwindProfile(now < state.skills.wir.activeUntil
             ? state.skills.wir.whirlwindStyle : campaign ? state.whirlwindStyle : undefined) : undefined;
           const styled = wind && wind.id !== "base" ? { ...base, durationMs: wind.durationMs, desc: wind.description } : base;
-          const reduction = campaign ? talentCooldownReduction(state, base.id) : 0;
+          const opening = campaign && openingEvolution(state, base.id, now);
+          const chain = campaign && now >= state.skills[base.id].cdUntil && activeChain(state, base.id, now);
+          const reduction = campaign ? talentCooldownReduction(state, base.id) + (chain ? chain.ms : 0) : 0;
           const def = base.id === "fala" && wave ? { ...styled, cdMs: wave.cooldown,
             desc: [`Teraz: ${wave.damage} obrażeń.`, wave.hint, bonuses, styled.desc].filter(Boolean).join(" ") }
-            : reduction ? { ...styled, cdMs: base.cdMs - reduction } : styled;
+            : reduction || opening ? { ...styled, cdMs: base.cdMs - reduction,
+              desc: [opening && opening.name + " · " + opening.cue, chain && chain.name + " · " + chain.text, styled.desc].filter(Boolean).join(" ") } : styled;
           const rt = state.skills[def.id];
           const locked = state.level < def.unlockLevel;
           const active = !locked && now < rt.activeUntil;
@@ -258,6 +264,7 @@ export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
                     ? `${aria} Mnożnik Fali ×${waveBonus.toLocaleString("pl-PL")}.` : aria}
                   aria-keyshortcuts={def.hotkey.toLowerCase()}
                   className={cls} data-skill={def.id} data-boss-window={waveReady || undefined}
+                  data-ultimate={def.id === "fala" ? wave?.finisher : undefined}
                   data-wave-lethal={def.id === "fala" && wave?.lethal || undefined}
                   data-enemy-window={amplified || undefined}
                   onPointerDown={event => {
@@ -292,7 +299,11 @@ export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
                         ? <>Trwa <strong className="skill-cd-seconds">{activeSec} s</strong></>
                         : cd
                         ? <>Za <strong className="skill-cd-seconds">{cdSec} s</strong><span className="skill-cd-percent hidden sm:inline"> · {readyPct}%</span></>
+                        : opening && !chain ? opening.cue
+                        : chain ? `Gotowe −${chain.ms / 1000} s`
                         : def.id === "fala" && wave?.lethal ? "Dobij!"
+                        : def.id === "fala" && wave?.finisher ? finishers[wave.finisher].cue
+                        : def.id === "fala" && wave?.windRefund ? "Sztorm!"
                         : def.id === "fala" && waveBonus > 1 ? `Gotowe ×${waveBonus.toLocaleString("pl-PL", {maximumFractionDigits:2})}` : "Gotowe"}
                     </span>
                   </span>

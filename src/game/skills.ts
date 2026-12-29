@@ -1,3 +1,4 @@
+import type { Path } from "./campaignMastery";
 import { MOBS_PER_BOSS, ZONES } from "./data";
 import { enemyPhase } from "./enemyTraits";
 
@@ -100,6 +101,7 @@ export const SKILL_BY_ID: Record<SkillId, SkillDef> =
 export interface SkillRuntime {
   cdUntil: number;
   activeUntil: number;
+  finisher?: Path;
   furyTriggered?: boolean;
   whirlwindStyle?: WhirlwindStyle;
   rusalkaExtended?: boolean;

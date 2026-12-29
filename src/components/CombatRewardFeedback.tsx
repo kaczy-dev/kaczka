@@ -161,6 +161,7 @@ export function CombatRewardFeedback({ state, onTravel, onCharacter, ...actions 
             <div className="font-semibold tabular-nums">
               {reward.gilded && "Pozłacany boss · "}+{reward.gold.toLocaleString("pl-PL")} złota · +{reward.xp.toLocaleString("pl-PL")} XP
             </div>
+            {!!reward.perfectGold && <div>Perfekcyjne zwycięstwo · w tym {reward.perfectGold} złota za 3 kontry</div>}
             {details && <div>{details}</div>}
             {pubComment && <p className="mt-1 text-muted-foreground">{pubComment}</p>}
           </div>
