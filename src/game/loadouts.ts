@@ -1,3 +1,4 @@
+import type { Branch } from "./campaignBranches";
 import { campaignTalents, readAdvancedCampaignTalents, type AdvancedCampaignTalents, type CampaignTalent } from "./campaignTalents";
 import { SLOT_INFO, type Slot } from "./data";
 import type { GameState } from "./useGameState";
@@ -20,11 +21,12 @@ export function changedSetBonuses(before: GameState["equipped"], after: GameStat
   });
 }
 
-export const banks = ["A", "B"] as const;
+export const banks = ["A", "B", "C"] as const;
 export type Bank = typeof banks[number];
 const slots = Object.keys(SLOT_INFO) as Slot[];
 type Loadout = {
   path?: Path;
+  branch?: Branch;
   gear: Partial<Record<Slot, string>>;
   talent?: CampaignTalent;
   advanced?: AdvancedCampaignTalents;
@@ -43,6 +45,7 @@ export function readLoadouts(raw?: Loadouts): Loadouts {
     }
     result[bank] = {
       path: readPath(saved.path),
+      branch: saved.branch === "power" || saved.branch === "haste" ? saved.branch : undefined,
       gear,
       talent: campaignTalents.find(t => t.id === saved.talent)?.id,
       advanced: readAdvancedCampaignTalents(saved.advanced ?? {}),
@@ -57,7 +60,7 @@ export function captureLoadout(state: GameState): Loadout {
     const item = state.equipped[slot];
     if (item) gear[slot] = item.id;
   }
-  return { gear, path: state.campaignPath, talent: state.campaignTalent, advanced: state.advancedCampaignTalents };
+  return { gear, path: state.campaignPath, branch: state.campaignPath && state.branches?.[state.campaignPath], talent: state.campaignTalent, advanced: state.advancedCampaignTalents };
 }
 
 export function previewLoadout(state: GameState, saved: Loadout) {
@@ -84,6 +87,7 @@ export function previewLoadout(state: GameState, saved: Loadout) {
     if (state.level >= tier && talent) Object.assign(advanced, { [tier]: talent });
   }
   return { missing, next: { ...state, equipped, inventory,
+    branches: saved.path && saved.branch ? { ...state.branches, [saved.path]: saved.branch } : state.branches,
     campaignPath: saved.path ?? state.campaignPath,
     campaignTalent: state.level >= 5 && saved.talent ? saved.talent : state.campaignTalent,
     advancedCampaignTalents: advanced, pendingLoadout: undefined } };

@@ -121,7 +121,7 @@ describe("campaign loadouts", () => {
       loadouts: {
         A: { gear: { weapon: "hook", amulet: {}, helmet: "", armor: 9, boots: "x" },
           talent: "invalid", advanced: { 12: "independent", 20: "steady-wind" } },
-        B: { gear: [] }, C: { gear: {} },
+        B: { gear: [] }, D: { gear: {} },
       },
     });
     expect(Object.keys(state.loadouts!)).toEqual(["A"]);
@@ -134,4 +134,22 @@ describe("campaign loadouts", () => {
     expect(hydrate({ ...state, pendingLoadout: "C" }).pendingLoadout).toBeUndefined();
     expect(hydrate(createInitialState()).loadouts).toEqual({});
   });
+});
+
+it("queues C across reload and restores only its path branch without resetting cooldowns", () => {
+  const state = createInitialState();
+  state.level = 20;
+  state.campaignPath = "wave";
+  state.mastery = {wave:3};
+  state.branches = {wave:"haste"};
+  state.skills.fala.cdUntil = Date.now()+10000;
+  const saved = gameReducer(state,{type:"saveLoadout",bank:"C"});
+  const changed: GameState = {...saved,mobHp:1,mobMaxHp:10,branches:{wave:"power",rhythm:"haste"}};
+  const pending = hydrate(gameReducer(changed,{type:"selectLoadout",bank:"C"}));
+  expect(pending.pendingLoadout).toBe("C");
+  expect(pending.branches?.wave).toBe("power");
+  const next = gameReducer(pending,{type:"click",dmg:2,campaign:true});
+  expect(next.branches).toEqual({wave:"haste",rhythm:"haste"});
+  expect(next.skills.fala.cdUntil).toBe(state.skills.fala.cdUntil);
+  expect(next.pendingLoadout).toBeUndefined();
 });

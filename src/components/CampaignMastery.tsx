@@ -14,7 +14,7 @@ export function CampaignMastery({ state, dispatch }: Pick<ReturnType<typeof useG
   const locked = state.level < pathLevel;
   const completed = masteredCount(state.mastery);
   return <Card className="space-y-2 p-3">
-    <h3 className="font-display text-base">Mistrzostwo postaci</h3>
+    <h3 id="campaign-mastery" tabIndex={-1} className="scroll-mt-5 font-display text-base">Mistrzostwo postaci</h3>
     <div className="rounded-xl border border-primary/40 bg-primary/5 p-3 text-sm">
       <strong>🔱 {masteryTitle} · {completed}/{pathKeys.length}</strong>
       <p>{completed === pathKeys.length ? "Trofeum zdobyte! Opanowano wszystkie style." : "Zdobądź tytuł w każdym stylu. Zmiana jest darmowa i zachowuje postęp."}</p>

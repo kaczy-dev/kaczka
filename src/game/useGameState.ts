@@ -6,7 +6,7 @@ import { counterMultiplier, type Counter } from "./bossReaction";
 import { activePath, paths, advanceMastery, pathLevel, readMastery, readPath, recordStrike, type Mastery, type Path } from "./campaignMastery";
 import { enemyPhase } from "./enemyTraits";
 import { extendRusalkaWhirlwind, rusalkaSetCount } from "./rusalkaSet";
-import { applyPendingLoadout, captureLoadout, readLoadouts, type Bank, type Loadouts } from "./loadouts";
+import { banks, applyPendingLoadout, captureLoadout, readLoadouts, type Bank, type Loadouts } from "./loadouts";
 import { campaignTalentLevel, campaignTalents, type CampaignTalent } from "./campaignTalents";
 import { campaignWave } from "./campaignWave";
 import { campaignTalentTiers, readAdvancedCampaignTalents, talentCooldownReduction, type AdvancedCampaignTalents } from "./campaignTalents";
@@ -473,7 +473,7 @@ export function hydrate(raw: any): GameState {
     bossParries: loaded.mobIndex === MOBS_PER_BOSS - 1 && [1,2,3].includes(loaded.bossParries) ? loaded.bossParries : 0,
     encounterCounters: loaded.mobIndex === MOBS_PER_BOSS - 1 &&
       [1, 2, 3].includes(loaded.encounterCounters) ? loaded.encounterCounters : 0,
-    pendingLoadout: (pending === "A" || pending === "B") && loadouts[pending as Bank] ? pending : undefined,
+    pendingLoadout: banks.includes(pending as Bank) && loadouts[pending as Bank] ? pending : undefined,
     totals: { ...emptyTotals(), ...(loaded?.totals ?? {}) },
     achievements: Array.isArray(loaded?.achievements) ? loaded.achievements : [],
     autoSellCommon: !!loaded?.autoSellCommon,

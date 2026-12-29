@@ -1,3 +1,5 @@
+import { campaignWave } from "../campaignWave";
+import { goldenWaveWindow } from "../skills";
 import { expect, it, vi } from "vitest";
 import { bossReaction, masteryMoves } from "../bossReaction";
 import { pathKeys, type Path } from "../campaignMastery";
@@ -5,10 +7,10 @@ import { campaignComboTalentMs } from "../campaignTalents";
 import { MOBS_PER_BOSS, zoneTier, type Slot, type Zone } from "../data";
 import { setRewardKeys, setRewards, setRewardZone, type SetRewardKey } from "../setRewards";
 import { savesStreetCombo, streetComboGraceMs, streetSetCount } from "../streetSet";
-import { comboWindowMs, createInitialState, gameReducer, rollAttack, type GameState } from "../useGameState";
+import { clickDamage, comboWindowMs, createInitialState, gameReducer, rollAttack, type GameState } from "../useGameState";
 
 // Keep all four slot stats equal. Only set names and specialization vary.
-function fight(zone: Zone, key: SetRewardKey, path: Path, pause: number | "mixed") {
+function fight(zone: Zone, key: SetRewardKey, path: Path, pause: number | "mixed", hold = false) {
   const start = Date.UTC(2026, 0, 5, 12);
   vi.setSystemTime(start);
   const initial = createInitialState();
@@ -30,8 +32,10 @@ function fight(zone: Zone, key: SetRewardKey, path: Path, pause: number | "mixed
     vi.setSystemTime(now);
     if (t && t % 1000 === 0) state = gameReducer(state,{type:"tick",dt:1,campaign:true});
     for (const id of ["furia","wir","fala"] as const) {
-      if (!state.totals.kills && state.skills[id].cdUntil <= now)
-        state = gameReducer(state,{type:"castSkill",id,campaign:true});
+      if (state.totals.kills || state.skills[id].cdUntil > now) continue;
+      if (hold && id === "fala" && goldenWaveWindow(state)?.timing === "upcoming" &&
+          !campaignWave(state,now,clickDamage(state)).lethal) continue;
+      state = gameReducer(state,{type:"castSkill",id,campaign:true});
     }
     if (!state.totals.kills && t === nextHit) {
       const gap = t-last;
@@ -65,6 +69,21 @@ it.each([500, 1550, 1750, "mixed"] as const)("compares 27 boss, set and style co
         expect(times.every(t => t > 0)).toBe(true);
         if (pause === 1550) expect(times[0]).toBeLessThanOrEqual(Math.min(times[1],times[2]));
       }
+    }
+  } finally { vi.useRealTimers(); }
+});
+
+it("compares immediate and held waves with identical mixed inputs", () => {
+  vi.useFakeTimers();
+  try {
+    for (const district of setRewardKeys) {
+      const zone = setRewardZone(district)!;
+      const deltas = setRewardKeys.flatMap(key => pathKeys.map(path =>
+        fight(zone,key,path,"mixed",true) - fight(zone,key,path,"mixed")));
+      if (process.env.REPORT_DUELS) console.log("held minus immediate",zone.name,deltas.join(","));
+      if (zone.waveWeakness === "opening") expect(deltas).toEqual(Array(9).fill(0));
+      if (district === "rusalkaReward") expect(deltas.filter(t => t < 0)).toHaveLength(6);
+      if (district === "streetReward") expect(deltas.filter(t => t > 0)).toHaveLength(8);
     }
   } finally { vi.useRealTimers(); }
 });

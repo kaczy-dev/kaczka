@@ -31,10 +31,11 @@ try {
     for (const name of [/Kontrujący/, /Falownik/, /Rytmik/]) {
       await tap(button(name));
       assert.equal(await button(name).getAttribute("aria-pressed"), "true");
+      if (name.test("Kontrujący")) await tap(button(/^Zapisz C$/));
       if (name.test("Falownik")) await tap(button(/^Zapisz A$/));
       if (name.test("Rytmik")) await tap(button(/^Zapisz B$/));
     }
-    const table = page.getByRole("table", { name:"Porównanie A/B" });
+    const table = page.getByRole("table", { name:"Porównanie A/B/C" });
     await table.waitFor();
     assert.deepEqual(await table.locator("tbody strong").allTextContents(), ["Korzystniej 1600","Korzystniej 32"]);
     await page.waitForFunction(() => JSON.parse(localStorage.getItem("kaczygang.save.v1")).campaignPath === "rhythm");

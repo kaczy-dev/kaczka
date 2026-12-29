@@ -304,6 +304,7 @@ export function SkillBar({ state, onCast, visibleSkills, campaign }: Props) {
                         : def.id === "fala" && wave?.lethal ? "Dobij!"
                         : def.id === "fala" && wave?.finisher ? finishers[wave.finisher].cue
                         : def.id === "fala" && wave?.windRefund ? "Sztorm!"
+                        : def.id === "fala" && wave && wave.preview !== null ? `→ ${wave.preview}% HP`
                         : def.id === "fala" && waveBonus > 1 ? `Gotowe ×${waveBonus.toLocaleString("pl-PL", {maximumFractionDigits:2})}` : "Gotowe"}
                     </span>
                   </span>

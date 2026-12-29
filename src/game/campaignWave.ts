@@ -60,7 +60,11 @@ export function campaignWave(state: GameState, now: number, attack: number) {
   const cooldown = SKILL_BY_ID.fala.cdMs - talentCooldownReduction(state, "fala")
     - (tide ? 4000 : 0) - (lake ? 3000 : 0) - (rhythm ? (advanced ? 3000 : 2000) : 0) - (echo ? 1000 : 0) - haste * 1000 - (ultimate?.refund ?? 0);
   const lethal = damage >= state.mobHp && state.mobHp > 0;
-  const hint = lethal ? "Dobij Falą" : window?.timing === "upcoming" ? `Czekaj do ${window.max}% HP`
+  const remaining = Math.max(0, state.mobHp - damage);
+  const preview = !lethal && window?.timing === "upcoming" && state.mobMaxHp > 0
+    ? Math.ceil(remaining * 100 / state.mobMaxHp) : null;
+  const hint = lethal ? "Dobij Falą" : preview !== null && window
+    ? `Po trafieniu zostanie ${remaining} HP. Fala ×2 ${window.condition}.`
     : window?.timing === "active" ? "Fala teraz" : null;
-  return { finisher, windRefund, furyExtension, windExtension, effects, multiplier, damage, cooldown, lethal, hint, street, lake, port: port > 1, vortex, tide };
+  return { preview, finisher, windRefund, furyExtension, windExtension, effects, multiplier, damage, cooldown, lethal, hint, street, lake, port: port > 1, vortex, tide };
 }

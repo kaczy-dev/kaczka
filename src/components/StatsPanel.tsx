@@ -1,3 +1,5 @@
+import { MobileQuickActions } from "./MobileQuickActions";
+import { forgeTrait } from "@/game/campaignForge";
 import { evolutionUnlocked, evolutions } from "@/game/campaignEvolutions";
 import { lazy, Suspense, useState } from "react";
 import { KeyboardHints } from "@/components/KeyboardHints";
@@ -49,7 +51,8 @@ function StylePicker<T extends string>({ name, options, selected, onSelect }: {
   ));
 }
 
-export default function StatsPanel({ state, dispatch, dps, clickDmg, onFight, onReward, onForge }: {
+export default function StatsPanel({ state, dispatch, dps, clickDmg, onFight, onReward, onForge, onPanel }: {
+  onPanel: (tab: string) => void;
   onForge: () => void;
   onFight: () => void;
   onReward: (key: SetRewardKey) => void;
@@ -68,7 +71,7 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg, onFight, on
   const expectedPer1000 = expectedLegendariesPer1000();
   const actualPer1000 = t.kills > 0 ? (t.legendaryDrops / t.kills) * 1000 : 0;
   return (
-    <div className="mt-2 space-y-3">
+    <div className="campaign-profile mt-2 space-y-3">
       <CampaignGoal state={state} dispatch={dispatch} onFight={onFight} onReward={onReward} onForge={onForge} />
       <Card className="p-2 sm:p-3 space-y-3">
         <div className="flex items-center justify-between">
@@ -77,6 +80,7 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg, onFight, on
             Punkty: {state.unspentPoints}
           </Badge>
         </div>
+        <MobileQuickActions tab="stats" state={state} dispatch={dispatch} setTab={onPanel} />
         <dl className="grid gap-1 rounded-lg border p-2 text-sm sm:grid-cols-2">
           <div><dt className="text-muted-foreground">Warianty umiejętności</dt>
             <dd>{[
@@ -88,13 +92,13 @@ export default function StatsPanel({ state, dispatch, dps, clickDmg, onFight, on
           <div><dt className="text-muted-foreground">Założone zestawy</dt>
             <dd>Portowy {portSetCount(state.equipped)}/2 · Ekipa spod 43 {streetSetCount(state.equipped)}/2 · Wiatr znad Rusałki {rusalkaSetCount(state.equipped)}/2</dd>
             {portSetCount(state.equipped) === 2 && <dd>Zestaw portowy · idealna kontra wzmacnia Falę o 20% raz na przeciwnika.</dd>}
-            <dd className="text-xs">Klucz spod 43 +5 · Fala podczas Furii zadaje o 5% więcej obrażeń.</dd>
-            <dd className="text-xs">Medalion Rusałki +5 · Fala podczas Wiru odnawia się o 1 s szybciej.</dd>
+            {Object.values(state.equipped).map(item => item && item.level >= 5 && forgeTrait(item) && <dd key={item.id} className="text-xs">{item.name} · {forgeTrait(item)}</dd>)}
+
             {streetSetCount(state.equipped) === 2 && <dd>Ekipa spod 43 · Fala wydłuża aktywną Furię o 1 s.</dd>}
             {rusalkaSetCount(state.equipped) === 2 && <dd>Wiatr znad Rusałki · podczas Wiru Fala odnawia się o 3 s szybciej.</dd>}
           </div>
         </dl>
-        <dl className="grid gap-1 rounded-lg border p-2 text-sm sm:grid-cols-3">
+        <dl className="profile-timing grid gap-1 rounded-lg border p-2 text-sm sm:grid-cols-3">
           <div>
             <dt className="text-muted-foreground">Okno combo</dt>
             <dd>{comboSeconds.toLocaleString("pl-PL")} s{comboTalentMs > 0 && ` · premie +${comboTalentMs} ms`}</dd>

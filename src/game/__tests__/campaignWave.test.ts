@@ -48,7 +48,10 @@ describe("campaign wave tactics", () => {
   it("prioritizes lethal damage over waiting for the boss window", () => {
     const state = {...player(),zoneId:1,mobHp:80,mobMaxHp:100};
     expect(campaignWave(state,0,10).lethal).toBe(true);
-    expect(campaignWave(state,0,9).hint).toBe("Czekaj do 35% HP");
+    expect(campaignWave(state,0,9)).toMatchObject({preview:8, hint:"Po trafieniu zostanie 8 HP. Fala ×2 przy 35% HP lub mniej."});
+    expect(campaignWave(state,0,10).preview).toBeNull();
+    expect(campaignWave({...state,mobHp:35},0,1).preview).toBeNull();
+    expect(campaignWave({...state,mobHp:80,mobMaxHp:101},0,9).preview).toBe(8);
     const locked = {...state,level:11,waveStyle:"base" as const};
     expect(gameReducer(locked,{type:"setWaveStyle",style:"vortex"}).waveStyle).toBe("base");
   });

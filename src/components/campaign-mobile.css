@@ -1,0 +1,107 @@
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  .profile-goal .profile-identity {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 3px 0 9px;
+  }
+  .profile-emblem, .profile-titles {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    flex-shrink: 0;
+    color: #ffda84;
+    border: 1px solid #ffd47866;
+    background: #102135;
+  }
+  .profile-emblem {
+    width: 52px;
+    height: 52px;
+    border-radius: 18px;
+    background: radial-gradient(ellipse at 30% 0%, #96672a, #322838 75%);
+    box-shadow: inset 0 1px #fff3, 0 4px 12px #02091655;
+  }
+  .profile-titles { margin-left: auto; gap: 6px; min-height: 44px; padding: 0 10px; border-radius: 15px; }
+  .profile-identity small { font-size: .72rem; color: #a4dadf; letter-spacing: .06em; text-transform: uppercase; }
+  .profile-identity h2 { font-size: clamp(1.07rem,5vw,1.35rem); font-weight: 800; line-height: 1.24; overflow-wrap: anywhere; }
+  .campaign-profile .profile-goal { gap: 10px; border-radius: 21px; padding: 14px; }
+  .profile-goal :is(button, details, select) { border-radius: 13px; }
+  .profile-goal select { font-size: 16px; }
+  .profile-goal summary { min-height: 44px; }
+  .profile-goal .district-goal { padding: 3px 1px; }
+  .district-goal p { font-size: .82rem; }
+  .district-goal .district-steps { display: flex; gap: 5px; margin: 7px 0; }
+  .district-steps span { flex: 1; height: 5px; background: #6587a066; border-radius: 5px; }
+  .district-steps [data-earned="true"] { background: #53ebc5; }
+  .campaign-profile .profile-timing { grid-template-columns: repeat(auto-fit,minmax(min(75px,100%),1fr)); gap: 8px; }
+  .profile-timing dt { font-size: .75rem; }
+  .profile-timing dd:first-of-type { font-weight: 700; font-variant-numeric: tabular-nums; }
+  .campaign-profile .profile-timing > div { min-width: 0; overflow-wrap: anywhere; }
+  .campaign-profile .mobile-quick-actions { padding: 0; }
+  .mobile-game-shell .game-panels:focus:not(:focus-visible) { outline: none; }
+  html:not(.high-contrast) .campaign-profile .profile-goal {
+    color: #f0f7ff;
+    border-color: #537e995e;
+    background: radial-gradient(ellipse at 84% -10%, #20606a99, transparent 53%), linear-gradient(155deg,#1d3853,#102236);
+    box-shadow: inset 0 1px #ffffff18, 0 6px 24px #02091633;
+  }
+  html:not(.high-contrast) .profile-goal > button:last-child {
+    background: linear-gradient(170deg,#ffdf88,#ffad41);
+    color: #281800;
+    font-weight: 800;
+    box-shadow: inset 0 1px #fff6;
+  }
+  html:not(.high-contrast) .mobile-game-shell .mobile-bottom-nav {
+    border-top-color: #6288a44d;
+    background: #0c1b2b;
+    box-shadow: 0 -5px 16px #04122144;
+  }
+  html:not(.high-contrast) .mobile-game-shell .mobile-nav-btn[aria-pressed="true"] {
+    background: linear-gradient(180deg,#244561,#192f46);
+    color: #ffdb87;
+    box-shadow: inset 0 2px #ffc55c;
+  }
+  .home-combat .skill-btn[data-skill=furia] { --skill-ink: #ffcb68; }
+  .home-combat .skill-btn[data-skill=fala] { --skill-ink: #69e2ff; }
+  .home-combat .skill-btn[data-skill=wir] { --skill-ink: #d3b1ff; }
+  html:not(.high-contrast) .mobile-game-shell .home-combat .skill-bar .skill-btn.skill-ready {
+    background: linear-gradient(125deg,color-mix(in srgb,var(--skill-ink) 16%,#102136),#13283d 90%);
+    border-color: color-mix(in srgb,var(--skill-ink) 42%,#112a40);
+  }
+  html:not(.high-contrast) .home-combat .skill-bar .skill-btn.skill-ready .skill-sub { color: var(--skill-ink); }
+  @media (min-width: 360px) and (orientation: portrait) {
+    .mobile-game-shell .home-combat .skill-bar .skill-btn .skill-sub {
+      grid-area: 2 / 2;
+      font-size: .72rem;
+      font-variant-numeric: tabular-nums;
+    }
+    .mobile-game-shell .home-combat .skill-bar .skill-btn { padding-inline: 8px; column-gap: 6px; }
+    .mobile-game-shell .home-combat .skill-bar .skill-btn .skill-icon {
+      grid-area: 1 / 1 / 3 / 2;
+      display: grid;
+      place-items: center;
+      width: 24px;
+      height: 30px;
+      border-radius: 9px;
+      background: #07152366;
+    }
+  }
+  @media (prefers-reduced-motion:no-preference) {
+    html:not(.reduce-motion) :is(.profile-goal button, .mobile-nav-btn, .campaign-profile button) { transition: scale 130ms ease-out; }
+    html:not(.reduce-motion) :is(.profile-goal button, .mobile-nav-btn, .campaign-profile button):active { scale: .97; }
+  }
+}
+
+@media (orientation: portrait) and (max-height: 660px) {
+  html:not(.large-text) .mobile-game-shell:not([data-combat-focus]) #game-combat .home-combat .arena-stage {
+    padding-block: 1px !important;
+  }
+  html:not(.large-text) .mobile-game-shell #game-combat .home-combat .combo-meter {
+    min-height: 24px;
+    padding-block: 3px;
+    line-height: 1;
+  }
+}
+@media (orientation: landscape) and (max-height: 480px) {
+  .mobile-game-shell #game-combat .home-combat .skill-bar { align-self: start; }
+}

@@ -73,7 +73,7 @@ export function CombatTargetStatus({ state, name, boss, stats, reactionActive, c
           {wave.timing === "active" && (
             <>Boss odsłonięty · Fala ×2{wave.furyBonus > 0 && ` · Furia +${wave.furyBonus}%`}</>
           )}
-          {wave.timing === "upcoming" && `Zachowaj Falę · ${wave.min}–${wave.max}% HP`}
+          {wave.timing === "upcoming" && `Fala ×2 ${wave.condition}`}
         </p>
       )}
     </div>

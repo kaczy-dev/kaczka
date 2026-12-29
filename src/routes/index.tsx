@@ -1,3 +1,4 @@
+import "@/components/campaign-mobile.css";
 import { FinisherImpact } from "@/components/FinisherImpact";
 import { gems, hasSocket } from "@/game/campaignBranches";
 import { legendaryRecipe } from "@/game/campaignLegends";
@@ -591,7 +592,7 @@ function KaczygangPage() {
 
       {/* Tabs */}
       <div id="game-panels" ref={panelsRef} tabIndex={-1} role="region" aria-label="Panele gry" className="game-panels">
-        <MobileQuickActions tab={tab} state={state} dispatch={dispatch} setTab={openMobilePanel} />
+        {tab !== "stats" && <MobileQuickActions tab={tab} state={state} dispatch={dispatch} setTab={openMobilePanel} />}
         <Tabs value={tab} onValueChange={setTab} className="w-full">
           <TabsList className="hidden md:grid grid-cols-7 w-full">
             <TabsTrigger value="inv" className="text-[11px] sm:text-sm px-1.5 sm:px-3">Sprzęt</TabsTrigger>
@@ -651,7 +652,7 @@ function KaczygangPage() {
             </TabsContent>
             <TabsContent value="stats">
               <Suspense fallback={<p role="status" className="text-sm text-muted-foreground">Ładowanie statystyk…</p>}>
-                {loaded && <StatsPanel state={state} dispatch={dispatch} dps={dps} clickDmg={clickDmg}
+                {loaded && <StatsPanel onPanel={openMobilePanel} state={state} dispatch={dispatch} dps={dps} clickDmg={clickDmg}
                   onFight={returnToCombat}
                   onForge={() => {
                     openMobilePanel("inv");

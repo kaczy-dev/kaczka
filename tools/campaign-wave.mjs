@@ -65,7 +65,17 @@ try {
     await page.evaluate(()=>{
       const key="kaczygang.save.v1";
       const save=JSON.parse(localStorage.getItem(key));
-      localStorage.setItem(key,JSON.stringify({...save,mobHp:1,skills:{}}));
+      localStorage.setItem(key,JSON.stringify({...save,zoneId:1,mobHp:800,mobMaxHp:1000,skills:{}}));
+      window.dispatchEvent(new Event("kaczygang:save-replaced"));
+    });
+    await skill("fala").getByText("→ 64% HP").waitFor({timeout:6000});
+    assert.match(await skill("fala").getAttribute("aria-label"),/Po trafieniu zostanie 640 HP/);
+    await tap(skill("fala"));
+    await page.waitForFunction(()=>JSON.parse(localStorage.getItem("kaczygang.save.v1")).mobHp===640);
+    await page.evaluate(()=>{
+      const key="kaczygang.save.v1";
+      const save=JSON.parse(localStorage.getItem(key));
+      localStorage.setItem(key,JSON.stringify({...save,mobHp:150,mobMaxHp:200,skills:{}}));
       window.dispatchEvent(new Event("kaczygang:save-replaced"));
     });
     await skill("fala").getByText("Dobij!").waitFor();

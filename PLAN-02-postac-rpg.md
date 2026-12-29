@@ -2,7 +2,27 @@
 
 Po [przebudowie walki](PLAN-01-walka-mobile.md) gracz łatwo sprawdzi, co zmienić w postaci, gdzie zdobyć brakujący przedmiot i jak wrócić do pojedynku.
 
-## Stan przed restartem
+## Stan bieżący i kolejny plan
+
+1. **Konfiguracje A/B/C — wdrożone lokalnie.** Każde miejsce pamięta identyfikatory sprzętu, specjalizację i jej wybraną gałąź. Stare zapisy bez gałęzi zachowują bieżący wybór. Porównanie pojawia się po zapisaniu dowolnych dwóch miejsc. Przy uszkodzonym celu wybór czeka do końca starcia.
+2. **Balans.** Porównać po 100 walk na styl na poziomach 5, 12, 20 i 35 przy tym samym budżecie. Raportować medianę czasu, obrażeń i złota na minutę. Osobno zbadać wpływ trafionych kontr, legend i odblokowanych ewolucji. Sprawdzić styl, jeśli stale wygrywa o ponad 15%.
+3. **Po zwycięstwie.** Zostawić jedną sugestię na ekranie wyniku. Najpierw dostępna nagroda, potem brakująca część, pieczątka i trop. Sprawdzić drogę od wyniku do celu i powrót do kampanii na 320 × 568.
+4. **Kolekcja dzielnic.** Zapamiętać skompletowanie każdego zestawu mimo sprzedaży. Za trzy komplety odblokować paragon z Manhattanu i kosmetyczny ślad Fali. Sprawdzić podwójne stuknięcie, ponowne wczytanie i odrodzenie.
+5. **Próba na urządzeniu.** Na tym samym zapisie zmierzyć p95 czasu klatki i opóźnienie dotyku podczas ostrzeżenia, kontry i odbioru łupu. Osobno sprawdzić ograniczenie ruchu oraz sterowanie jedną ręką.
+
+## Kiedy zachować Falę
+
+W teście districtDuels.test.ts porównano 27 par walk na poziomie 20 w zmiennym rytmie z pominiętą drugą kontrą. Drugi wariant czeka na okno słabości, chyba że Fala już dobija. Różnice względem natychmiastowego użycia dotyczą tylko tego scenariusza.
+
+| Mapa | Szybciej po odczekaniu | Bez zmiany | Wolniej po odczekaniu |
+|---|---:|---:|---:|
+| Łasztownia | 0 | 9 | 0 |
+| Park Kasprowicza | 6 | 2 | 1 |
+| Pub Klatka 43 | 0 | 1 | 8 |
+
+W parku zysk wyniósł do 2,3 s, w pubie strata do 6 s. Przed oknem podatności przycisk pokazuje szacowany procent HP po użyciu Fali, zaokrąglony w górę. Dobijający cios ma pierwszeństwo. Test można powtórzyć z REPORT_DUELS=1 i opcjami Vitest --reporter=verbose --silent=false.
+
+## Historia wcześniejszych etapów
 
 W karcie postaci są dwa miejsca na sprzęt i talenty. Zmiana zapisanej konfiguracji przy uszkodzonym przeciwniku czeka do jego pokonania w kampanii. Brakujący przedmiot zostawia obecny sprzęt. Wybór można anulować. Osobne ręczne zmiany wyposażenia i talentów działają po staremu.
 
