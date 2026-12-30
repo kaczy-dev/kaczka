@@ -3,6 +3,65 @@
   filter: drop-shadow(1px 0 0 #fdf2d9) drop-shadow(-1px 0 0 #fdf2d9) drop-shadow(0 1px 2px #10191c);
 }
 
+.mob-portrait {
+  display: block;
+  inline-size: 1.05em;
+  block-size: 1.05em;
+  object-fit: contain;
+  transform-origin: 50% 93%;
+}
+
+.combat-target-art { isolation: isolate; }
+
+.combat-target-backdrop {
+  position: absolute;
+  inset: -14% -24% -9%;
+  z-index: -2;
+  pointer-events: none;
+  background: radial-gradient(ellipse at 50% 54%, #06111adb 14%, #080f19a6 43%, transparent 72%);
+}
+
+.combat-target-art[data-boss-id] .combat-target-backdrop {
+  background: radial-gradient(ellipse at 50% 54%, #171521e8 16%, #201623a8 46%, transparent 72%);
+}
+
+.combat-target-art:has(.mob-portrait)::after {
+  content: "";
+  position: absolute;
+  inset: 91% 4% -4%;
+  z-index: -1;
+  pointer-events: none;
+  background: radial-gradient(ellipse, #0b1528b5, transparent 70%);
+}
+
+[data-city-arena="pub-klatka-43"] .mob-portrait { filter: sepia(.18) saturate(.94); }
+[data-city-arena="szmaragdowe"] .mob-portrait { filter: saturate(.88) hue-rotate(7deg); }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .mob-portrait:not([data-art="pigeon"], [data-art="gull"]) {
+    animation: mob-idle-breath 3.2s ease-in-out infinite alternate;
+  }
+}
+
+@keyframes mob-idle-breath {
+  to { transform: scale(1.018, 1.028); }
+}
+
+.combat-mob-defeat {
+  position: absolute;
+  inset: auto auto 0 50%;
+  transform-origin: 50% 91%;
+  pointer-events: none;
+  animation: mob-slide-out 290ms ease-in both;
+}
+
+.combat-mob-defeat .mob-portrait { animation: none !important; }
+
+@keyframes mob-slide-out {
+  from { opacity: .8; transform: translateX(-50%); }
+  to { opacity: 0; transform: translate(4%, 9%) rotate(16deg) scale(.8); }
+}
+
 .combat-target-art [data-boss-event] {
   position: absolute;
   pointer-events: none;
@@ -32,6 +91,45 @@
   background: radial-gradient(ellipse at 50% 25%, #fff1aab8, #df963b38 36%, transparent 65%);
 }
 
+[data-boss-effect="signal"][data-boss-event="hit"] {
+  background:
+    radial-gradient(circle at 23% 32%, #fff8cc 2%, #ffa33c99 4%, transparent 12%),
+    radial-gradient(circle at 77% 32%, #fff8cc 2%, #ffa33c99 4%, transparent 12%);
+}
+[data-boss-effect="sparks"][data-boss-event="hit"] {
+  background: repeating-conic-gradient(from 6deg, #ffdb79 0 3deg, transparent 4deg 37deg);
+  mask-image: radial-gradient(transparent 35%, black 47%, transparent 65%);
+}
+[data-boss-effect="feathers"][data-boss-event="hit"] {
+  background:
+    linear-gradient(40deg, transparent 41%, #ffefb5 43%, transparent 45%) left / 50% 100% no-repeat,
+    linear-gradient(-40deg, transparent 41%, #ffefb5 43%, transparent 45%) right / 50% 100% no-repeat;
+}
+
+[data-boss-effect="market-dust"][data-boss-event="hit"] {
+  inset: auto -25% -4%;
+  height: 55%;
+  background: radial-gradient(ellipse at 30% 67%, #e6bc796f, transparent 53%),
+    radial-gradient(ellipse at 73% 76%, #a67e526e, transparent 53%);
+  transform-origin: 50% 90%;
+}
+
+[data-boss-effect="neon"][data-boss-event="hit"] {
+  background: radial-gradient(ellipse at 70% 39%, #ffc55a94, transparent 52%),
+    radial-gradient(ellipse at 35% 68%, #e365b95c, transparent 60%);
+}
+
+[data-boss-hit="signal"] { animation: boss-ripple-hit .24s ease-out; }
+[data-boss-hit="sparks"] { animation: boss-crane-hit .28s ease-out; transform-origin: 50% 90%; }
+[data-boss-hit="feathers"] { animation: boss-wing-hit .28s ease-out; }
+[data-boss-hit="market-dust"] { animation: boss-ripple-hit .28s ease-out; transform-origin: 50% 95%; }
+[data-boss-hit="neon"] { animation: boss-lantern-hit .27s ease-out; transform-origin: 50% 95%; }
+@keyframes boss-wing-hit { 40% { transform: translateY(-10%) rotate(5deg); } }
+@keyframes boss-crane-hit {
+  30% { transform: translateX(4%) rotate(4deg); }
+  65% { transform: rotate(-2deg); }
+}
+
 [data-boss-hit="lantern"] { animation: boss-lantern-hit .27s ease-out; }
 [data-boss-hit="ripple"] { animation: boss-ripple-hit .28s ease-out; }
 [data-boss-hit="arrow"] { animation: boss-arrow-hit .24s ease-out; }
@@ -47,11 +145,30 @@
   font-size: clamp(4.5rem, 11vw, 7rem);
   transform-origin: 50% 95%;
 }
+
+.combat-target-art[data-finished] .combat-target-pose { opacity: .44; }
+.combat-target-art[data-finished][data-defeat-animation] .combat-target-pose { opacity: 0; }
+.reduce-motion .combat-target-art[data-finished][data-defeat-animation] .combat-target-pose { opacity: .44; }
+@media (prefers-reduced-motion: reduce) {
+  .combat-target-art[data-finished][data-defeat-animation] .combat-target-pose { opacity: .44; }
+}
+.combat-target-art[data-finished] .target-pulse { display: none; }
+
 [data-boss-effect="lantern"][data-boss-event="defeat"] { animation: boss-lantern-defeat .61s ease-in both; }
 [data-boss-effect="ripple"][data-boss-event="defeat"] { animation: boss-ripple-defeat .61s ease-in both; }
 [data-boss-effect="arrow"][data-boss-event="defeat"] { animation: boss-arrow-defeat .61s ease-in both; }
 [data-boss-effect="emerald"][data-boss-event="defeat"] { animation: boss-ripple-defeat .61s ease-in both; }
 [data-boss-effect="crown"][data-boss-event="defeat"] { animation: boss-lantern-defeat .61s ease-in both; }
+
+[data-boss-effect="signal"][data-boss-event="defeat"] { animation: boss-arrow-defeat .61s ease-in both; }
+[data-boss-effect="sparks"][data-boss-event="defeat"] { animation: boss-lantern-defeat .61s ease-in both; }
+[data-boss-effect="feathers"][data-boss-event="defeat"] { animation: boss-wing-defeat .61s ease-in both; }
+[data-boss-effect="market-dust"][data-boss-event="defeat"] { animation: boss-ripple-defeat .61s ease-in both; }
+[data-boss-effect="neon"][data-boss-event="defeat"] { animation: boss-lantern-defeat .61s ease-in both; }
+@keyframes boss-wing-defeat {
+  from { opacity: 1; transform: translateX(-50%); }
+  to { opacity: 0; transform: translate(-32%, -48%) rotate(12deg) scale(.65); }
+}
 
 @keyframes boss-hit-accent {
   from { opacity: .8; transform: scale(.8); }
@@ -77,9 +194,171 @@
 
 .reduce-motion .combat-target-art [data-boss-hit],
 .reduce-motion .combat-target-art .animate-pop { animation: none; }
-.reduce-motion .combat-target-art [data-boss-event] { display: none; }
+.reduce-motion .combat-target-art :is([data-boss-event], .combat-mob-defeat) { display: none; }
 
 @media (prefers-reduced-motion: reduce) {
   .combat-target-art [data-boss-hit], .combat-target-art .animate-pop { animation: none; }
-  .combat-target-art [data-boss-event] { display: none; }
+  .combat-target-art :is([data-boss-event], .combat-mob-defeat) { display: none; }
+}
+
+.portrait-layers { position: relative; display: block; }
+.portrait-moving-part {
+  display: none;
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="pigeon"] .mob-portrait {
+    clip-path: polygon(0 28%, 100% 28%, 100% 100%, 0 100%);
+  }
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="pigeon"] .portrait-moving-part {
+    display: block;
+    clip-path: inset(0 0 70% 0);
+    transform-origin: 60% 29%;
+    animation: pigeon-look 4.7s ease-in-out infinite;
+  }
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="gull"] .mob-portrait {
+    clip-path: polygon(0 0, 100% 0, 100% 32%, 76% 32%, 76% 100%, 0 100%);
+  }
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="gull"] .portrait-moving-part {
+    display: block;
+    clip-path: polygon(74% 31%, 100% 31%, 100% 100%, 74% 100%);
+    transform-origin: 76% 36%;
+    animation: gull-wing 3.2s ease-in-out infinite;
+  }
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="waly-chrobrego"]::after,
+  html:not(.reduce-motion, .high-contrast) [data-motion-part="lasztownia"]::after {
+    content: "";
+    position: absolute;
+    width: 28%;
+    aspect-ratio: 1;
+    left: var(--equipment-x);
+    top: var(--equipment-y);
+    translate: -50% -50%;
+    background: radial-gradient(circle, #fff4b6a8, #f8ab3142 33%, transparent 68%);
+    pointer-events: none;
+    mix-blend-mode: screen;
+    animation: equipment-light 2.8s ease-in-out infinite alternate;
+  }
+}
+[data-motion-part="waly-chrobrego"] { --equipment-x: 68%; --equipment-y: 44%; }
+[data-motion-part="lasztownia"] { --equipment-x: 66%; --equipment-y: 16%; }
+
+[data-motion-part="park-kasprowicza"] { --neck-position: 28.5%; --head-period: 5.4s; }
+[data-motion-part="pub-klatka-43"] { --neck-position: 21.5%; --head-period: 4.7s; }
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast)
+  :is([data-motion-part="park-kasprowicza"], [data-motion-part="pub-klatka-43"]) .boss-portrait {
+    clip-path: inset(calc(var(--neck-position) - 1%) 0 0);
+  }
+
+  html:not(.reduce-motion, .high-contrast)
+  :is([data-motion-part="park-kasprowicza"], [data-motion-part="pub-klatka-43"]) .portrait-moving-part {
+    display: block;
+    clip-path: inset(0 0 calc(97% - var(--neck-position)));
+    transform-origin: 50% var(--neck-position);
+    animation: boss-look-around var(--head-period) ease-in-out infinite;
+  }
+}
+
+@keyframes boss-look-around {
+  21%, 34% { transform: rotate(3deg); }
+  58%, 71% { transform: rotate(-2.5deg); }
+}
+
+@keyframes pigeon-look { 20%, 31% { transform: rotate(5deg); } 62%, 72% { transform: rotate(-4deg); } }
+@keyframes gull-wing { 32%, 42% { transform: rotate(-5deg); } 70% { transform: rotate(2deg); } }
+@keyframes equipment-light { from { opacity: .2; } to { opacity: .78; } }
+.boss-phase-effect {
+  position: absolute;
+  inset: -14%;
+  border-radius: 50%;
+  pointer-events: none;
+  opacity: 0;
+  background:
+    radial-gradient(ellipse, transparent 50%, #a9ddff80 57%, transparent 64%),
+    radial-gradient(ellipse, transparent 36%, #54a5dd38 52%, transparent 68%);
+}
+
+.boss-phase-effect[data-tone="exposed"] {
+  background: radial-gradient(ellipse, transparent 43%, #ffe1a3b3 52%, #8affa87a 56%, transparent 65%);
+  mask-image: conic-gradient(from 23deg, #000 0 52deg, transparent 58deg 100deg,
+    #000 106deg 176deg, transparent 182deg 240deg, #000 246deg 318deg, transparent 324deg);
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) .boss-phase-effect {
+    animation: boss-phase-reveal 600ms ease-out both;
+  }
+
+  html:not(.reduce-motion, .high-contrast) .boss-phase-effect[data-tone="guarded"] {
+    animation-name: boss-guard-settle;
+  }
+}
+
+@keyframes boss-phase-reveal {
+  from { transform: scale(.75); opacity: .8; }
+  to { transform: scale(1.25); opacity: 0; }
+}
+
+@keyframes boss-guard-settle {
+  from { transform: scale(1.12); opacity: .14; }
+  38% { transform: scale(.95); opacity: .82; }
+  to { transform: scale(.92); opacity: 0; }
+}
+
+.boss-phase-quip {
+  position: absolute;
+  inset: auto auto 6% 50%;
+  z-index: 4;
+  translate: -50% 0;
+  width: max-content;
+  max-width: min(52vw, 13rem);
+  padding: .3rem .55rem;
+  border: 1px solid #e6ca82;
+  border-radius: .6rem;
+  background: #101927f5;
+  color: #fff4d3;
+  font: 650 .75rem/1.26 system-ui, sans-serif;
+  text-align: center;
+  pointer-events: none;
+}
+
+.boss-phase-quip::before {
+  content: "";
+  position: absolute;
+  top: -4px;
+  left: calc(50% - 3px);
+  width: 7px;
+  height: 7px;
+  rotate: 45deg;
+  border: solid #e6ca82;
+  border-width: 1px 0 0 1px;
+  background: #101927;
+}
+
+html.high-contrast .boss-phase-quip {
+  border-color: currentColor;
+  background: var(--background);
+  color: var(--foreground);
+}
+
+@media (max-width: 359px), (max-width: 767px) and (max-height: 480px) {
+  .boss-phase-quip {
+    inset: auto calc(100% - .35rem) 2% auto;
+    max-width: min(31vw, 8rem);
+    padding: .23rem .35rem;
+    translate: none;
+    font-size: .68rem;
+  }
+
+  .boss-phase-quip::before {
+    inset: auto -4px .55rem auto;
+    border-width: 1px 1px 0 0;
+  }
 }

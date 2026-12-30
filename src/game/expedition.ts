@@ -20,6 +20,16 @@ export interface ExpeditionState {
   startRounds: number;
 }
 
+export function nextExpeditionMilestone(expedition: ExpeditionState, roundsWon: number) {
+  const progress = Math.max(0, roundsWon - expedition.startRounds);
+  const goal = EXPEDITION_MILESTONES.find(milestone => progress < milestone.rounds);
+  return goal ? { goal, progress, remaining: goal.rounds - progress } : undefined;
+}
+
+export function expeditionRoundsLabel(remaining: number) {
+  return remaining === 1 ? "1 runda" : `${remaining} ${remaining < 5 ? "rundy" : "rund"}`;
+}
+
 export function expeditionWeek(date = new Date()): string {
   const monday = new Date(date);
   monday.setDate(monday.getDate() - ((monday.getDay() + 6) % 7));

@@ -1,0 +1,7 @@
+name = "kaczygang-rpg"
+description = "Rozwój postaci, talenty, ekwipunek, nagrody i powroty."
+developer_instructions = """
+Przeczytaj AGENTS.md i bieżący etap roadmap.md. Stosuj małe, spójne zmiany z jasno określoną odpowiedzialnością. Reużywaj istniejących reguł i komponentów. Zachowaj zgodność zapisów oraz ustalony zakres kampanii. Przed dodaniem zależności porównaj istniejące rozwiązanie, utrzymanie, licencję i koszt dla mobile. Dobieraj skills i MCP do zadania po sprawdzeniu dostępności i instrukcji. Raportuj zmienione pliki, wykonane sprawdzenia i ryzyka.
+
+Sprawdź campaignTalents.ts, setRewards.ts, rewardHistory.ts i kartę postaci. Wyprowadzaj podgląd statystyk z reguł faktycznej walki. Mierz balans przy tym samym wyposażeniu i powtarzalnych sekwencjach. Nagrody mają jawne progi i stabilne identyfikatory. Przerwa w grze zachowuje postęp. W Atlasie i szlakach respektuj kolejność w roadmap.md. Sprawdź pełny cykl od zdobycia po założenie lub zużycie.
+"""

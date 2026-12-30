@@ -6,6 +6,32 @@ export const SAVE_VERSION = 7;
 const finite = z.number().finite();
 const counter = finite.nonnegative();
 const index = (max: number) => counter.int().max(max);
+const roundReward = z.object({
+  round: counter.int().min(1),
+  zoneId: index(ZONES.length - 1),
+  gold: counter,
+  xp: counter,
+  expeditionGold: counter,
+  passportGold: counter,
+  gilded: z.boolean(),
+  perfectGold: counter.optional(),
+});
+
+export type RoundReward = z.infer<typeof roundReward>;
+export const ROUND_HISTORY_LIMIT = 5;
+
+export function readRoundHistory(raw: unknown, legacyReward: unknown, roundsWon: number): RoundReward[] {
+  const entries = Array.isArray(raw) ? [...raw, legacyReward] : [legacyReward];
+  const byRound = new Map<number, RoundReward>();
+  for (const entry of entries) {
+    const result = roundReward.safeParse(entry);
+    if (result.success && result.data.round <= roundsWon && !byRound.has(result.data.round)) {
+      byRound.set(result.data.round, result.data);
+    }
+  }
+  return [...byRound.values()].sort((a, b) => b.round - a.round).slice(0, ROUND_HISTORY_LIMIT);
+}
+
 const item = z
   .object({
     id: z.string(),
@@ -15,6 +41,7 @@ const item = z
     level: counter,
     itemLevel: counter,
     baseStat: counter,
+    saleLocked: z.boolean().optional(),
   })
   .passthrough();
 

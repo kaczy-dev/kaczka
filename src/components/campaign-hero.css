@@ -1,0 +1,313 @@
+.campaign-hero,
+.campaign-riposte {
+  position: absolute;
+  pointer-events: none;
+  user-select: none;
+  z-index: 2;
+}
+
+.campaign-hero {
+  width: min(28%, 14svh, 8rem);
+  aspect-ratio: 1;
+  left: 1%;
+  bottom: 5%;
+  --hero-light: #ffda84;
+  --evade: -17%;
+}
+
+/* Preserve the lane below the enemy for the timed warning and combo. */
+.arena-stage:has(> .boss-reaction-cue) .campaign-hero {
+  bottom: clamp(3.2rem, 8svh, 4.7rem);
+}
+
+/* These maps frame the opponent on the left. Mirror art, never input. */
+@media (max-width: 767px) and (orientation: portrait) {
+  [data-city-arena="lucznicza"] .campaign-hero {
+    left: 17%;
+    width: min(22%, 12svh);
+  }
+  :is(
+      [data-city-arena="park-kasprowicza"],
+      [data-city-arena="szmaragdowe"],
+      [data-city-arena="dworzec-niebuszewo"],
+      [data-city-arena="zamek"],
+      [data-city-arena="pub-klatka-43"]
+    )
+    .campaign-hero {
+    left: auto;
+    right: 1%;
+    --evade: 17%;
+  }
+  :is(
+      [data-city-arena="park-kasprowicza"],
+      [data-city-arena="szmaragdowe"],
+      [data-city-arena="dworzec-niebuszewo"],
+      [data-city-arena="zamek"],
+      [data-city-arena="pub-klatka-43"]
+    )
+    .campaign-hero-facing {
+    transform: scaleX(-1);
+  }
+}
+
+.campaign-hero-stride {
+  position: relative;
+  transform-origin: 50% 92%;
+}
+.campaign-hero-stride img {
+  position: relative;
+  width: 100%;
+  height: auto;
+  filter: drop-shadow(0 2px 2px #071326d9) drop-shadow(0 0 1px var(--hero-light));
+}
+.campaign-hero-stride::before {
+  content: "";
+  position: absolute;
+  inset: 84% 7% -2%;
+  background: radial-gradient(ellipse, #071326ed, #06122488 42%, transparent 72%);
+}
+
+.arena-stage[data-dodge-direction="right"] .campaign-hero {
+  --evade: 23%;
+}
+.arena-stage[data-dodge-direction="left"] .campaign-hero {
+  --evade: -17%;
+}
+.arena-stage[data-direction-bonus="true"] .campaign-hero {
+  --hero-light: #68ffdc;
+}
+
+.campaign-riposte {
+  display: none;
+}
+
+/* Move only the artwork. The timer, input targets and Pixi coordinates stay fixed. */
+.home-combat .arena-stage {
+  --camera-anchor: 50% 64%;
+  --counter-light: #ffd684;
+}
+.home-combat .arena-stage:has(> [data-landmark="park-kasprowicza"]) {
+  --camera-anchor: 52% 72%;
+  --counter-light: #72ffdd;
+}
+.home-combat .arena-stage:has(> [data-landmark="lucznicza"]) {
+  --camera-anchor: 46% 58%;
+  --counter-light: #ffac68;
+}
+@keyframes campaign-focus {
+  from { scale: 1; }
+  to { scale: 1.055; }
+}
+@keyframes campaign-recoil {
+  from { scale: 1.055; }
+  20% { scale: 1.083; }
+  to { scale: 1; }
+}
+@keyframes campaign-light {
+  0%, 100% { opacity: 0; }
+  22% { opacity: .48; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) {
+    .home-combat .arena-stage {
+      > .szczecin-scene > picture { transform-origin: var(--camera-anchor); }
+      &[data-perfect="true"]:is([data-phase="dodged"], [data-phase="counter"]) {
+        > .szczecin-scene:not([data-quality="low"]) > picture {
+          animation: campaign-focus 240ms ease-out both;
+        }
+      }
+      &[data-perfect-counter="true"]:not([data-phase="warning"]) {
+        > .szczecin-scene:not([data-quality="low"]) > picture {
+          animation: campaign-recoil 420ms ease-out both;
+        }
+        > .szczecin-scene:not([data-quality="low"]) .city-stage-vignette::after {
+          content: "";
+          position: absolute;
+          inset: 0;
+          background: radial-gradient(ellipse at var(--camera-anchor), transparent 38%, var(--counter-light));
+          animation: campaign-light 370ms ease-out both;
+        }
+      }
+    }
+    .arena-stage:is([data-phase="dodged"], [data-phase="counter"]) .campaign-hero {
+      animation: hero-evade 330ms ease-out;
+    }
+    .campaign-hero-stride[data-action] {
+      animation: hero-lunge 245ms cubic-bezier(0.18, 0.72, 0.23, 1);
+    }
+    .campaign-hero-stride[data-action="counter"] {
+      animation-duration: 390ms;
+      --lunge: 47%;
+    }
+    .campaign-riposte {
+      display: block;
+      left: 35%;
+      bottom: 3.7rem;
+      width: min(10%, 6svh, 3rem);
+      animation: hook-rebound 450ms ease-out both;
+    }
+    .arena-stage[data-perfect-counter="true"] .campaign-riposte::before {
+      content: "";
+      position: absolute;
+      inset: 65% -160% -12%;
+      border-radius: 50%;
+      background: radial-gradient(ellipse, #fff8cc, #ffc14a99 24%, transparent 70%);
+      animation: quay-glint 440ms ease-out both;
+    }
+  }
+}
+
+@keyframes hero-evade {
+  32% {
+    transform: translate(var(--evade), -14%) rotate(-9deg);
+  }
+  68% {
+    transform: translate(var(--evade), 0) scale(1.05, 0.94);
+  }
+}
+@keyframes hero-lunge {
+  26% {
+    transform: translate(var(--lunge, 29%), -7%) rotate(12deg);
+  }
+  61% {
+    transform: translate(10%, 1%) rotate(-4deg);
+  }
+}
+@keyframes hook-rebound {
+  from {
+    transform: translate(-75%, 10%) rotate(-25deg);
+    opacity: 0;
+  }
+  24% {
+    opacity: 1;
+  }
+  to {
+    transform: translate(115%, -135%) rotate(54deg);
+    opacity: 0;
+  }
+}
+@keyframes quay-glint {
+  from {
+    transform: scaleX(0.3);
+  }
+  to {
+    transform: scaleX(1.7);
+    opacity: 0;
+  }
+}
+
+.home-combat .strike-label { display:grid; line-height:1; gap:3px; justify-items:center; }
+.home-combat .strike-label small { font:700 11px/1 system-ui; letter-spacing:0; text-transform:none; }
+.home-combat .linked-strike {
+  position:absolute; top:39%; left:50%; translate:-50% 0; z-index:5; pointer-events:none;
+  color:#fff1b1; background:#392710ed; border:1px solid #ffca65; padding:2px 9px;
+  border-radius:99px; font:bold 13px/1.4 system-ui;
+}
+.duck-joint,.duck-projectile,.duck-sweep { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride[data-technique] {
+    animation: duck-dash 320ms cubic-bezier(.25,.65,.3,1) both;
+    --lean:9deg;
+    --curve:#ffedab;
+  }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride[data-technique] .duck-joint {
+    position:absolute; display:block; inset:0; background-size:100% 100%; background-repeat:no-repeat;
+  }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride[data-technique] .duck-sweep {
+    display:block; position:absolute; inset:0; width:100%; color:var(--curve);
+    animation:duck-arc 280ms ease-out both;
+  }
+  .campaign-hero-stride:is([data-technique="slap"],[data-technique="uppercut"]) .duck-joint {
+    clip-path:polygon(24% 51%,36% 36%,43% 40%,42% 47%,46% 54%,42% 65%,34% 64%,28% 60%);
+    transform-origin:38% 41%; animation:wing-slap 320ms ease-out both;
+  }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride:is([data-technique="kick"],[data-technique="soccer"],[data-technique="riposte"]) {
+    --lean:-16deg; --curve:#a6fbee;
+    animation-duration:380ms;
+  }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride:is([data-technique="kick"],[data-technique="soccer"],[data-technique="riposte"]) img {
+    clip-path:polygon(0 0,100% 0,100% 75%,53% 78%,52% 100%,0 100%);
+  }
+  .campaign-hero-stride:is([data-technique="kick"],[data-technique="soccer"],[data-technique="riposte"]) .duck-joint {
+    clip-path:polygon(53% 76%,63% 74%,63% 84%,79% 87%,78% 96%,54% 96%);
+    transform-origin:58% 76%; animation:duck-kick 380ms ease-out both;
+  }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride:is([data-technique="peck"],[data-technique="headbutt"],[data-technique="venom"],[data-technique="laugh"]) img {
+    clip-path:polygon(0 29%,39% 29%,43% 27%,57% 28%,65% 32%,100% 32%,100% 100%,0 100%);
+  }
+  .campaign-hero-stride:is([data-technique="peck"],[data-technique="headbutt"],[data-technique="venom"],[data-technique="laugh"]) .duck-joint {
+    clip-path:polygon(31% 0,72% 0,72% 25%,57% 25%,59% 31%,42% 29%,31% 25%);
+    transform-origin:50% 28%; animation:duck-peck 310ms ease-out both;
+  }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride:is([data-technique="venom"],[data-technique="laugh"]) {
+    animation:duck-recoil 360ms ease-out both;
+  }
+  .campaign-hero-stride[data-technique="laugh"] .duck-joint { animation:duck-chuckle 145ms ease-in-out 3; }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride[data-technique] .duck-projectile {
+    position:absolute; display:block; left:67%; top:19%; animation:duck-flight 410ms ease-out both;
+  }
+  .duck-projectile i { display:block; width:15px; height:9px; border-radius:80% 45% 45% 80%;
+    background:radial-gradient(ellipse at 70% 30%,white,#c8ff6d 24%,#3ad981 68%,#087e67);
+    box-shadow:-7px 3px 4px #72ff98aa,-14px 0 0 -3px #beff7c,-22px 4px 0 -3px #81eb87; }
+  .duck-projectile b { display:block; color:#ffe990; font:bold italic 17px/1 system-ui; text-shadow:0 2px 2px #392308,0 0 4px #311701; rotate:-12deg; }
+  .campaign-hero-facing { --read-side:1; }
+  .duck-projectile b { transform:scaleX(var(--read-side)); }
+  .home-combat .linked-strike { animation:trio-pop 650ms ease-out both; }
+}
+@media (max-width:767px) and (orientation:portrait) {
+  :is([data-city-arena="park-kasprowicza"],[data-city-arena="szmaragdowe"],[data-city-arena="dworzec-niebuszewo"],[data-city-arena="zamek"],[data-city-arena="pub-klatka-43"]) .campaign-hero-facing { --read-side:-1; }
+}
+@keyframes duck-dash {
+  10% {transform:translateX(-4%) rotate(-6deg)}
+  38%,46% {transform:translate(var(--dash),var(--rise)) rotate(var(--lean))}
+  78% {transform:translate(5%,1%) rotate(-4deg)}
+}
+@keyframes wing-slap {
+  0%,100% {transform:rotate(0)}
+  13% {transform:rotate(36deg)}
+  37% {transform:rotate(-124deg) scale(1.05,1.85)}
+  54% {transform:rotate(-74deg) scale(1,1.6)}
+}
+@keyframes duck-kick {
+  12% {transform:rotate(28deg)}
+  38%,48% {transform:rotate(-77deg) scale(1.1,1.7)}
+  70% {transform:rotate(-15deg)}
+}
+@keyframes duck-arc {0%,22%,83%,100% {opacity:0} 38%{opacity:.9} 70%{transform:rotate(22deg) scale(1.14)}}
+@keyframes duck-peck {12%{transform:rotate(-17deg)} 42% {transform:rotate(29deg) translateX(4%)}}
+@keyframes duck-chuckle {50%{transform:rotate(-23deg)}}
+@keyframes duck-recoil {20%{transform:rotate(7deg)} 40%{transform:rotate(-7deg)}}
+@keyframes duck-flight {
+  0%,16% {opacity:0; transform:scale(.3)}
+  25% {opacity:1}
+  54% {transform:translate(calc(var(--flight)*.5),calc(var(--lift)*.5 - 10px))}
+  83% {opacity:1}
+  100% {opacity:0; transform:translate(var(--flight),var(--lift)) scale(1.4)}
+}
+@keyframes trio-pop {0%{opacity:0;transform:scale(.75)} 18%{opacity:1;transform:scale(1.06)} 70%{opacity:1} 100%{opacity:0;transform:translateY(-13px)}}
+
+@media (prefers-reduced-motion: no-preference) {
+  .campaign-hero-stride[data-technique="soccer"] .duck-joint {
+    animation: duck-soccer 390ms ease-out both;
+  }
+  .campaign-hero-stride[data-technique="headbutt"] .duck-joint {
+    animation: duck-headbutt 330ms ease-out both;
+  }
+  .campaign-hero-stride[data-technique="uppercut"] .duck-joint {
+    animation: duck-uppercut 360ms ease-out both;
+  }
+}
+@keyframes duck-soccer {
+  18% { transform: rotate(46deg); }
+  43% { transform: rotate(-111deg) scale(1.05, 1.65); }
+  65% { transform: rotate(-60deg); }
+}
+@keyframes duck-headbutt {
+  16% { transform: rotate(13deg) translateY(7%); }
+  41% { transform: rotate(36deg) translate(12%, 4%); }
+}
+@keyframes duck-uppercut {
+  18% { transform: rotate(55deg); }
+  42% { transform: rotate(-145deg) scaleY(1.65); }
+  68% { transform: rotate(-102deg); }
+}

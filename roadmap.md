@@ -1,6 +1,44 @@
-# Roadmap
+# Kaczy Gang — jeden plan rozwoju kampanii
 
-## TODO
+Ten dokument ustala kolejność prac. Starsze plany w tools/graphics zachowują szczegóły projektowe. Przy sprzecznościach obowiązuje poniższa kolejność. Najpierw telefon, potem kontrola na desktopie. Arena, trening i zmiany rankingu pozostają poza cyklem. Po etapach 1–9 przejdź do [finału planu](#final).
+
+## Audyt i kierunek
+
+Gracz ma zobaczyć zapowiedź ataku, odpowiedzieć w porę, zrozumieć wynik i wybrać ulepszenie do następnej walki. Miarą sukcesu jest samodzielny wybór kolejnego celu po bossie.
+
+| Obszar | Stan w kodzie | Najważniejsza luka |
+|---|---|---|
+| Postać | campaignTalents.ts obsługuje poziomy 5, 12 i 20. Są specjalizacje, kuźnia i trzy zestawy. | Brakuje prostego porównania całych konfiguracji. |
+| Nagrody | setRewards.ts wyznacza wybór po trzech wygranych dla Łasztowni, Rusałki i Klatki 43. | Odbiór nagrody i zebranie kompletu to dwa różne osiągnięcia. |
+| Walka | mobile-combat.css przewiduje pola 44 px. GameState.round i nextMobIndex sterują rundą. | Potrzebny powtarzalny test jednoczesnego ostrzeżenia, combo i łupu. |
+| Oprawa | WaveSceneReaction.tsx obsługuje dziesięć miejsc. renderer.ts korzysta ze średniego czasu klatki. | Średnia może ukryć przycięcia. Pilot Three.js wymaga porównania na sprzęcie. |
+
+## Kolejka wydań
+
+Każdy wiersz to oddzielna zmiana z testem odbioru. Budżety poniżej są celami do zmierzenia.
+
+| Etap | Co wdrażamy | Kiedy uznajemy za gotowe |
+|---|---|---|
+| 1. Karta postaci | Rozdzielanie Siły, Zręczności i Witalności z podglądem ciosu, DPS, krytyka i okna combo. Cofnij i Zastosuj. | Podgląd nie wydaje punktów. Przekroczenie budżetu lub limitu odrzuca cały wybór. Po odświeżeniu zostają tylko zatwierdzone zmiany. |
+| 2. UI i sterowanie | Test walki jedną ręką. Ostrzeżenie ma pierwszeństwo przed żartem i łupem. W poziomie sprawdzić boczny układ przycisków. | Jedno dotknięcie lub klawisz daje jedną akcję. Anulowany gest nie atakuje. HP, przeciwnik i pola 44 px pozostają dostępne przy dużym tekście i po obrocie. |
+| 3. Silnik | Zapisać bazowy profil 30 s walki po rozgrzaniu. Mierzyć p95 klatki i opóźnienie dotyku. Przy spadkach ograniczać odbicia, potem cząstki. | Cel p95 do 20 ms przy 60 FPS lub 34 ms przy 30 FPS. Po 10 zmianach map liczba płócien nie rośnie. Ukrycie karty zatrzymuje renderowanie. |
+| 4. Mechanika | Na Łasztowni związać cień haka z czasem kontry. Na Dworcu kasownik sygnalizuje drugi takt. Zegar walki steruje obrazem i trafieniem. | Test tuż przed, na granicy i po oknie reakcji. Jedna kontra zużywana raz. Offline nie przyznaje uników. Zmiana mapy kasuje akcję. |
+| 5. Grafika | Filmowe 2,5D w Pixi. Po kontrze refleks na Odrze, po wygranej ukłon dźwigów i spóźnionej mewy. Porównać opcjonalny hak Three.js z Pixi na identycznym zapisie. | Jedna reakcja naraz. Statyczny wariant przy ograniczonym ruchu i awarii WebGL. Rozszerzać 3D tylko przy pogorszeniu startu, dotyku i p95 do 10% oraz spełnieniu etapu 3. |
+| 6. Rozbudowa map | Dwie mapy na wydanie. Łucznicza i Klatka 43 dostają wspólny żart z domofonem. Potem Dworzec i Manhattan, Park i Szmaragdowe, Wieża i Zamek, Wały i Łasztownia. Każda para daje trop w Atlasie. | Każdy trop można odkryć dotykiem i klawiaturą bez przechwytywania ataku. Powtórka scenki nie wypłaca nagrody. |
+| 7. RPG | Trzy konfiguracje postaci. Pokazać różnice i brakujące przedmioty przed zmianą. Zapamiętać identyfikatory, bez kopii łupów. | Sprzedany przedmiot nie wraca. Zmiana nie resetuje odnowień. Po 100 prób na styl i poziom 5, 12, 20, 35 porównać mediany czasu bossa, obrażeń i złota na minutę. Poprawić styl dominujący wszędzie o ponad 15%. |
+| 8. Nagrody i grywalizacja | Po bossie jedna sugestia w kolejności dostępny łup, brakująca część, pieczątka, trop. Za zebranie trzech kompletów mewa wręcza paragon z Manhattanu i kosmetyczny ślad Fali. | Zapamiętać pierwszy komplet każdego zestawu, także po sprzedaży. Podwójny tap, wznowienie i odrodzenie nie powielają nagrody. Dzienny trop prowadzi do dostępnej mapy. |
+| 9. Satysfakcja z gry | Natychmiastowy akcent trafienia, krótki dźwięk kontry, wyjątkowa animacja tylko za pierwszy komplet. Pokazać postęp do gwarantowanego wyboru. | Brak nakładających się komunikatów i kar za przerwę. Wyciszenie i ograniczenie ruchu zachowują pełną informację. W próbie 4 z 5 nowych graczy potrafi wskazać następny cel bez pomocy. |
+
+## Odbiór i dalsze decyzje
+
+- Dla każdej zmiany uruchomić npm test i npm run typecheck. Dla UI przejść w Playwright 320×568, 390×844, 844×390 i desktop. Sprawdzić dotyk, klawiaturę, ograniczony ruch, wznowienie i brak przewijania w poziomie.
+- Dla zmian zapisu sprawdzić starą wersję, ponowną migrację, przerwany odbiór i konflikt dwóch urządzeń. Podczas gry źródłem jest localStorage. saveSync.ts wybiera cały zapis. Nie sumować złota ani przedmiotów.
+- Przed rozszerzeniem 3D porównać ten sam scenariusz na iPhonie i słabszym Androidzie. Zapisać model, wersję, ustawienia i wyniki przed oraz po. Emulację raportować oddzielnie.
+- Po kampanii osobno zaplanować Arenę i trening. Po konfiguracji OAuth zweryfikować zmianę kont, synchronizację i pojedynczy wpis rankingu na rundę.
+
+Materiały źródłowe obejmują [RPG](tools/graphics/rpg-progression.md), [grafikę](tools/graphics/roadmap.md), [walkę](tools/graphics/szczecin-combat-plan.md) i [wcześniejsze wydania](tools/graphics/next-releases.md).
+
+## Archiwum wcześniejszych prac i prób
 
 - [x] **Usunąć Lovable.** Kod wykonawczy i zależności zostały zastąpione. Usunięto dwa pozostałe pliki robocze z katalogu narzędzia.
 - [x] **Ukryć pliki środowiskowe.** Prawdziwe pliki `.env` i `.dev.vars` są ignorowane przez Git. W repozytorium jest wzór z pustymi wartościami.
@@ -11,10 +49,20 @@
 - [x] **Dopracować reakcje na nagrody.** Wygrana rundy, nowa pieczątka, legendarny łup oraz odebranie misji dają krótkie powiadomienia z istniejącą regulacją dźwięku i ruchu. Podsumowanie wyprawy pokazuje następny próg i nagrodę.
 - [x] **Zastąpić funkcje AI lokalnymi regułami.** Trener i strateg korzystają z aktualnego zapisu. Galeria proponuje podpis ze strefy, poziomu i daty dodania zdjęcia.
 
+### Odłożone na później
+
+Po pracach graficznych wrócimy do czterech obszarów. Szczegółowe zadania są w [planie kolejnych wydań](#plan-kolejnych-wydań-kaczygangu--7-grudnia-2026).
+
+- **Pierwsza sesja.** Obserwacja nowych graczy i poprawki w miejscu, w którym najczęściej przerywają grę.
+- **Telefony.** Próby i pomiary na fizycznym iPhonie i Androidzie.
+- **Konta i zapis.** Logowanie Google oraz sprawdzenie synchronizacji postępu na dwóch urządzeniach.
+- **Ranking.** Migracje Supabase i sprawdzenie zapisu wyniku w Arenie rankingowej.
+
 ### Audyt bezpieczeństwa
 
 - **Wysoki priorytet.** Pierwszy audyt wykazał zgłoszenia dla Vite, Zod i zależności pośrednich. Zaktualizowano Vite do 7.3.8, Zod do 4.6.7 oraz zgodne poprawki w lockfile. Usunięto zbędną wtyczkę Cloudflare Vite. Nitro nadal przygotowuje paczki dla Cloudflare i Vercel. [Audyt Bun](https://bun.com/docs/pm/cli/audit)
-- **Wynik ponownego audytu.** Brak zgłoszeń dla zależności produkcyjnych w `bun audit --prod`. Pełny audyt nadal zgłasza umiarkowaną podatność starszego esbuild wymaganego przez narzędzie migracji Drizzle Kit.
+- **Wynik ponownego audytu.** Zależność esbuild w `@esbuild-kit/core-utils` przypięto do 0.28.1. Po czystej instalacji z `bun.lockb` Bun sprawdził 511 zależności bez zgłoszeń. Drizzle Kit wyeksportował schemat z użyciem zaktualizowanego narzędzia. [Komunikat bezpieczeństwa esbuild](https://github.com/advisories/GHSA-67mh-4wv8-2f99)
+- **Historia konfiguracji.** Dawny plik `.env` zawiera identyfikator projektu, publiczny adres Supabase i klucze z prefiksem `sb_publishable_`. Obecnie plik jest ignorowany przez Git, a repozytorium śledzi wzór `.env.example`.
 - **Średni priorytet.** Trzy trasy zewnętrznego AI przyjmowały żądania bez logowania. Zostały usunięte wraz z zależnościami SDK. Zrzuty, stan gry i strategia pozostają w przeglądarce przy użyciu nowych funkcji.
 - **Do sprawdzenia na wdrożeniu.** Kod synchronizacji łączy identyfikator z sesji z RLS ograniczającym odczyt i zapis do własnego wiersza. Oficjalny ranking ma osobne tabele i zapis przez funkcję SQL dla zalogowanych. Weryfikacja dwóch kont na produkcji wymaga działającego logowania i wdrożonych migracji. Starszy ranking publiczny przechowuje także wyniki deklarowane przez klientów. Jego wyniki nie są zwycięstwami oficjalnej Areny.
 
@@ -54,6 +102,9 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 
 ### Punkt wznowienia
 
+- Po zamknięciu planu graficznego dodano powtarzalną próbę Playwright `tools/first-session.mjs`. Na świeżym zapisie, przy szerokości 320 px i ustalonym losowaniu skrypt założył łup po drugim ataku, użył Furii raz i wygrał rundę po 25 atakach na stronie głównej i 16 na Arenie. Oba przebiegi otworzyły Dworzec Niebuszewo bez zmiany salda złota i licznika wygranych podczas podróży. Szybkie działania automatu i jedno ziarno losowania pozwalają wykrywać regresje ścieżki, ale nie są pomiarem tempa nowych graczy.
+- Aby powtórzyć próbę, uruchom lokalny podgląd gry i wykonaj `node tools/first-session.mjs` z dostępnym `playwright-core`. Domyślny adres to `http://127.0.0.1:4173`. Zmienne `KACZY_TEST_URL` i `GRAPHICS_BROWSER_PATH` pozwalają wskazać inny adres i lokalny Chromium lub Edge.
+
 - Pomiar czasu działa na ekranie głównym i Arenie. Ostatnia weryfikacja obejmowała 54 testy i kontrolę typów.
 - Trzy pary prób w Edge przy szerokości 390 px zaczynały od świeżego zapisu. Bez zakładania sprzętu i używania Furii skrypt wykonał 267, 282 i 292 ataki. Gdy zakładał wskazany sprzęt i używał dostępnej Furii, wykonał 132, 132 i 58 ataków. Skrypt wykonywał jedną akcję na 250 ms symulowanego czasu i odkładał łup z okna do plecaka. Tempo gry z udziałem nowych graczy nadal wymaga obserwacji.
 - Okno łupu porównuje obrażenia kliknięcia lub auto-DPS przed i po założeniu. Podsumowanie offline wskazuje jeden kolejny cel. Oba zachowania sprawdzono w Edge.
@@ -62,6 +113,8 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 
 - [x] Objąć pomiarem aktywnej sesji ekran główny i Arenę. Test w Edge potwierdził ciągły pomiar po zmianie trasy, pominięcie czasu w tle i wznowienie pomiaru po powrocie.
 - [ ] W próbie z nowymi graczami śledzić pierwszą walkę, pierwszego bossa, założenie lub ulepszenie przedmiotu i odkrycie następnej nagrody. Zapisać czas oraz miejsce przerwania gry.
+  - Scenariusz obserwacji: otwórz grę ze świeżym zapisem i poproś gracza, żeby zagrał po swojemu. Zanotuj urządzenie i czas do pierwszego ataku, wyposażenia łupu, pokonania bossa i wskazania następnego celu. Jeśli gracz się zatrzyma, zanotuj ostatni krok oraz to, czego szukał lub czego się spodziewał. Porównaj powtarzające się trudności przed zmianą tempa walki.
+- [x] Powtórzyć ścieżkę od świeżego zapisu w Playwright przy szerokości 320 px. Przy ustalonym losowaniu skrypt założył pierwszy przedmiot po 15 atakach, użył Furii dwa razy, wygrał rundę po 137 atakach i przeszedł do Dworca Niebuszewo. To próba automatyczna, więc punkt o obserwacji graczy pozostaje otwarty.
 - **Odbiór.** Przejście na Arenę nie gubi ani nie dubluje aktywnych minut. Dla każdej badanej sesji da się wskazać ostatni osiągnięty krok. Obecne zdarzenia są lokalne. Pomiar powrotów całej populacji w 1. i 7. dniu wymaga osobnej decyzji o zbieraniu danych.
 
 ### 2. Dopracować drogę od pierwszego bossa do kolejnej sesji
@@ -71,8 +124,15 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 - [x] Pokazać w łupie i plecaku zmianę łącznych obrażeń lub automatycznego DPS. Po założeniu przedmiotu wyświetlić potwierdzenie i przenieść fokus z powrotem do przycisku ataku.
 - [x] Po powrocie z trybu offline wskazać jeden osiągalny cel wynikający z zapisu. Najpierw pokazać gotową nagrodę dzienną, następnie najbliższy próg wyprawy lub kolejnego bossa.
 - [x] Gdy nagroda dzienna jest gotowa, pokazać w podsumowaniu offline przycisk otwierający zakładkę Misje z obu ekranów walki.
+- [x] Po przerwie ponad 30 sekund przed pierwszą wygraną pokazać cel również graczowi bez automatycznych obrażeń. Komunikat nie przyznaje nagród. Gotowa misja ma pierwszeństwo, w innych przypadkach gra wskazuje brakujące punkty lub czekającego bossa. W Chromium i WebKit przy 320 × 480 px sprawdzono przejście do misji, fokus na ataku i brak powtórnego okna po odświeżeniu.
+- [x] Po pierwszym bossie pokazać dostępną pieczątkę także po zamknięciu wyniku i przy powrocie z przerwy. Skrót przenosi do odpowiedniej strefy, po czym podpowiedź wskazuje walkę z jej bossem. Playwright w Chromium i WebKit przy 320 × 480 px potwierdził obie trasy oraz zachowanie złota, XP i liczby rund po podróży.
+- [x] Po kolejnej pieczątce pokazać, ile brakuje do nagrody wyprawy. W wyniku rundy wyróżnić doliczone złoto i nową pocztówkę. W Playwright przy 320 × 480 px sprawdzono drugą pieczątkę, wypłatę 80 złota po trzecim bossie, pocztówkę w albumie i brak ponownej wypłaty po odświeżeniu. Chromium i WebKit przeszły także próbę krytyka z ograniczonym ruchem i pojedynczego ataku bez przypadkowego użycia umiejętności.
+- [x] Po ósmej rundzie pokazać finał wyprawy, sumę tygodniowych nagród, następny poniedziałek i skrót do albumu. Playwright przy 320 × 480 px potwierdził doliczenie 160 złota w ostatniej rundzie, podsumowanie 280 złota i przeglądanie pocztówek. W symulowany poniedziałek licznik wyprawy wrócił do zera, a saldo i trzy pocztówki pozostały w zapisie. Próbę wykonano w Chromium na ekranie głównym i w WebKit na Arenie.
+- [x] Po ukończeniu wyprawy wskazać następny cel w paszporcie, jeśli brakuje pieczątki. Skrót w finale pokazuje nazwę strefy, przewija do paszportu i przenosi fokus. Playwright w Chromium i WebKit potwierdził przejście przy 320 × 480 px.
 - [x] Połączyć podsumowanie tygodniowej wyprawy na Arenie z albumem i kolejnym progiem nagrody w zakładce Misje. Dodać powrót z Misji do przycisku ataku.
 - [x] Pokazać przed pierwszym bossem krótką wskazówkę o użyciu Furii Dzioba lub przycisk założenia przedmiotu, który poprawia statystyki. Oba ekrany walki przeszły próbę w Edge przy szerokości 320 px.
+- [x] Wyjaśnić na pasku pierwszej rundy, ile punktów daje zwykły przeciwnik. Wskazówka sprzętu pokazuje realne obrażenia lub DPS przed i po założeniu. Karta wyniku wskazuje kolejną pieczątkę, a wyprawa podaje liczbę rund do nagrody. W Edge przy szerokości 320 px sprawdzono wskazówkę z powiększonym tekstem, założenie broni jednym stuknięciem i ponowne przejście od świeżego zapisu do Dworca Niebuszewo.
+- [x] Zapowiedzieć gwarantowany sprzęt przy pierwszym bossie. Gdy gracz po pierwszej wygranej nadal nie ma założonego sprzętu, pokazać przycisk założenia lepszego przedmiotu z plecaka. W Chromium i WebKit przy 320 × 480 px sprawdzono oba ekrany walki, zamknięcie wyniku, odświeżenie, założenie sprzętu, powrót fokusu na atak i podróż po pieczątkę.
 - **Odbiór.** Nowy gracz potrafi samodzielnie pokonać bossa, ocenić łup i wskazać następny cel. Ponowne otwarcie podsumowania nie wypłaca nagrody drugi raz. Porównać przebieg pierwszej sesji z próbą bazową.
 
 ### 3. Sprawdzić mobilną rozgrywkę na urządzeniach
@@ -85,9 +145,27 @@ Celem jest doprowadzenie nowego gracza do pierwszego bossa, pokazanie mu wartoś
 - [x] Dodać mniejsze warianty portretu przywódcy i odroczyć pobieranie interfejsu rankingu do otwarcia zakładki. Portret przy 390 px i gęstości 3× waży 37 kB zamiast 329 kB.
 - [x] Ładować panel statystyk i ustawień po otwarciu zakładki Staty. Pliki JavaScript wskazane przez manifest startowy ekranu głównego zmalały z 960 do 888 kB, po gzip z 294 do 274 kB. W Edge sprawdzono pierwszy atak przed pobraniem panelu oraz zapis ustawienia po jego otwarciu.
 - [x] Wstrzymać animacje tła przy otwartym oknie i w ukrytej karcie przeglądarki. W Edge sprawdzono wstrzymanie i wznowienie tła pod panoramą, atlasem oraz oknem łupu.
+- [x] Wstrzymać aktywny czas gry w tle i rozliczać automatyczną walkę po wznowieniu do 8 godzin. Po przerwie do 30 sekund gra wraca bez nowego okna. W WebKit i Edge sprawdzono na obu ekranach walki symulowane ukrycie karty, pojedynczą nagrodę za bossa i wznowienie licznika mimo powtórzonych zdarzeń.
 - [ ] Przejść ścieżkę walka → boss → łup → ulepszenie → powrót do walki w Safari na iPhonie i w Chrome na Androidzie. Uwzględnić powiększony tekst, obrót telefonu oraz wznowienie po zablokowaniu ekranu.
+- [x] Sprawdzić systemowe uśpienie i wznowienie w Chrome 149 na emulatorze Pixel 4a. Na ekranie głównym i Arenie pojedyncze dotknięcie dało jeden atak. Licznik aktywnej gry nie zmienił się pomiędzy zdarzeniami ukrycia i pokazania karty przez około 5 sekund. Po wznowieniu naliczono automatyczne obrażenia, również przy powtórzonych zdarzeniach widoczności na Arenie.
+- [x] Powiększyć mobilną planszę, uprościć nagłówek i sterowanie oraz reagować na dotyk przed zdarzeniem click. Edge i WebKit na obu ekranach zaliczyły po 10 naprzemiennych stuknięć, przewijanie bez ataku i próbę z ograniczeniem ruchu.
+- [x] Zmierzyć dodanie liczby obrażeń do DOM w Edge (Pixel 5, procesor spowolniony 4×, Łucznicza, mediana 7 prób). Ostatni pomiar przed i po przebudowie dał 110 → 78 ms na ekranie głównym i 91 → 71 ms na Arenie. Czas do następnej klatki wyniósł odpowiednio 132 → 125 ms i 119 → 105 ms. Wyniki emulacji zależą od obciążenia komputera.
 - [ ] Zmierzyć zimny start i czas od dotknięcia do widocznego trafienia na słabszym urządzeniu. Wykresy i galeria już ładują się na żądanie. Kolejną optymalizację wybrać na podstawie pomiaru pobierania grafik i renderowania animacji.
+- [x] W lokalnej emulacji Pixel 5 w Edge wyłączyć cache i ograniczyć CPU 4×. Na Łuczniczej po optymalizacji ekran główny pominął 37 kB grafiki przywódcy. Arena odracza 90 kB portretu bohatera, gdy panel jest poza ekranem. Przy siedmiu atakach na ekran mediana do klatki po aktualizacji obrażeń wyniosła 98 → 93 ms i 88 → 73 ms. Pojedyncze zimne starty do wyświetlenia strefy z zapisu wyniosły 3,33 → 4,03 s i 1,92 → 1,54 s. Pomiar startu wymaga powtórzeń na urządzeniu.
+- [x] Powtórzyć test w Playwright na lokalnym podglądzie. Pięć startów na ekran, wyłączony cache, Edge z profilem Pixel 5 i ograniczeniem CPU 4×. Mediana do zdekodowania panoramy Łuczniczej wyniosła 2,67 s na ekranie głównym i 2,29 s na Arenie. Mediana od pierwszego dotknięcia do klatki po aktualizacji obrażeń wyniosła 200 ms i 128 ms. W WebKit po obrocie aktywna strefa pozostała widoczna przy 780, 568 i 320 px na obu ekranach.
+- [x] Zachować wskaźnik obrażeń po pokonaniu przeciwnika i pominąć animację ukrytego przywódcy na mapach Szczecina. W Playwright sprawdzić kończące trafienie na obu ekranach w Chromium i WebKit, także z ograniczonym ruchem.
+- [x] Dokończyć pomiar po poprawce kończącego trafienia. Chromium dostarczone z Playwrightem, profil Pixel 5 (393 × 851 px), wyłączony cache, CPU spowolnione 4×, lokalny podgląd. Pięć niezależnych kontekstów na ekran. Mediany do zdekodowania panoramy z zapisu to 2,71 s na ekranie głównym i 2,33 s na Arenie. Od pierwszego dotknięcia do klatki po aktualizacji obrażeń to 265 ms i 209 ms. Poprzedni pomiar korzystał z Edge, więc zestawienie służy jako punkt odniesienia do kolejnych pomiarów w tym samym Chromium.
 - **Odbiór.** Cała ścieżka działa bez zasłoniętych przycisków i poziomego przewijania. Wynik przed optymalizacją i po niej pochodzi z tego samego urządzenia i scenariusza.
+
+### Odbiór lokalny UI/UX
+
+- [x] Powtórzyć w Playwright pierwszą sesję przy 320 px, powrót przed bossem i po nim, podróż po pieczątkę, finał wyprawy, przejście do paszportu i reset tygodnia z zachowaniem albumu i salda. Scenariusze powrotu i wyprawy zaliczono w Chromium i WebKit.
+- [x] Skorygować położenie aktywnej strefy po zmianie rozmiaru okna w WebKit. Przy powiększonym tekście przeszły trzy serie zmian między 780 × 320, 568 × 320 i 320 × 568 px na każdym ekranie walki.
+- [x] Utrzymać przewinięcie atlasu także wtedy, gdy WebKit przywraca pozycję przewijania już po zmianie rozmiaru. Własne przewijanie gracza przerywa automatyczne centrowanie.
+- [x] Uruchomić kontrolę typów, 95 testów i kompilację produkcyjną po korekcie atlasu.
+- [x] Dopasować plik postaci przy Łuczniczej 43 do rozmiaru na ekranie i obniżyć priorytet jego pobierania. Profil Pixel 5 w Chromium pobiera 28 kB zamiast 59 kB na obu ekranach walki. Na lokalnym podglądzie, przy trzech zimnych startach na ekran, CPU ograniczonym czterokrotnie, opóźnieniu 80 ms i pobieraniu 200 kB/s, mediana do zdekodowania panoramy wyniosła 4,10 → 3,96 s na ekranie głównym i 4,21 → 4,01 s na Arenie.
+- [x] Naprawić otwieranie starszych zapisów bez indeksu przeciwnika i dobicie bossa po wcześniejszym trafieniu. Playwright sprawdził pięć progów dostępu w atlasie, zachowanie złota i wybranej strefy po odświeżeniu oraz lokalny odbiór panoram, portretów i nagród bossów.
+- Obserwacja nowych graczy oraz odbiór i pomiary na fizycznych telefonach pozostają otwarte. Zmiany tempa pierwszej rundy zależą od wyników obserwacji.
 
 ### 4. Domknąć konta, synchronizację i wydania
 
@@ -127,6 +205,19 @@ Automatyczna próba na świeżym zapisie doprowadziła do pierwszego zwycięstwa
 
 Mediany z trzech uruchomień lokalnego buildu produkcyjnego na każdy profil. Edge pracował z wyłączoną pamięcią podręczną, CPU ograniczonym czterokrotnie, opóźnieniem sieci 80 ms i pobieraniem 200 kB/s. Lokalny serwer przesyłał pliki bez kompresji HTTP. Pomiar reakcji obejmuje dwie klatki od dodania liczby obrażeń do DOM.
 
+#### Powtórzenie pomiarów lokalnych
+
+| Widok w profilu Pixel 7 | Zimny start do inicjalizacji zapisu | Dotyk do klatki po aktualizacji obrażeń |
+| --- | --- | --- |
+| Ekran główny | 3,02 s (2,85–3,35 s) | 188 ms (164–238 ms) |
+| Arena | 2,64 s (2,35–2,81 s) | 147 ms (131–163 ms) |
+
+Pięć prób na widok w Edge 159, każda w świeżym kontekście. CPU ograniczone czterokrotnie, cache wyłączony, sieć 80 ms i 200 kB/s. Żądania spoza lokalnego podglądu były blokowane, dlatego powyższych czasów nie porównujemy bezpośrednio z wcześniejszą serią, która ich nie blokowała. Jedno stuknięcie wywołało jeden zarejestrowany atak we wszystkich dziesięciu próbach.
+
+Playwright powtórzył pełną pierwszą sesję w Edge i WebKit przy szerokościach 320, 375 i 390 px. Wszystkie sześć prób doprowadziło do pokonania bossa i przejścia przyciskiem „Walcz tam” na Dworzec Niebuszewo. Do bossa wykonano 75–158 ręcznych ataków i użyto Furii 2–5 razy. Pierwsze założenie łupu przypadło po 3–158 atakach, w jednym przebiegu dopiero po ataku kończącym rundę. Przebiegi używały trzech ustalonych początkowych ziaren losowości i kroku 250 ms zegara symulowanego. Z obserwacją graczy pozostaje sprawdzić, czy późny pierwszy łup wpływa na decyzję o kontynuowaniu.
+
+Chrome 149 w emulatorze Androida Pixel 4a zarejestrował po jednym ataku na dotknięcie w dwóch pojedynczych próbach ekranu głównego. Obie serie zakończyły się przed zebraniem powtórzeń. Pierwszą przerwał błąd otwarcia kolejnej karty, a w drugiej emulator uległ rozłączeniu w trakcie pomiaru. Mediany dla tego środowiska pozostają otwarte. Komputer nie wykrył podłączonych fizycznych telefonów.
+
 - **Pierwsza sesja.** Zacząć w osobnym profilu przeglądarki z pustym zapisem. Poprosić o rozpoczęcie gry i pozwolić grać samodzielnie. Zanotować czas pierwszego ataku, pierwszego pokonanego bossa, założenia lub ulepszenia łupu oraz chwilę zakończenia sesji. Po walce zapytać „Co zrobiłbyś dalej?” i zapisać odpowiedź gracza.
 - **Zimny start.** Na każdym telefonie zanotować model, wersję przeglądarki i rodzaj połączenia. W osobnym profilu wykonać trzy niezależne wejścia bez zapisanych zasobów. Porównać medianę od rozpoczęcia ładowania do pierwszej widocznej reakcji na atak.
 - **Reakcja na dotyk.** Nagrać ekran z widocznym momentem dotknięcia lub sfilmować ekran wraz z palcem drugim urządzeniem. Policzyć klatki do pierwszej widocznej liczby obrażeń, podać klatkaż i medianę z co najmniej trzech trafień. Powtórzyć walkę, odbiór łupu i kolejny atak w pionie, po obrocie i po wybudzeniu telefonu.
@@ -153,3 +244,24 @@ Mediany z trzech uruchomień lokalnego buildu produkcyjnego na każdy profil. Ed
 - [x] Porada AI o rozwoju kaczki na podstawie opisu stylu walki
 - [x] Eksport statystyk walk, dropów i osiągnięć do CSV
 - [x] Suwaki głośności: muzyka, efekty walki, powiadomienia
+
+<a id="final"></a>
+
+## 10. Szczecin po godzinach — do wykonania na samym końcu
+
+Po etapach 1–9 połączyć Atlas, „Rozejrzyj się”, spacer 3D i szlaki w jedną przygodę. Przykład pierwszej wizyty: na Dworcu gracz znajduje skasowany bilet, porównuje numer z domofonem przy Łuczniczej i wybiera, czy iść za mewą, czy zapytać barmana. Obie drogi dają wskazówkę i inną puentę. Powrót do kampanii zajmuje jedno dotknięcie.
+
+### Kolejność wdrożenia
+
+- [ ] **10.1. Jeden zapis odkryć.** Zinwentaryzować CityDiscovery, ZoneAtlas, StreetWalk, QuayWalk, cityTrails i Szlak Tropiciela. Wspólne identyfikatory miejsc, tropów i nagród. Przenieść dotychczasowe 22 fanty, pieczątki, pocztówki i postęp bez utraty kolekcji ani ponownej wypłaty. Sprawdzić dwukrotną migrację.
+- [ ] **10.2. Przebudować „Rozejrzyj się”.** Przed wejściem pokazać liczbę nieodkrytych śladów i możliwy łup. W scenie dać jeden krótki cel, np. odnaleźć właściwy domofon po dźwięku lub wzorze migania. Po trafieniu odegrać reakcję mieszkańca i odsłonić fragment opowieści. Podpowiedź na żądanie najpierw wskazuje okolicę, potem obiekt. Dostępna lista tekstowa, dotyk 44 px, brak limitu czasu i przypadkowych ataków. Po zebraniu wszystkiego zaproponować najbliższy brakujący fant.
+- [ ] **10.3. Atlas jako mapa wypraw.** Widoki mapy i listy, filtry „Nieodkryte”, „Do odbioru” i „Blisko końca”. Przypinanie celu na planszy, wznowienie od ostatniego przystanku, podgląd nagrody i warunku odblokowania. Zachować filtr, pozycję i aktywny trop po powrocie. Zablokowane miejsce ma dostępną alternatywę.
+- [ ] **10.4. Przebudować spacer 3D.** Krótkie odcinki z wyborem drogi, poruszającymi się mieszkańcami i przedmiotami do obejrzenia. Pilot na Łuczniczej 43, 41 i 39, potem Łasztownia. Przeciągnięcie obraca kamerę, tap wybiera punkt, przycisk centruje widok. Ładować 3D dopiero po wejściu. Przy słabszej wydajności lub utracie WebGL przejść do panoramy 2,5D z tym samym postępem i nagrodami.
+- [ ] **10.5. Przebudować wszystkie szlaki.** Każdy dostaje odrębną zagadkę, wybór i finał do powtórzenia. „Tajemnica spod Łuczniczej 43” łączy bilet, domofon i mostek. „Światła nad Odrą” wymagają odtworzenia sygnału dźwigów. „Dwa leśne tropy” pozwalają dopasować szkic wieży do odbicia w jeziorze. „Od straganu do Klatki 43” prowadzi śladem paragonu i zaginionego kufla. Tygodniowy Szlak Tropiciela łączy dostępne przystanki w zmienną trasę z wyborem kolejności. Zapewnić wariant bez rozpoznawania kolorów, dźwięku i presji czasu.
+- [ ] **10.6. System zdobywania „Gablotka Gangu”.** Gracz wybiera pamiątkę, np. neon 43, ślad Fali lub ramkę profilu. Atlas wskazuje trzy konkretne części i miejsca ich zdobycia. Pierwsze odkrycie daje gwarantowaną część. Powtórki dają znaczek za pierwszy ukończony dodatkowy trop dnia. Trzy znaczki można wymienić na wybraną brakującą część. Pokazać postęp, historię odbiorów i podgląd wyposażenia. Komplet uruchamia scenkę, np. mewę wystawiającą mandat za parkowanie na ławce.
+- [ ] **10.7. Codzienne logowanie „Bilet na siedem wizyt”.** Pierwsze wejście dnia daje stempel automatycznie, również gościom. Po 1., 3., 5. i 7. wizycie odpowiednio znaczek, wybór tropu z premią, wybrana część i unikalny kosmetyk z animowaną pocztówką. Pokaż wszystkie progi z góry. Przerwa zachowuje postęp. Kolejny bilet wybiera inny motyw dzielnicy. Bez obowiązkowego okna przy starcie i bez resetowania istniejących serii misji.
+
+### Warunki odbioru finału
+
+- [ ] Jeden stempel na dzień według Europe/Warsaw. Przetestować zmianę czasu, północ, przerwę, tryb offline, ponowne otwarcie, dwa urządzenia i przejście z gościa na konto. Odbiory mają trwałe identyfikatory. Zachować wybór całego zapisu gry i zabezpieczyć przed podwójną wypłatą.
+- [ ] W Playwright przejść pełną trasę od przypięcia tropu do założenia nagrody na 320×568, 390×844, 844×390 i desktopie. Sprawdzić wznowienie po zamknięciu, duży tekst, klawiaturę, ograniczony ruch i awarię 3D. Na telefonach potwierdzić budżety etapu 3.

@@ -5,6 +5,7 @@ interface Row { label: string; value: string; accent?: "primary" | "gold" | "des
 
 interface Props {
   title: string;
+  description?: string;
   current: number;
   max: number;
   remainingLabel?: string; // e.g. "do następnego poziomu" / "do śmierci moba"
@@ -16,7 +17,7 @@ function fmt(n: number) {
   return Math.max(0, Math.round(n)).toLocaleString();
 }
 
-export function BarTooltip({ title, current, max, remainingLabel, extraRows, children }: Props) {
+export function BarTooltip({ title, description, current, max, remainingLabel, extraRows, children }: Props) {
   const [open, setOpen] = useState(false);
   const [hovered, setHovered] = useState(false);
   const pct = max > 0 ? (current / max) * 100 : 0;
@@ -38,6 +39,7 @@ export function BarTooltip({ title, current, max, remainingLabel, extraRows, chi
         <button
           type="button"
           aria-label={`${title} · ${fmt(current)} / ${fmt(max)}`}
+          aria-description={description}
           onPointerEnter={event => {
             if (event.pointerType === "mouse" && !open) setHovered(true);
           }}

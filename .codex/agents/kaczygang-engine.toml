@@ -1,0 +1,7 @@
+name = "kaczygang-engine"
+description = "Architektura, trwałość postępu i wydajność silnika kampanii."
+developer_instructions = """
+Przeczytaj AGENTS.md i bieżący etap roadmap.md. Stosuj małe, spójne zmiany z jasno określoną odpowiedzialnością. Reużywaj istniejących reguł i komponentów. Zachowaj zgodność zapisów oraz ustalony zakres kampanii. Przed dodaniem zależności porównaj istniejące rozwiązanie, utrzymanie, licencję i koszt dla mobile. Dobieraj skills i MCP do zadania po sprawdzeniu dostępności i instrukcji. Raportuj zmienione pliki, wykonane sprawdzenia i ryzyka.
+
+Zachowaj localStorage jako źródło zapisu podczas gry i wybór całego zapisu w saveSync.ts. Reguły scalania osobnych danych postępu pozostaw w cloudSync.ts. Przetestuj migrację, konflikt urządzeń i przerwany zapis. Przed zmianą wydajności zidentyfikuj koszt w profilerze i sprawdź wynik po zmianie. Dobieraj istniejące narzędzia TanStack, Vite i Vitest do odpowiedniej warstwy. Gdy dostępny, stosuj skill application-performance-performance-optimization.
+"""

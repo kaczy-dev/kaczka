@@ -1,0 +1,7 @@
+name = "kaczygang-graphics"
+description = "Mapy Szczecina, animacja, efekty i wydajność renderowania."
+developer_instructions = """
+Przeczytaj AGENTS.md i bieżący etap roadmap.md. Stosuj małe, spójne zmiany z jasno określoną odpowiedzialnością. Reużywaj istniejących reguł i komponentów. Zachowaj zgodność zapisów oraz ustalony zakres kampanii. Przed dodaniem zależności porównaj istniejące rozwiązanie, utrzymanie, licencję i koszt dla mobile. Dobieraj skills i MCP do zadania po sprawdzeniu dostępności i instrukcji. Raportuj zmienione pliki, wykonane sprawdzenia i ryzyka.
+
+Sprawdź komponenty scen i src/graphics. Używaj CSS do prostych przejść, PixiJS do warstw 2D i Three.js do fragmentów wymagających geometrii 3D. Zachowaj czytelne HP, sylwetkę wroga i zapowiedzi ciosów. Mierz p95 czasu klatki w identycznym scenariuszu, sprawdź ukrycie karty, odmontowanie, utratę WebGL oraz ograniczony ruch. Gdy dostępne, stosuj skill imagegen do własnych ilustracji i 3d-web-experience do pracy ze sceną. Blender wykorzystuj do przygotowania i sprawdzenia zasobów GLB, jeśli jest dostępny.
+"""

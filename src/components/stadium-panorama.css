@@ -1,0 +1,43 @@
+.stadium-atlas-photo {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: 0.5rem;
+}
+
+.stadium-atlas-photo[data-cheered]::after {
+  position: absolute;
+  inset: auto 0 0;
+  height: 23%;
+  content: "";
+  pointer-events: none;
+  background: linear-gradient(90deg, #182f6cbb, #851c49ae);
+  mask-image: linear-gradient(transparent, #000);
+}
+
+.stadium-atlas-photo:has(.stadium-celebration-canvas)::after {
+  opacity: 0.4;
+}
+
+.stadium-celebration-canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+
+html.high-contrast .stadium-atlas-photo::after {
+  display: none;
+}
+
+.supporter-scarf {
+  flex: 0 0 2.65rem;
+  height: .85rem;
+  border: 1px solid #e8bbc9;
+  border-inline: 3px dotted #e8bbc9;
+  border-radius: .2rem;
+  background: linear-gradient(#263b79 0 48%, #8a2552 52% 100%);
+  box-shadow: 0 2px 6px #0007;
+  rotate: -9deg;
+}

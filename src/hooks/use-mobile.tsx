@@ -17,3 +17,19 @@ export function useIsMobile() {
 
   return !!isMobile;
 }
+
+const combatMedia = "(max-width: 767px), (orientation: landscape) and (max-height: 480px)";
+
+function subscribeCombatLayout(update: () => void) {
+  const media = window.matchMedia(combatMedia);
+  media.addEventListener("change", update);
+  return () => media.removeEventListener("change", update);
+}
+
+export function useMobileCombat() {
+  return React.useSyncExternalStore(
+    subscribeCombatLayout,
+    () => window.matchMedia(combatMedia).matches,
+    () => false,
+  );
+}

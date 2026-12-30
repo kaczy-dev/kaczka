@@ -1,0 +1,7 @@
+name = "kaczygang-combat"
+description = "Walka, sterowanie i deterministyczne reguły kampanii."
+developer_instructions = """
+Przeczytaj AGENTS.md i bieżący etap roadmap.md. Stosuj małe, spójne zmiany z jasno określoną odpowiedzialnością. Reużywaj istniejących reguł i komponentów. Zachowaj zgodność zapisów oraz ustalony zakres kampanii. Przed dodaniem zależności porównaj istniejące rozwiązanie, utrzymanie, licencję i koszt dla mobile. Dobieraj skills i MCP do zadania po sprawdzeniu dostępności i instrukcji. Raportuj zmienione pliki, wykonane sprawdzenia i ryzyka.
+
+Zacznij od useGameState.ts, useCombatInput.ts i useBossReaction.ts. Zachowaj GameState.round i nextMobIndex w reducerze oraz spójność z symulacją offline. Przekazuj czas i losowość do reguł wymagających deterministycznych testów. Oddziel rozstrzygnięcie ciosu od animacji i komunikatu. Sprawdź granice okna uniku, jednokrotne zużycie kontry, anulowanie gestu po zmianie celu i obsługę klawiatury.
+"""

@@ -1,11 +1,27 @@
-import { useEffect, useReducer, useState } from "react";
-import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
+import { openingEvolution } from "./campaignEvolutions";
+import { hasSocket, readBranches, type Branch, type Branches } from "./campaignBranches";
+import { legendaryRecipe } from "./campaignLegends";
+import { activeChain, forgeBudget } from "./campaignForge";
+import { counterMultiplier, type Counter } from "./bossReaction";
+import { activePath, paths, advanceMastery, pathLevel, readMastery, readPath, recordStrike, type Mastery, type Path } from "./campaignMastery";
+import { enemyPhase } from "./enemyTraits";
+import { extendRusalkaWhirlwind, rusalkaSetCount } from "./rusalkaSet";
+import { banks, applyPendingLoadout, captureLoadout, readLoadouts, type Bank, type Loadouts } from "./loadouts";
+import { campaignTalentLevel, campaignTalents, type CampaignTalent } from "./campaignTalents";
+import { campaignWave } from "./campaignWave";
+import { campaignTalentTiers, readAdvancedCampaignTalents, talentCooldownReduction, type AdvancedCampaignTalents } from "./campaignTalents";
+import { brokenEquipmentSet, portSetCount, type PortRewardSlot } from "./portSet";
+import { missingSetPieces, readSetReward, setRewardForLandmark, setRewardWins, setRewardZone, type SetRewardKey, type SetRewardProgress } from "./setRewards";
+import { furyStyles, triggerFury, waveStyles, whirlwindProfile, type FuryStyle, type WaveStyle, type WhirlwindStyle } from "./skills";
+import { useEffect, useReducer, useRef, useState } from "react";
+import { ZONES, ZONES_BY_LEVEL, zoneTier, MOBS_PER_BOSS, NORMAL_DROP_CHANCE, BOSS_LEGENDARY_CHANCE, GILDED_BOSS_AFFIX, generateItem, itemStat, upgradeCost, xpForLevel, rollAffix, bossAffix, affixMods, AFFIX_BY_ID, type AffixId, type Item, type Slot, type Tier } from "./data";
 import { emptyPrestige, prestigeMultiplier, prestigePointsFor, canPrestige, PRESTIGE_HISTORY_MAX, type PrestigeState, type PrestigeEntry } from "./prestige";
 import { ACHIEVEMENTS, findNewlyUnlocked } from "./achievements";
-import { SKILL_BY_ID, emptySkills, activeMultipliers, goldenWaveWindow, isReady, type SkillId, type SkillsState } from "./skills";
+import { SKILL_BY_ID, emptySkills, activeMultipliers, waveDamageMultiplier, goldenWaveWindow, isActive, isReady, startSkill, type SkillId, type SkillsState } from "./skills";
+import { cityCombatEvent, cityFuryBonus } from "./cityCombatEvents";
 import { emptyDaily, rollDailyQuests, todayKey, isQuestComplete, isYesterday, templateFor, type DailyState } from "./quests";
-import { trackEvent } from "./events";
-import { readSavedGame, SAVE_VERSION } from "./savedGame";
+import { formatDuration, trackEvent } from "./events";
+import { readRoundHistory, readSavedGame, ROUND_HISTORY_LIMIT, SAVE_VERSION, type RoundReward } from "./savedGame";
 import { collectExpeditionPostcards, currentExpedition, expeditionRewards, expeditionWeek, type ExpeditionPostcard, type ExpeditionState } from "./expedition";
 import { PASSPORT_REWARD, PASSPORT_ZONES, readCityStamps } from "./cityPassport";
 
@@ -21,6 +37,17 @@ export interface ShopOffer {
   price: number;
 }
 
+export function planBulkPurchase(shop: readonly ShopOffer[], gold: number) {
+  const offers: ShopOffer[] = [];
+  let remaining = gold;
+  for (const offer of [...shop].sort((a, b) => a.price - b.price)) {
+    if (offer.price > remaining) break;
+    offers.push(offer);
+    remaining -= offer.price;
+  }
+  return { offers, remaining, total: gold - remaining };
+}
+
 export interface LifetimeTotals {
   clicks: number;
   kills: number;
@@ -30,6 +57,7 @@ export interface LifetimeTotals {
   dmgDealt: number;
   playSeconds: number;
   skillCasts: number;
+  furyWaves: number;
   /** v4: liczba zdobytych dropów (do misji dziennych). */
   drops: number;
   /** Wszystkie faktycznie wylosowane legendarne przedmioty, także offline. */
@@ -66,6 +94,7 @@ export function nextMobIndex(currentIndex: number, points: number, target: numbe
 }
 
 export interface OfflineSummary {
+  manual?: true;
   seconds: number;
   gold: number;
   xp: number;
@@ -96,6 +125,8 @@ export interface GameState {
 
   log: string[];
   lastDrop: { item: Item; ts: number; autoEquipImpact?: ReturnType<typeof equipmentImpact> } | null;
+  roundHistory: RoundReward[];
+  lastRoundRewardIsLive: boolean;
 
   // v2 additions
   totals: LifetimeTotals;
@@ -106,6 +137,23 @@ export interface GameState {
   lastSavedTs: number | null;
   offlineSummary: OfflineSummary | null;
   skills: SkillsState;
+  furyStyle: FuryStyle;
+  waveStyle: WaveStyle;
+  campaignTalent?: CampaignTalent;
+  loadouts?: Loadouts;
+  pendingLoadout?: Bank;
+  campaignPath?: Path;
+  pendingPath?: Path;
+  mastery?: Mastery;
+  branches?: Branches;
+  encounterCounters?: number;
+  bossParries?: number;
+  advancedCampaignTalents?: AdvancedCampaignTalents;
+  portWave?: "ready" | "spent";
+  portReward?: SetRewardProgress;
+  rusalkaReward?: SetRewardProgress;
+  streetReward?: SetRewardProgress;
+  whirlwindStyle: WhirlwindStyle;
 
   // v3 additions
   /** Wersja zapisu — używana przez migracje. */
@@ -126,16 +174,28 @@ export interface GameState {
 }
 
 type Action =
+  | { type: "chooseBranch"; path: Path; branch: Branch }
+  | { type: "socketGem"; itemId: string; gem: NonNullable<Item["gem"]> }
+  | { type: "choosePath"; path: Path }
+  | { type: "imprint"; itemId: string; imprint: NonNullable<Item["imprint"]> }
+  | { type: "saveLoadout"; bank: Bank }
+  | { type: "selectLoadout"; bank?: Bank }
   | { type: "setRoundTarget"; target: number }
-  | { type: "tick"; dt: number }
-  | { type: "click"; dmg?: number; crit?: boolean }
+  | { type: "tick"; dt: number; campaign?: boolean }
+  | { type: "click"; dmg?: number; crit?: boolean; combo?: number; counter?: Counter; at?: number; campaign?: boolean }
+  | { type: "claimPortPiece"; slot: PortRewardSlot }
+  | { type: "claimSetPiece"; reward: SetRewardKey; slot: Slot }
+  | { type: "setFuryStyle"; style: FuryStyle }
   | { type: "selectZone"; zoneId: number }
   | { type: "spendPoint"; stat: keyof PlayerStats }
-  | { type: "equip"; itemId: string }
+  | { type: "allocatePoints"; points: PlayerStats }
+  | { type: "equip"; itemId: string; confirmSetBreak?: boolean }
   | { type: "unequip"; slot: Slot }
-  | { type: "upgrade"; itemId: string }
+  | { type: "forgeLegend"; itemId: string }
+  | { type: "upgrade"; itemId: string; toFive?: boolean }
   | { type: "sell"; itemId: string }
   | { type: "sellAllCommon" }
+  | { type: "toggleSaleLock"; itemId: string }
   | { type: "buy"; offerId: string }
   | { type: "refreshShop" }
   | { type: "dismissDrop" }
@@ -145,9 +205,13 @@ type Action =
   | { type: "toggleAutoEquipBetter" }
   | { type: "sellTierAtMost"; maxTier: Tier }
   | { type: "equipBestPerSlot" }
-  | { type: "buyAll" }
+  | { type: "buyAll"; expected?: { ids: string[]; total: number } }
   | { type: "clearLog" }
-  | { type: "castSkill"; id: SkillId }
+  | { type: "castSkill"; id: SkillId; campaign?: boolean }
+  | { type: "setWaveStyle"; style: WaveStyle }
+  | { type: "setCampaignTalent"; talent: CampaignTalent }
+  | { type: "setAdvancedCampaignTalent"; choice: { tier: 12; talent: NonNullable<AdvancedCampaignTalents[12]> } | { tier: 20; talent: NonNullable<AdvancedCampaignTalents[20]> } }
+  | { type: "setWhirlwindStyle"; style: WhirlwindStyle }
   | { type: "prestige" }
   | { type: "claimQuest"; questId: string }
   | { type: "refreshDaily" }
@@ -161,7 +225,7 @@ const SAVE_KEY = "kaczygang.save.v1";
 export { SAVE_VERSION };
 
 const COMMON_SELL_BONUS = 1.5;
-function sellPrice(item: Item): number {
+export function sellPrice(item: Item): number {
   return Math.max(2, Math.round(itemStat(item) * COMMON_SELL_BONUS));
 }
 
@@ -183,13 +247,15 @@ function rollShop(zoneId: number): ShopOffer[] {
   });
 }
 
-export function clickDamage(s: GameState): number {
+type CombatStats = Pick<GameState, "stats" | "equipped" | "prestige">;
+
+export function clickDamage(s: CombatStats): number {
   const wep = s.equipped.weapon;
   const wepDmg = wep ? itemStat(wep) : 0;
   return Math.max(1, Math.round((s.stats.strength * 2 + wepDmg) * prestigeMultiplier(s.prestige)));
 }
 
-export function autoDps(s: GameState): number {
+export function autoDps(s: CombatStats): number {
   let dps = s.stats.dexterity;
   for (const slot of ["helmet", "armor", "amulet"] as Slot[]) {
     const it = s.equipped[slot];
@@ -198,7 +264,7 @@ export function autoDps(s: GameState): number {
   return Math.round(dps * prestigeMultiplier(s.prestige));
 }
 
-export function equipmentImpact(state: GameState, item: Item) {
+export function equipmentImpact(state: CombatStats, item: Item) {
   const isWeapon = item.slot === "weapon";
   const stat = isWeapon ? clickDamage : autoDps;
   const before = stat(state);
@@ -213,10 +279,9 @@ export function equipmentImpact(state: GameState, item: Item) {
 
 export function lootUpgrade(state: GameState, drop: GameState["lastDrop"]) {
   if (!drop || state.offlineSummary || drop.autoEquipImpact) return null;
-  const { item } = drop;
-  return state.inventory.some(entry => entry.id === item.id) && equipmentImpact(state, item).delta > 0
-    ? drop
-    : null;
+  const item = state.inventory.find(entry => entry.id === drop.item.id);
+  if (!item || brokenEquipmentSet(state.equipped, item) || equipmentImpact(state, item).delta <= 0) return null;
+  return item === drop.item ? drop : { ...drop, item };
 }
 
 function passiveDps(state: GameState, at: number) {
@@ -230,13 +295,55 @@ export function critMult(s: GameState): number {
   return Math.min(5, 2 + s.stats.strength * 0.03);
 }
 
-export function rollAttack(state: GameState, combo: number, now: number, roll: number) {
+export const COMBO_WINDOW_MS = 1500;
+export const MAX_VITALITY = 16;
+
+export function comboWindowMs(vitality: number) {
+  return COMBO_WINDOW_MS + (Math.min(MAX_VITALITY, Math.max(1, vitality)) - 1) * 20;
+}
+
+export function comboBonus(combo: number) {
+  return Math.min(3, Math.floor(combo / 5));
+}
+
+export function canFinishBoss(state: Pick<GameState, "mobIndex" | "mobHp" | "mobMaxHp">, combo: number) {
+  return combo >= 10 && state.mobIndex === MOBS_PER_BOSS - 1 &&
+    state.mobHp > 0 && state.mobHp <= state.mobMaxHp * .1;
+}
+
+export function rollAttack(state: GameState, combo: number, now: number, roll: number, counter: Counter = false, directionBonus = false, linked = false) {
   const mults = activeMultipliers(state.skills, now);
-  const base = Math.round(clickDamage(state) * mults.clickDmgMul);
-  const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus);
-  const comboBonus = Math.min(3, Math.floor(combo / 5));
-  const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus * base;
-  return { dmg, crit };
+  let localBonus = 0;
+  if (state.skills.furia.activeUntil > now) {
+    if (state.mobIndex === MOBS_PER_BOSS - 1) {
+      const opening = goldenWaveWindow(state);
+      if (opening?.timing === "active") localBonus = opening.furyBonus;
+    } else {
+      const event = cityCombatEvent(ZONES[state.zoneId].landmark, state.totals.roundsWon + 1, state.round.points, state.round.target);
+      if (event?.timing === "active") localBonus = cityFuryBonus;
+    }
+  }
+  const base = Math.round(clickDamage(state) * mults.clickDmgMul * (1 + localBonus / 100));
+  const phase = enemyPhase(state);
+  const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus + (phase?.criticalChanceBonus ?? 0));
+  const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus(combo) * base;
+  const adjusted = applyEnemyTrait(state, dmg, combo, crit, now, phase);
+  const damage = counter ? Math.round(adjusted * counterMultiplier(counter, directionBonus)) : linked ? Math.round(adjusted * 1.1) : adjusted;
+  const finisher = canFinishBoss(state, combo) && damage < state.mobHp &&
+    Math.floor(damage * 1.5) >= state.mobHp;
+  return { dmg: finisher ? state.mobHp : damage, crit, ...(finisher ? { finisher: true } : {}) };
+}
+
+function applyEnemyTrait(state: GameState, damage: number, combo: number, critical: boolean, now: number, phase = enemyPhase(state)) {
+  const modifier = phase?.multiplier;
+  if (!modifier || damage <= 0) return damage;
+  const multiplier = modifier({
+    combo,
+    critical,
+    fury: state.skills.furia.activeUntil > now,
+    health: state.mobHp / state.mobMaxHp,
+  });
+  return Math.max(1, Math.round(damage * multiplier));
 }
 
 function pushLog(log: string[], msg: string) {
@@ -260,7 +367,7 @@ function applyLevelUps(state: GameState, silent = false): GameState {
 }
 
 function emptyTotals(): LifetimeTotals {
-  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0, drops: 0, legendaryDrops: 0, upgrades: 0, roundsWon: 0 };
+  return { clicks: 0, kills: 0, bossKills: 0, goldEarned: 0, critHits: 0, dmgDealt: 0, playSeconds: 0, skillCasts: 0, furyWaves: 0, drops: 0, legendaryDrops: 0, upgrades: 0, roundsWon: 0 };
 }
 
 function initialState(): GameState {
@@ -274,6 +381,8 @@ function initialState(): GameState {
     shop: rollShop(0), shopRefreshIn: 15,
     log: ["Witaj w Kaczygangu! Klikaj kacze moby."],
     lastDrop: null,
+    roundHistory: [],
+    lastRoundRewardIsLive: false,
     totals: emptyTotals(),
     achievements: [],
     autoSellCommon: false,
@@ -282,6 +391,9 @@ function initialState(): GameState {
     lastSavedTs: Date.now(),
     offlineSummary: null,
     skills: emptySkills(),
+    furyStyle: "base",
+    waveStyle: "base",
+    whirlwindStyle: "base",
     version: SAVE_VERSION,
     mobAffix: null,
     prestige: emptyPrestige(),
@@ -323,7 +435,7 @@ const MIGRATIONS: Record<number, (raw: any) => any> = {
     ...raw,
     totals: { ...(raw.totals ?? {}), roundsWon: raw.totals?.roundsWon ?? 0 },
     round: { points: 0, target: ROUND_TARGET_DEFAULT, ...(raw.round ?? {}) },
-    mobIndex: raw.mobIndex === MOBS_PER_BOSS - 1 ? 0 : raw.mobIndex,
+    mobIndex: raw.mobIndex === MOBS_PER_BOSS - 1 ? 0 : (raw.mobIndex ?? 0),
   }),
 };
 
@@ -341,16 +453,27 @@ export function migrateSave(raw: any): any {
 
 /** Migrate older saves to current shape. */
 export function hydrate(raw: any): GameState {
-  const loaded = migrateSave(raw);
+  const { lastRoundReward: legacyRoundReward, ...loaded } = migrateSave(raw);
   const base = initialState();
   const roundsWon = loaded?.totals?.roundsWon ?? 0;
   const expedition = currentExpedition(loaded?.expedition, roundsWon);
+  const loadouts = readLoadouts(loaded.loadouts);
+  const pending = loaded.pendingLoadout;
   const merged: GameState = {
     ...base,
     ...loaded,
     unlockedZone: Math.max(loaded?.unlockedZone ?? 0, ...ZONES.filter(z => z.unlockLevel <= (loaded?.level ?? 1)).map(zoneTier)),
     stats: { ...base.stats, ...(loaded?.stats ?? {}) },
     equipped: { ...(loaded?.equipped ?? {}) },
+    loadouts,
+    campaignPath: readPath(loaded.campaignPath),
+    pendingPath: readPath(loaded.pendingPath),
+    mastery: readMastery(loaded.mastery),
+    branches: readBranches(loaded.branches),
+    bossParries: loaded.mobIndex === MOBS_PER_BOSS - 1 && [1,2,3].includes(loaded.bossParries) ? loaded.bossParries : 0,
+    encounterCounters: loaded.mobIndex === MOBS_PER_BOSS - 1 &&
+      [1, 2, 3].includes(loaded.encounterCounters) ? loaded.encounterCounters : 0,
+    pendingLoadout: banks.includes(pending as Bank) && loadouts[pending as Bank] ? pending : undefined,
     totals: { ...emptyTotals(), ...(loaded?.totals ?? {}) },
     achievements: Array.isArray(loaded?.achievements) ? loaded.achievements : [],
     autoSellCommon: !!loaded?.autoSellCommon,
@@ -359,6 +482,17 @@ export function hydrate(raw: any): GameState {
     lastSavedTs: typeof loaded?.lastSavedTs === "number" ? loaded.lastSavedTs : null,
     offlineSummary: null,
     skills: { ...emptySkills(), ...(loaded?.skills ?? {}) },
+    furyStyle: furyStyles.find(style => style.id === loaded?.furyStyle)?.id ?? "base",
+    waveStyle: waveStyles.find(style => style.id === loaded?.waveStyle)?.id ?? "base",
+    campaignTalent: campaignTalents.find(talent => talent.id === loaded?.campaignTalent)?.id,
+    advancedCampaignTalents: readAdvancedCampaignTalents(loaded?.advancedCampaignTalents),
+    portWave: loaded?.portWave === "ready" || loaded?.portWave === "spent" ? loaded.portWave : undefined,
+    portReward: readSetReward(loaded?.portReward),
+    rusalkaReward: readSetReward(loaded?.rusalkaReward),
+    streetReward: readSetReward(loaded?.streetReward),
+    whirlwindStyle: whirlwindProfile(loaded?.whirlwindStyle).id,
+    roundHistory: readRoundHistory(loaded?.roundHistory, legacyRoundReward, roundsWon),
+    lastRoundRewardIsLive: false,
     version: SAVE_VERSION,
     mobAffix: loaded?.mobAffix ?? null,
     prestige: { ...emptyPrestige(), ...(loaded?.prestige ?? {}), history: Array.isArray(loaded?.prestige?.history) ? loaded.prestige.history : [] },
@@ -375,6 +509,10 @@ export function hydrate(raw: any): GameState {
     expeditionPostcards: collectExpeditionPostcards(loaded?.expeditionPostcards, roundsWon - expedition.startRounds),
     cityStamps: readCityStamps(loaded?.cityStamps),
   };
+  if (Number.isSafeInteger(merged.stats.vitality) && merged.stats.vitality > MAX_VITALITY) {
+    merged.unspentPoints += merged.stats.vitality - MAX_VITALITY;
+    merged.stats.vitality = MAX_VITALITY;
+  }
   return rolloverDaily(merged);
 }
 
@@ -437,7 +575,7 @@ interface KillResult {
 }
 
 /** Damage helper that also returns deltas — used by offline simulation. */
-function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldMul?: number } = {}): KillResult {
+function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldMul?: number; campaign?: boolean } = {}): KillResult {
   if (dmg <= 0) return { state: s, killed: false, goldGain: 0, xpGain: 0, wasBoss: false };
   const totals: LifetimeTotals = { ...s.totals, dmgDealt: s.totals.dmgDealt + dmg };
   let mobHp = s.mobHp - dmg;
@@ -450,7 +588,8 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   const expeditionGold = isBoss
     ? expeditionRewards(expeditionRounds + 1) - expeditionRewards(expeditionRounds)
     : 0;
-  const stamp = ZONES[s.zoneId].landmark;
+  const zone = ZONES[s.zoneId];
+  const stamp = zone.passport === false ? undefined : zone.landmark;
   const newStamp = isBoss && stamp && !s.cityStamps.includes(stamp) ? stamp : undefined;
   const cityStamps = newStamp ? [...s.cityStamps, newStamp] : s.cityStamps;
   const passportGold = newStamp && cityStamps.length === PASSPORT_ZONES.length ? PASSPORT_REWARD : 0;
@@ -458,7 +597,9 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   const goldMul = opts.goldMul ?? 1;
   const af = affixMods(s.mobAffix);
   const pMul = prestigeMultiplier(s.prestige);
-  const killGold = Math.round(base.gold * goldMul * af.goldMul * pMul);
+  const bounty = Math.round(base.gold * goldMul * af.goldMul * pMul);
+  const perfectGold = isBoss && opts.campaign && s.bossParries === 3 ? Math.round(bounty * 0.25) : 0;
+  const killGold = bounty + perfectGold;
   const gold = killGold + expeditionGold + passportGold;
   const xp = Math.round(base.xp * af.xpMul);
   const affixLabel = s.mobAffix ? `${AFFIX_BY_ID[s.mobAffix].emoji} ${AFFIX_BY_ID[s.mobAffix].label} ` : "";
@@ -527,7 +668,7 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
         const current = newState.equipped[item.slot];
         const currentPower = current ? itemStat(current) : 0;
         const newPower = itemStat(item);
-        if (newPower > currentPower) {
+        if (newPower > currentPower && !brokenEquipmentSet(newState.equipped, item)) {
           if (!opts.silent && newState.lastDrop) {
             newState.lastDrop = { ...newState.lastDrop, autoEquipImpact: equipmentImpact(newState, item) };
           }
@@ -557,6 +698,18 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   const round = s.round;
   if (isBoss) {
     newState.round = { ...round, points: 0 };
+    const reward: RoundReward = {
+      round: newState.totals.roundsWon + 1,
+      zoneId: s.zoneId,
+      gold: killGold,
+      ...(perfectGold ? { perfectGold } : {}),
+      xp,
+      expeditionGold,
+      passportGold,
+      gilded: s.mobAffix === GILDED_BOSS_AFFIX.id,
+    };
+    newState.roundHistory = [reward, ...s.roundHistory].slice(0, ROUND_HISTORY_LIMIT);
+    newState.lastRoundRewardIsLive = !opts.silent;
     newState.totals = {
       ...newState.totals,
       roundsWon: newState.totals.roundsWon + 1,
@@ -577,15 +730,29 @@ function dealDamageEx(s: GameState, dmg: number, opts: { silent?: boolean; goldM
   const nextAffix = next.isBoss ? bossAffix(newState.totals.roundsWon) : rollAffix(newState.zoneId);
   const nextHp = Math.max(1, Math.round(next.hp * affixMods(nextAffix).hpMul));
   newState.mobIndex = nextIndex;
+  newState.encounterCounters = 0;
+  newState.bossParries = 0;
   newState.mobAffix = nextAffix;
   newState.mobHp = nextHp;
   newState.mobMaxHp = nextHp;
+  newState.portWave = undefined;
+  if (opts.campaign && rusalkaSetCount(s.equipped) === 2) {
+    const wir = extendRusalkaWhirlwind(newState.skills.wir, Date.now());
+    if (wir !== newState.skills.wir) newState.skills = { ...newState.skills, wir };
+  }
+  if (opts.campaign && isBoss) {
+    const key = setRewardForLandmark(ZONES[s.zoneId].landmark);
+    if (key) {
+      const progress = readSetReward(s[key]);
+      newState[key] = { ...progress, wins: Math.min(setRewardWins, progress.wins + 1) };
+    }
+  }
 
+  if (opts.campaign && newState.pendingLoadout) newState = applyPendingLoadout(newState);
+  if (opts.campaign && newState.pendingPath) {
+    newState = { ...newState, campaignPath: newState.pendingPath, pendingPath: undefined };
+  }
   return { state: newState, killed: true, goldGain: gold, xpGain: xp, wasBoss: isBoss };
-}
-
-function dealDamage(s: GameState, dmg: number): GameState {
-  return dealDamageEx(s, dmg).state;
 }
 
 /** Symulacja postępu offline — wykorzystywana podczas wczytywania. */
@@ -654,11 +821,84 @@ function baseReducer(state: GameState, action: Action): GameState {
   switch (action.type) {
     case "load": return action.state;
     case "reset": return initialState();
+    case "choosePath": {
+      if (state.level < pathLevel || !readPath(action.path)) return state;
+      if (state.campaignPath === action.path || state.pendingPath === action.path) return { ...state, pendingPath: undefined };
+      if (state.mobHp < state.mobMaxHp) return { ...state, pendingPath: action.path, pendingLoadout: undefined };
+      return { ...state, campaignPath: action.path, pendingPath: undefined, pendingLoadout: undefined };
+    }
+    case "chooseBranch": {
+      const { path, branch } = action;
+      if (!readPath(path) || activePath(state) !== path || state.mastery?.[path] !== paths[path].goal ||
+          (branch !== "power" && branch !== "haste") || state.branches?.[path] === branch) return state;
+      return { ...state, branches: { ...state.branches, [path]: branch } };
+    }
+    case "socketGem": {
+      const { itemId, gem } = action;
+      if (gem !== "amber" && gem !== "emerald") return state;
+      const item = state.inventory.find(i => i.id === itemId) ?? Object.values(state.equipped).find(i => i?.id === itemId);
+      if (!item || !hasSocket(item) || item.gem === gem) return state;
+      const updated = { ...item, gem };
+      return state.equipped[item.slot]?.id === itemId
+        ? { ...state, equipped: { ...state.equipped, [item.slot]: updated } }
+        : { ...state, inventory: state.inventory.map(i => i.id === itemId ? updated : i) };
+    }
+    case "imprint": {
+      const { itemId, imprint } = action;
+      if (imprint !== "tempo" && imprint !== "tide") return state;
+      const item = state.inventory.find(i => i.id === itemId) ?? Object.values(state.equipped).find(i => i?.id === itemId);
+      if (!item || item.level < 5 || item.imprint === imprint) return state;
+      const updated = { ...item, imprint };
+      return state.equipped[item.slot]?.id === itemId
+        ? { ...state, equipped: { ...state.equipped, [item.slot]: updated } }
+        : { ...state, inventory: state.inventory.map(i => i.id === itemId ? updated : i) };
+    }
+    case "saveLoadout":
+      if (state.pendingLoadout === action.bank) return state;
+      return { ...state, loadouts: { ...state.loadouts, [action.bank]: captureLoadout(state) } };
+    case "selectLoadout": {
+      if (!action.bank) return { ...state, pendingLoadout: undefined };
+      if (!state.loadouts?.[action.bank]) return state;
+      const queued = { ...state, pendingLoadout: action.bank, pendingPath: undefined };
+      return state.mobHp === state.mobMaxHp ? applyPendingLoadout(queued) : queued;
+    }
+    case "setAdvancedCampaignTalent": {
+      const { tier, talent } = action.choice;
+      if (state.level < tier || !campaignTalentTiers[tier].some(option => option.id === talent)) return state;
+      return { ...state, advancedCampaignTalents: { ...state.advancedCampaignTalents, [tier]: talent } };
+    }
+    case "setCampaignTalent": {
+      if (state.level < campaignTalentLevel) return state;
+      return { ...state, campaignTalent: action.talent };
+    }
+    case "setWhirlwindStyle": {
+      if (!state.totals.bossKills || state.level < SKILL_BY_ID.wir.unlockLevel || isActive(state.skills.wir, Date.now())) return state;
+      return { ...state, whirlwindStyle: action.style };
+    }
+    case "setWaveStyle": {
+      if (!state.totals.bossKills || state.level < SKILL_BY_ID.fala.unlockLevel) return state;
+      if (action.style === "vortex" && state.level < SKILL_BY_ID.wir.unlockLevel) return state;
+      return { ...state, waveStyle: action.style };
+    }
+    case "setFuryStyle": {
+      if (!state.totals.bossKills || isActive(state.skills.furia, Date.now())) return state;
+      return { ...state, furyStyle: action.style };
+    }
     case "click": {
-      const dmg = action.dmg ?? clickDamage(state);
-      const after = dealDamage(state, dmg);
+      const dmg = action.dmg ?? applyEnemyTrait(state, clickDamage(state), 1, !!action.crit, Date.now());
+      const fury = triggerFury(state.skills.furia, state.furyStyle, action.at ?? Date.now(),
+        action.combo ?? 0, action.counter === true || action.counter === "perfect");
+      const prepared = fury === state.skills.furia ? state : { ...state, skills: { ...state.skills, furia: fury } };
+      const strike = action.campaign ? recordStrike(prepared, action.combo ?? 0,
+        action.counter === true || action.counter === "perfect", action.at ?? Date.now()) : prepared;
+      const parry = action.campaign && state.mobIndex === MOBS_PER_BOSS - 1 &&
+        (action.counter === true || action.counter === "perfect");
+      const scored = parry ? { ...strike, bossParries: Math.min(3, (state.bossParries ?? 0) + 1) } : strike;
+      const after = dealDamageEx(scored, dmg, { campaign: action.campaign }).state;
       return {
         ...after,
+        portWave: after.totals.kills !== state.totals.kills ? undefined
+          : !state.portWave && action.counter === "perfect" && portSetCount(state.equipped) === 2 ? "ready" : state.portWave,
         totals: {
           ...after.totals,
           clicks: after.totals.clicks + 1,
@@ -672,7 +912,7 @@ function baseReducer(state: GameState, action: Action): GameState {
       const totals = { ...rolled.totals, playSeconds: rolled.totals.playSeconds + action.dt };
       if (dps <= 0) return { ...rolled, totals };
       const dmg = Math.max(1, Math.round(dps * action.dt));
-      return dealDamage({ ...rolled, totals }, dmg);
+      return dealDamageEx({ ...rolled, totals }, dmg, { campaign: action.campaign }).state;
     }
     case "selectZone": {
       const zone = ZONES[action.zoneId];
@@ -684,25 +924,57 @@ function baseReducer(state: GameState, action: Action): GameState {
       return {
         ...state,
         zoneId: zone.id,
+        encounterCounters: 0,
+        bossParries: 0,
         mobIndex,
         mobAffix: af,
         mobHp: hp,
+        portWave: undefined,
         mobMaxHp: hp,
         shop: rollShop(action.zoneId),
         shopRefreshIn: 15,
       };
     }
-    case "spendPoint": {
-      if (state.unspentPoints <= 0) return state;
+    case "spendPoint":
+    case "allocatePoints": {
+      const { strength, dexterity, vitality } = action.type === "allocatePoints"
+        ? action.points
+        : {
+            strength: Number(action.stat === "strength"),
+            dexterity: Number(action.stat === "dexterity"),
+            vitality: Number(action.stat === "vitality"),
+          };
+      if (![strength, dexterity, vitality].every(value => Number.isSafeInteger(value) && value >= 0)) return state;
+      const cost = strength + dexterity + vitality;
+      if (!cost || cost > state.unspentPoints || state.stats.vitality + vitality > MAX_VITALITY) return state;
       return {
         ...state,
-        unspentPoints: state.unspentPoints - 1,
-        stats: { ...state.stats, [action.stat]: state.stats[action.stat] + 1 },
+        unspentPoints: state.unspentPoints - cost,
+        stats: {
+          strength: state.stats.strength + strength,
+          dexterity: state.stats.dexterity + dexterity,
+          vitality: state.stats.vitality + vitality,
+        },
+      };
+    }
+    case "claimPortPiece":
+    case "claimSetPiece": {
+      const key = action.type === "claimPortPiece" ? "portReward" : action.reward;
+      const progress = state[key];
+      if (!progress || progress.claimed || progress.wins < setRewardWins) return state;
+      const piece = missingSetPieces(key, state.inventory, state.equipped).find(piece => piece.slot === action.slot);
+      const zone = setRewardZone(key);
+      if (!piece || !zone) return state;
+      const item = { ...generateItem(zone.id, piece.slot, "rare"), name: piece.name };
+      return {
+        ...state,
+        inventory: [...state.inventory, item],
+        [key]: { ...progress, claimed: true, itemId: item.id },
       };
     }
     case "equip": {
       const item = state.inventory.find((i) => i.id === action.itemId);
-      if (!item) return state;
+      if (!item || (!action.confirmSetBreak && brokenEquipmentSet(state.equipped, item))) return state;
       const inv = state.inventory.filter((i) => i.id !== action.itemId);
       const prev = state.equipped[item.slot];
       if (prev) inv.push(prev);
@@ -714,14 +986,30 @@ function baseReducer(state: GameState, action: Action): GameState {
       const eq = { ...state.equipped }; delete eq[action.slot];
       return { ...state, equipped: eq, inventory: [...state.inventory, it] };
     }
+    case "forgeLegend": {
+      const item = state.inventory.find(i => i.id === action.itemId) ??
+        Object.values(state.equipped).find(i => i.id === action.itemId);
+      if (!item) return state;
+      const recipe = legendaryRecipe(state, item);
+      if (!recipe?.ready) return state;
+      const legend: Item = { ...item, tier: "duck", saleLocked: true };
+      const worn = state.equipped[item.slot]?.id === item.id;
+      return {
+        ...state, gold: state.gold - recipe.cost,
+        equipped: worn ? { ...state.equipped, [item.slot]: legend } : state.equipped,
+        inventory: worn ? state.inventory : state.inventory.map(i => i.id === item.id ? legend : i),
+        log: pushLog(state.log, "⚒ Legenda · " + item.name),
+      };
+    }
     case "upgrade": {
       const findIn = (arr: Item[]) => arr.findIndex((i) => i.id === action.itemId);
       let item = state.inventory.find((i) => i.id === action.itemId)
               ?? Object.values(state.equipped).find((i) => i?.id === action.itemId);
       if (!item || item.level >= 10) return state;
-      const cost = upgradeCost(item);
-      if (state.gold < cost) return state;
-      const upgraded: Item = { ...item, level: item.level + 1 };
+      const level = action.toFive ? 5 : item.level + 1;
+      const cost = action.toFive ? forgeBudget(item) : upgradeCost(item);
+      if (level <= item.level || cost <= 0 || state.gold < cost) return state;
+      const upgraded: Item = { ...item, level };
       const newInv = [...state.inventory];
       const idx = findIn(newInv);
       if (idx >= 0) newInv[idx] = upgraded;
@@ -729,13 +1017,18 @@ function baseReducer(state: GameState, action: Action): GameState {
       if (newEq[upgraded.slot]?.id === upgraded.id) newEq[upgraded.slot] = upgraded;
       return {
         ...state, gold: state.gold - cost, inventory: newInv, equipped: newEq,
-        totals: { ...state.totals, upgrades: state.totals.upgrades + 1 },
+        totals: { ...state.totals, upgrades: state.totals.upgrades + (level - item.level) },
         log: pushLog(state.log, `🔨 Ulepszono ${upgraded.name} do +${upgraded.level}`),
       };
     }
+    case "toggleSaleLock": {
+      if (!state.inventory.some(item => item.id === action.itemId)) return state;
+      return { ...state, inventory: state.inventory.map(item =>
+        item.id === action.itemId ? { ...item, saleLocked: !item.saleLocked } : item) };
+    }
     case "sell": {
       const item = state.inventory.find((i) => i.id === action.itemId);
-      if (!item) return state;
+      if (!item || item.saleLocked) return state;
       const price = sellPrice(item);
       return {
         ...state,
@@ -746,12 +1039,12 @@ function baseReducer(state: GameState, action: Action): GameState {
       };
     }
     case "sellAllCommon": {
-      const toSell = state.inventory.filter((i) => i.tier === "common");
+      const toSell = state.inventory.filter((i) => !i.saleLocked && i.tier === "common");
       if (toSell.length === 0) return state;
       const gain = toSell.reduce((a, b) => a + sellPrice(b), 0);
       return {
         ...state,
-        inventory: state.inventory.filter((i) => i.tier !== "common"),
+        inventory: state.inventory.filter((i) => i.saleLocked || i.tier !== "common"),
         gold: state.gold + gain,
         totals: { ...state.totals, goldEarned: state.totals.goldEarned + gain },
         log: pushLog(state.log, `💰 Sprzedano ${toSell.length} pospolitych za ${gain}🪙`),
@@ -782,12 +1075,12 @@ function baseReducer(state: GameState, action: Action): GameState {
     case "sellTierAtMost": {
       const order: Tier[] = ["common", "rare", "epic", "duck"];
       const maxRank = order.indexOf(action.maxTier);
-      const toSell = state.inventory.filter((i) => order.indexOf(i.tier) <= maxRank);
+      const toSell = state.inventory.filter((i) => !i.saleLocked && order.indexOf(i.tier) <= maxRank);
       if (toSell.length === 0) return state;
       const gain = toSell.reduce((a, b) => a + sellPrice(b), 0);
       return {
         ...state,
-        inventory: state.inventory.filter((i) => order.indexOf(i.tier) > maxRank),
+        inventory: state.inventory.filter((i) => i.saleLocked || order.indexOf(i.tier) > maxRank),
         gold: state.gold + gain,
         totals: { ...state.totals, goldEarned: state.totals.goldEarned + gain },
         log: pushLog(state.log, `💰 Sprzedano ${toSell.length} przedmiotów (≤ ${action.maxTier}) za ${gain}🪙`),
@@ -798,7 +1091,7 @@ function baseReducer(state: GameState, action: Action): GameState {
       let equipped = { ...state.equipped };
       let swaps = 0;
       for (const slot of ["weapon", "helmet", "armor", "amulet"] as Slot[]) {
-        const candidates = inv.filter((i) => i.slot === slot);
+        const candidates = inv.filter((i) => i.slot === slot && !brokenEquipmentSet(equipped, i));
         if (candidates.length === 0) continue;
         const best = candidates.reduce((a, b) => (itemStat(a) >= itemStat(b) ? a : b));
         const cur = equipped[slot];
@@ -814,23 +1107,20 @@ function baseReducer(state: GameState, action: Action): GameState {
       return { ...state, inventory: inv, equipped, log: pushLog(state.log, `✨ Założono najlepsze (${swaps} slot${swaps === 1 ? "" : "y"})`) };
     }
     case "buyAll": {
-      let gold = state.gold;
-      let shop = [...state.shop];
-      let inv = [...state.inventory];
-      let bought = 0;
-      // Najtaniej najpierw, by zmaksymalizować liczbę zakupów.
-      const sorted = [...shop].sort((a, b) => a.price - b.price);
-      for (const o of sorted) {
-        if (gold < o.price) continue;
-        gold -= o.price;
-        inv.push(o.item);
-        shop = shop.filter((x) => x.id !== o.id);
-        bought++;
-      }
+      const { offers, remaining, total } = planBulkPurchase(state.shop, state.gold);
+      const bought = offers.length;
       if (bought === 0) return state;
-      return { ...state, gold, shop, inventory: inv, log: pushLog(state.log, `🛒 Kupiono ${bought} przedmiot${bought === 1 ? "" : "y"} ze sklepu`) };
+      if (action.expected && (action.expected.total !== total || action.expected.ids.length !== bought ||
+        offers.some((offer, index) => offer.id !== action.expected?.ids[index]))) return state;
+      const purchasedIds = new Set(offers.map(offer => offer.id));
+      return {
+        ...state, gold: remaining, shop: state.shop.filter(offer => !purchasedIds.has(offer.id)),
+        inventory: [...state.inventory, ...offers.map(offer => offer.item)],
+        log: pushLog(state.log, `🛒 Kupiono ${bought} przedmiot${bought === 1 ? "" : "y"} ze sklepu`),
+      };
     }
     case "castSkill": {
+      state = rolloverDaily(state);
       const def = SKILL_BY_ID[action.id];
       if (!def) return state;
       if (state.level < def.unlockLevel) return state;
@@ -839,19 +1129,53 @@ function baseReducer(state: GameState, action: Action): GameState {
       if (!isReady(rt, now)) {
         return { ...state, log: pushLog(state.log, `⏳ ${def.name} niegotowe`) };
       }
-      const newRt = { cdUntil: now + def.cdMs, activeUntil: def.durationMs > 0 ? now + def.durationMs : rt.activeUntil };
+      const newRt = startSkill(def, rt, now);
+      const chain = action.campaign && activeChain(state, action.id, now);
+      if (chain) newRt.cdUntil -= chain.ms;
+      if (action.campaign && action.id !== "fala") newRt.cdUntil -= talentCooldownReduction(state, action.id);
+      if (action.id === "wir" && action.campaign) {
+        const profile = whirlwindProfile(state.whirlwindStyle);
+        newRt.activeUntil = now + profile.durationMs;
+        newRt.whirlwindStyle = profile.id;
+      }
+      const opening = action.campaign && openingEvolution(state, action.id, now);
+      const wave = action.campaign && action.id === "fala" ? campaignWave(state, now, clickDamage(state)) : null;
+      if (wave) {
+        newRt.cdUntil = now + wave.cooldown;
+        if (wave.finisher) newRt.finisher = wave.finisher;
+      }
       let next: GameState = {
         ...state,
         skills: { ...state.skills, [action.id]: newRt },
         totals: { ...state.totals, skillCasts: state.totals.skillCasts + 1 },
-        log: pushLog(state.log, `${def.icon} ${def.name}!`),
+        log: pushLog(state.log, `${def.icon} ${def.name}!` + (chain ? ` · ${chain.name} −${chain.ms / 1000} s` : "")),
       };
+      if (opening) {
+        const target = next.skills[opening.target];
+        next.skills[opening.target] = { ...target, activeUntil: target.activeUntil + 1000 };
+        next.log = pushLog(next.log, opening.name + " · " + opening.cue);
+      }
       if (action.id === "fala") {
-        const dmg = clickDamage(state) * (goldenWaveWindow(state)?.active ? 16 : 8);
-        const res = dealDamageEx(next, dmg, { goldMul: 1.5 });
+        if (action.campaign && isActive(state.skills.furia, now)) {
+          next = advanceMastery(next, "wave", (state.mastery?.wave ?? 0) + 1);
+        }
+        if (wave?.port) next.portWave = "spent";
+        if (wave && (wave.windExtension || wave.windRefund)) {
+          const wind = next.skills.wir;
+          next.skills.wir = { ...wind, activeUntil: wind.activeUntil + wave.windExtension, cdUntil: wind.cdUntil - wave.windRefund };
+        }
+        if (wave?.furyExtension) {
+          const fury = next.skills.furia;
+          next.skills.furia = { ...fury, activeUntil: fury.activeUntil + wave.furyExtension };
+        }
+        const dmg = wave?.damage ?? Math.round(clickDamage(state) * waveDamageMultiplier(state, now));
+        const res = dealDamageEx(next, dmg, { goldMul: 1.5, campaign: action.campaign });
         next = {
           ...res.state,
-          log: pushLog(res.state.log, `💰 Złota Fala — ${dmg} dmg`),
+          totals: { ...res.state.totals, furyWaves: res.state.totals.furyWaves + Number(isActive(state.skills.furia, now)) },
+          log: pushLog(res.state.log, `💰 Złota Fala — ${dmg} dmg` +
+            (wave?.effects ? " · " + wave.effects : "") + (wave?.port ? " · Port +20%" : "") + (wave?.street ? " · Furia +1 s" : "") +
+            (wave?.lake ? " · Rusałka −3 s" : "") + (wave?.vortex ? " · Pod prąd +15%" : "")),
         };
       }
       return next;
@@ -939,6 +1263,17 @@ function baseReducer(state: GameState, action: Action): GameState {
       return {
         ...fresh,
         // Zachowujemy meta-postęp:
+        furyStyle: state.furyStyle,
+        waveStyle: state.waveStyle,
+        campaignTalent: state.campaignTalent,
+        campaignPath: state.campaignPath,
+        mastery: state.mastery,
+        branches: state.branches,
+        advancedCampaignTalents: state.advancedCampaignTalents,
+        portReward: state.portReward,
+        rusalkaReward: state.rusalkaReward,
+        streetReward: state.streetReward,
+        whirlwindStyle: state.whirlwindStyle,
         totals: state.totals,
         achievements: state.achievements,
         autoSellCommon: state.autoSellCommon,
@@ -949,6 +1284,7 @@ function baseReducer(state: GameState, action: Action): GameState {
         expedition: state.expedition,
         expeditionPostcards: state.expeditionPostcards,
         cityStamps: state.cityStamps,
+        roundHistory: state.roundHistory,
         round: { points: 0, target: state.round.target },
         log: pushLog(state.log, `🥚 Odrodzenie #${state.prestige.resets + 1}! +${gained} pkt prestiżu (łącznie ${points})`),
       };
@@ -1002,83 +1338,129 @@ export function createInitialState(): GameState {
   return initialState();
 }
 
-export function useGameState() {
+export function resumeGame(state: GameState, now: number): GameState {
+  const elapsed = Math.min(8 * 3600, Math.floor((now - (state.lastSavedTs ?? now)) / 1000));
+  const resumed = { ...state, lastSavedTs: now, lastRoundRewardIsLive: false };
+  if (elapsed <= 0) return resumed;
+  if (autoDps(state) <= 0) {
+    if (elapsed <= 30 || state.totals.clicks === 0 || state.totals.roundsWon > 1) return resumed;
+    return {
+      ...resumed,
+      offlineSummary: { manual: true, seconds: elapsed, gold: 0, xp: 0, kills: 0, bossKills: 0, expeditionGold: 0 },
+    };
+  }
+
+  const { state: simulated, gain } = simulateOffline(state, elapsed);
+  return {
+    ...simulated,
+    lastSavedTs: now,
+    lastRoundRewardIsLive: false,
+    offlineSummary: elapsed > 30 ? { seconds: elapsed, ...gain } : state.offlineSummary,
+    log: elapsed > 30
+      ? pushLog(simulated.log, "💤 Powrót do gry po " + formatDuration(elapsed))
+      : simulated.log,
+  };
+}
+
+function readLocalGame(): GameState | null {
+  try {
+    const raw = localStorage.getItem(SAVE_KEY);
+    const parsed = raw ? readSavedGame(JSON.parse(raw)) : null;
+    return parsed ? hydrate(parsed) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function useGameState(mode: "campaign" | "standard" = "standard") {
   const [state, dispatch] = useReducer(reducer, undefined, initialState);
   const [loaded, setLoaded] = useState(false);
+  const paused = useRef(true);
+  const checkpoint = useRef<GameState | null>(null);
+  const pendingSave = useRef<number | undefined>(undefined);
 
-  // Load + offline simulation
-  useEffect(() => {
+  function flushCheckpoint() {
+    window.clearTimeout(pendingSave.current);
+    pendingSave.current = undefined;
+    const snapshot = checkpoint.current;
+    if (!snapshot) return;
     try {
-      const raw = localStorage.getItem(SAVE_KEY);
-      if (raw) {
-        const parsed = readSavedGame(JSON.parse(raw));
-        if (!parsed) throw new Error("Invalid saved game");
-        const hydrated = hydrate(parsed);
-        const now = Date.now();
-        const last = hydrated.lastSavedTs ?? now;
-        const elapsed = Math.max(0, Math.min(8 * 3600, Math.floor((now - last) / 1000)));
-        if (elapsed > 30 && autoDps(hydrated) > 0) {
-          const { state: simulated, gain } = simulateOffline(hydrated, elapsed);
-          // Zdarzenia: legendarne dropy zdobyte pod nieobecność gracza.
-          const offlineLegendaries = simulated.totals.legendaryDrops - hydrated.totals.legendaryDrops;
-          for (let i = 0; i < offlineLegendaries; i++) {
-            trackEvent("drop_legendary", 0, "zdobyte offline");
-          }
-          dispatch({
-            type: "load",
-            state: {
-              ...simulated,
-              lastSavedTs: now,
-              offlineSummary: { seconds: elapsed, ...gain },
-              log: [`💤 Wracasz po przerwie — symulacja ${Math.floor(elapsed / 60)} min`, ...simulated.log].slice(0, 30),
-            },
-          });
-        } else {
-          dispatch({ type: "load", state: { ...hydrated, lastSavedTs: now } });
-        }
+      localStorage.setItem(SAVE_KEY, JSON.stringify({
+        ...snapshot, lastRoundRewardIsLive: undefined, offlineSummary: null,
+      }));
+    } catch {}
+  }
+
+  useEffect(() => {
+    let timer: number | undefined;
+    function pause() {
+      if (pendingSave.current !== undefined) flushCheckpoint();
+      paused.current = true;
+      window.clearInterval(timer);
+    }
+    function resume() {
+      if (document.hidden || !paused.current) return;
+      paused.current = false;
+      const saved = readLocalGame();
+      const local = checkpoint.current;
+      // Zachowaj otwarte podsumowanie tylko dla tego samego zapisu.
+      const source = local && (!saved || saved.lastSavedTs === local.lastSavedTs) ? local : saved;
+      if (source) {
+        const next = resumeGame(source, Date.now());
+        const legendary = next.totals.legendaryDrops - source.totals.legendaryDrops;
+        for (let i = 0; i < legendary; i++) trackEvent("drop_legendary", 0, "zdobyte offline");
+        dispatch({ type: "load", state: next });
       }
-    } catch {}
-    setLoaded(true);
-  }, []);
-
-  // Zapis z chmury (inne urządzenie) okazał się bardziej zaawansowany — wczytaj go.
-  useEffect(() => {
-    const onReplaced = () => {
-      try {
-        const raw = localStorage.getItem(SAVE_KEY);
-        const save = raw ? readSavedGame(JSON.parse(raw)) : null;
-        if (save) dispatch({ type: "load", state: { ...hydrate(save), lastSavedTs: Date.now(), offlineSummary: null } });
-      } catch {}
-    };
+      setLoaded(true);
+      timer = window.setInterval(() => {
+        if (document.hidden) pause();
+        else dispatch({ type: "tick", dt: 1, campaign: mode === "campaign" });
+      }, 1000);
+    }
+    function onVisibilityChange() {
+      if (document.hidden) pause();
+      else resume();
+    }
+    function onReplaced() {
+      window.clearTimeout(pendingSave.current);
+      pendingSave.current = undefined;
+      if (paused.current) return;
+      const save = readLocalGame();
+      if (save) dispatch({ type: "load", state: { ...save, lastSavedTs: Date.now() } });
+    }
+    resume();
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    window.addEventListener("pagehide", pause);
+    window.addEventListener("pageshow", resume);
     window.addEventListener("kaczygang:save-replaced", onReplaced);
-    return () => window.removeEventListener("kaczygang:save-replaced", onReplaced);
-  }, []);
+    return () => {
+      pause();
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+      window.removeEventListener("pagehide", pause);
+      window.removeEventListener("pageshow", resume);
+      window.removeEventListener("kaczygang:save-replaced", onReplaced);
+    };
+  }, [mode]);
 
-  // Save (with timestamp)
   useEffect(() => {
-    if (!loaded) return;
-    try {
-      const toSave = { ...state, lastSavedTs: Date.now(), offlineSummary: null };
-      localStorage.setItem(SAVE_KEY, JSON.stringify(toSave));
-    } catch {}
+    if (!loaded || paused.current) return;
+    checkpoint.current = { ...state, lastSavedTs: Date.now() };
+    if (pendingSave.current === undefined) pendingSave.current = window.setTimeout(flushCheckpoint, 400);
   }, [loaded, state]);
 
-  // Tick
-  useEffect(() => {
-    const id = setInterval(() => dispatch({ type: "tick", dt: 1 }), 1000);
-    return () => clearInterval(id);
-  }, []);
-
   /** Wykonaj klik z rzutem krytycznym — zwraca info dla UI. */
-  function performClick(combo = 0): { dmg: number; crit: boolean } {
-    const { dmg, crit } = rollAttack(state, combo, Date.now(), Math.random());
-    dispatch({ type: "click", dmg, crit });
-    return { dmg, crit };
+  function performClick(combo = 0, counter: Counter = false, directionBonus = false, linked = false) {
+    const at = Date.now();
+    const hit = rollAttack(state, combo, at, Math.random(), counter, mode === "campaign" && directionBonus, mode === "campaign" && linked);
+    const strike = mode === "campaign" ? { combo, counter, at, campaign: true } : {};
+    dispatch({ type: "click", dmg: hit.dmg, crit: hit.crit, ...strike });
+    return hit;
   }
 
   return {
     state,
     dispatch,
+    loaded,
     performClick,
     clickDmg: clickDamage(state),
     dps: autoDps(state),

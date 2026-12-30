@@ -5,7 +5,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { getSyncState, subscribeSync, pushCloudSync, type SyncState } from "@/game/cloudSync";
 import { Button } from "@/components/ui/button";
 
-/** Panel w Staty: logowanie Google i stan zapisu postępu w chmurze. */
+/** Logowanie Google i stan zapisu postępu w chmurze. */
 export function CloudSyncPanel() {
   const [s, setS] = useState<SyncState>(getSyncState());
   const [busy, setBusy] = useState(false);

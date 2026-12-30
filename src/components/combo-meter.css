@@ -1,0 +1,32 @@
+.combo-next { display: none; }
+
+@media (max-width: 767px), (orientation: landscape) and (max-height: 480px) {
+  .home-combat .combo-meter {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: .4rem;
+    min-height: 34px;
+    max-width: 100%;
+    padding: 6px .6rem;
+    pointer-events: none;
+  }
+  .home-combat .combo-label,
+  .home-combat .combo-next {
+    font: 700 .75rem/1.2 system-ui, sans-serif;
+  }
+  .home-combat .combo-next {
+    display: block;
+    border-inline-start: 1px solid currentColor;
+    padding-inline-start: .4rem;
+  }
+  .home-combat .combo-meter .combo-steps {
+    inset: 2px 6px auto;
+    gap: 4px;
+  }
+  .home-combat .combo-meter .combo-window {
+    height: 4px;
+    background: #64e7da;
+  }
+  .high-contrast .home-combat .combo-meter .combo-window { background: currentColor; }
+}
