@@ -195,3 +195,119 @@
     opacity: 0;
   }
 }
+
+.home-combat .strike-label { display:grid; line-height:1; gap:3px; justify-items:center; }
+.home-combat .strike-label small { font:700 11px/1 system-ui; letter-spacing:0; text-transform:none; }
+.home-combat .linked-strike {
+  position:absolute; top:39%; left:50%; translate:-50% 0; z-index:5; pointer-events:none;
+  color:#fff1b1; background:#392710ed; border:1px solid #ffca65; padding:2px 9px;
+  border-radius:99px; font:bold 13px/1.4 system-ui;
+}
+.duck-joint,.duck-projectile,.duck-sweep { display:none; }
+@media (prefers-reduced-motion:no-preference) {
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride[data-technique] {
+    animation: duck-dash 320ms cubic-bezier(.25,.65,.3,1) both;
+    --lean:9deg;
+    --curve:#ffedab;
+  }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride[data-technique] .duck-joint {
+    position:absolute; display:block; inset:0; background-size:100% 100%; background-repeat:no-repeat;
+  }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride[data-technique] .duck-sweep {
+    display:block; position:absolute; inset:0; width:100%; color:var(--curve);
+    animation:duck-arc 280ms ease-out both;
+  }
+  .campaign-hero-stride:is([data-technique="slap"],[data-technique="uppercut"]) .duck-joint {
+    clip-path:polygon(24% 51%,36% 36%,43% 40%,42% 47%,46% 54%,42% 65%,34% 64%,28% 60%);
+    transform-origin:38% 41%; animation:wing-slap 320ms ease-out both;
+  }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride:is([data-technique="kick"],[data-technique="soccer"],[data-technique="riposte"]) {
+    --lean:-16deg; --curve:#a6fbee;
+    animation-duration:380ms;
+  }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride:is([data-technique="kick"],[data-technique="soccer"],[data-technique="riposte"]) img {
+    clip-path:polygon(0 0,100% 0,100% 75%,53% 78%,52% 100%,0 100%);
+  }
+  .campaign-hero-stride:is([data-technique="kick"],[data-technique="soccer"],[data-technique="riposte"]) .duck-joint {
+    clip-path:polygon(53% 76%,63% 74%,63% 84%,79% 87%,78% 96%,54% 96%);
+    transform-origin:58% 76%; animation:duck-kick 380ms ease-out both;
+  }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride:is([data-technique="peck"],[data-technique="headbutt"],[data-technique="venom"],[data-technique="laugh"]) img {
+    clip-path:polygon(0 29%,39% 29%,43% 27%,57% 28%,65% 32%,100% 32%,100% 100%,0 100%);
+  }
+  .campaign-hero-stride:is([data-technique="peck"],[data-technique="headbutt"],[data-technique="venom"],[data-technique="laugh"]) .duck-joint {
+    clip-path:polygon(31% 0,72% 0,72% 25%,57% 25%,59% 31%,42% 29%,31% 25%);
+    transform-origin:50% 28%; animation:duck-peck 310ms ease-out both;
+  }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride:is([data-technique="venom"],[data-technique="laugh"]) {
+    animation:duck-recoil 360ms ease-out both;
+  }
+  .campaign-hero-stride[data-technique="laugh"] .duck-joint { animation:duck-chuckle 145ms ease-in-out 3; }
+  html:not(.reduce-motion,.high-contrast) .campaign-hero-stride[data-technique] .duck-projectile {
+    position:absolute; display:block; left:67%; top:19%; animation:duck-flight 410ms ease-out both;
+  }
+  .duck-projectile i { display:block; width:15px; height:9px; border-radius:80% 45% 45% 80%;
+    background:radial-gradient(ellipse at 70% 30%,white,#c8ff6d 24%,#3ad981 68%,#087e67);
+    box-shadow:-7px 3px 4px #72ff98aa,-14px 0 0 -3px #beff7c,-22px 4px 0 -3px #81eb87; }
+  .duck-projectile b { display:block; color:#ffe990; font:bold italic 17px/1 system-ui; text-shadow:0 2px 2px #392308,0 0 4px #311701; rotate:-12deg; }
+  .campaign-hero-facing { --read-side:1; }
+  .duck-projectile b { transform:scaleX(var(--read-side)); }
+  .home-combat .linked-strike { animation:trio-pop 650ms ease-out both; }
+}
+@media (max-width:767px) and (orientation:portrait) {
+  :is([data-city-arena="park-kasprowicza"],[data-city-arena="szmaragdowe"],[data-city-arena="dworzec-niebuszewo"],[data-city-arena="zamek"],[data-city-arena="pub-klatka-43"]) .campaign-hero-facing { --read-side:-1; }
+}
+@keyframes duck-dash {
+  10% {transform:translateX(-4%) rotate(-6deg)}
+  38%,46% {transform:translate(var(--dash),var(--rise)) rotate(var(--lean))}
+  78% {transform:translate(5%,1%) rotate(-4deg)}
+}
+@keyframes wing-slap {
+  0%,100% {transform:rotate(0)}
+  13% {transform:rotate(36deg)}
+  37% {transform:rotate(-124deg) scale(1.05,1.85)}
+  54% {transform:rotate(-74deg) scale(1,1.6)}
+}
+@keyframes duck-kick {
+  12% {transform:rotate(28deg)}
+  38%,48% {transform:rotate(-77deg) scale(1.1,1.7)}
+  70% {transform:rotate(-15deg)}
+}
+@keyframes duck-arc {0%,22%,83%,100% {opacity:0} 38%{opacity:.9} 70%{transform:rotate(22deg) scale(1.14)}}
+@keyframes duck-peck {12%{transform:rotate(-17deg)} 42% {transform:rotate(29deg) translateX(4%)}}
+@keyframes duck-chuckle {50%{transform:rotate(-23deg)}}
+@keyframes duck-recoil {20%{transform:rotate(7deg)} 40%{transform:rotate(-7deg)}}
+@keyframes duck-flight {
+  0%,16% {opacity:0; transform:scale(.3)}
+  25% {opacity:1}
+  54% {transform:translate(calc(var(--flight)*.5),calc(var(--lift)*.5 - 10px))}
+  83% {opacity:1}
+  100% {opacity:0; transform:translate(var(--flight),var(--lift)) scale(1.4)}
+}
+@keyframes trio-pop {0%{opacity:0;transform:scale(.75)} 18%{opacity:1;transform:scale(1.06)} 70%{opacity:1} 100%{opacity:0;transform:translateY(-13px)}}
+
+@media (prefers-reduced-motion: no-preference) {
+  .campaign-hero-stride[data-technique="soccer"] .duck-joint {
+    animation: duck-soccer 390ms ease-out both;
+  }
+  .campaign-hero-stride[data-technique="headbutt"] .duck-joint {
+    animation: duck-headbutt 330ms ease-out both;
+  }
+  .campaign-hero-stride[data-technique="uppercut"] .duck-joint {
+    animation: duck-uppercut 360ms ease-out both;
+  }
+}
+@keyframes duck-soccer {
+  18% { transform: rotate(46deg); }
+  43% { transform: rotate(-111deg) scale(1.05, 1.65); }
+  65% { transform: rotate(-60deg); }
+}
+@keyframes duck-headbutt {
+  16% { transform: rotate(13deg) translateY(7%); }
+  41% { transform: rotate(36deg) translate(12%, 4%); }
+}
+@keyframes duck-uppercut {
+  18% { transform: rotate(55deg); }
+  42% { transform: rotate(-145deg) scaleY(1.65); }
+  68% { transform: rotate(-102deg); }
+}

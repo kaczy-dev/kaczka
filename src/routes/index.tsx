@@ -1,3 +1,5 @@
+import { TechniquePicker } from "@/components/TechniquePicker";
+import { attackModes, techniques, linkStrike, nextTechnique, type Technique, type AttackMode } from "@/game/homeTechniques";
 import "@/components/campaign-mobile.css";
 import { FinisherImpact } from "@/components/FinisherImpact";
 import { gems, hasSocket } from "@/game/campaignBranches";
@@ -14,7 +16,7 @@ import { isRusalkaPiece, rusalkaSetCount } from "@/game/rusalkaSet";
 import { ComboMeter } from "@/components/ComboMeter";
 import type { Counter } from "@/game/bossReaction";
 import { SettingsDialog } from "@/components/SettingsDialog";
-import { Swords, Castle, Coins, Footprints, Maximize2, Minimize2, RefreshCw, Search, Store, X } from "lucide-react";
+import { Swords, Hammer, Backpack, Castle, Coins, Footprints, Maximize2, Minimize2, RefreshCw, Search, Store, X } from "lucide-react";
 import { EquipmentItem } from "@/components/EquipmentItem";
 import { MobileNavigation } from "@/components/MobileNavigation";
 import { compactCombat, useAttackButton, useDamageBurst } from "@/hooks/useCombatInput";
@@ -305,6 +307,11 @@ function KaczygangPage() {
   const streetGrace = isBoss && streetSetCount(state.equipped) === 2 ? streetComboGraceMs : 0;
   const { combo, registerHit, savedCombo, displayWindowMs } = useCombatCombo(
     `${state.zoneId}:${state.mobIndex}:${state.totals.kills}:${state.lastSavedTs}`, windowMs, streetGrace);
+  const [mode, setMode] = useState<AttackMode>("auto");
+  const chain = useRef<Technique[]>([]);
+  function cycleTechnique() {
+    setMode(current => attackModes[(attackModes.indexOf(current) + 1) % attackModes.length]);
+  }
   const [perfectCounter, restartPerfectCounter] = useRestartableAnimation();
   const reaction = useBossReaction(state, strike, "campaign");
   const handleClick = reaction.attack;
@@ -319,7 +326,11 @@ function KaczygangPage() {
 
   function strike(counter: Counter, directionBonus = false) {
     const defeatedMob = currentMob;
-    const { dmg, crit, finisher } = performClick(registerHit(), counter, directionBonus);
+    const sequence = registerHit();
+    const move = nextTechnique(mode, sequence - 1);
+    const link = counter ? {bonus:false,chain:[]} : linkStrike(chain.current, move, sequence);
+    chain.current = link.chain;
+    const { dmg, crit, finisher } = performClick(sequence, counter, directionBonus, link.bonus);
     if (counter === "perfect") restartPerfectCounter(480);
     const animate = !shouldReduceMotion();
     const defeated = dmg >= state.mobHp;
@@ -330,7 +341,7 @@ function KaczygangPage() {
       if (!zone.landmark) restartHeroAttack(460);
       if (!isBoss || !bossEffect(zone.id) || !compactCombat()) restartShake(crit ? 380 : 250);
     }
-    showDamage(dmg, crit, Boolean(counter && counter !== "exposed"), finisher);
+    showDamage(dmg, crit, Boolean(counter && counter !== "exposed"), finisher, move, link.bonus);
     if (animate && defeated && (isBoss ? !bossEffect(zone.id) : !defeatedMob.art)) {
       setDeathFx({ id: Date.now() + Math.random(), emoji: defeatedMob.emoji, boss: isBoss });
     }
@@ -353,7 +364,8 @@ function KaczygangPage() {
     "5": () => setTab("ach"),
     "6": () => setTab("rank"),
     "7": () => setTab("log"),
-    e: () => {
+    e: event => { if (!event.repeat) cycleTechnique(); },
+    g: () => {
       const upgrade = lootUpgrade(state, state.lastDrop);
       if (upgrade) dispatch({ type: "equip", itemId: upgrade.item.id });
     },
@@ -456,7 +468,12 @@ function KaczygangPage() {
           )}
         </div>}
         {!zone.landmark && <div className="arena-diorama-shade absolute inset-0 pointer-events-none" aria-hidden />}
-        <div className="relative home-combat">
+        <div className="relative home-combat" onContextMenu={event => {
+          if (event.button !== 2 || !(event.target instanceof Element) ||
+            !event.target.closest(".arena-stage, .combat-actions") || event.target.closest("a,select")) return;
+          event.preventDefault();
+          cycleTechnique();
+        }}>
         <div className="arena-heading">
         <div className="arena-command-bar">
           <div className="arena-location">
@@ -531,8 +548,9 @@ function KaczygangPage() {
             </button>
             <div className="mob-floor" aria-hidden />
           </div>
-          {zone.landmark && <CampaignHero key={zone.id} hit={burst?.time} counter={burst?.counter} hook={reaction.config?.kind === "hook"} />}
+          {zone.landmark && <CampaignHero key={zone.id} hit={burst?.time} move={burst?.technique} counter={burst?.counter} hook={reaction.config?.kind === "hook"} />}
           <BossReactionCue reaction={reaction} />
+          {burst?.linked && <span key={burst.time} className="linked-strike" role="status">Trójka! +10%</span>}
           <ComboMeter combo={combo} state={state} windowMs={displayWindowMs} savedCombo={savedCombo} />
         </div>
 
@@ -543,15 +561,19 @@ function KaczygangPage() {
             <span aria-hidden className="attack-icon"><Swords size={21} /></span>
             {combo > 0 && <span key={combo} aria-hidden className="combo-window"
               style={{ animationDuration: `${displayWindowMs}ms` }} />}
-            {reaction.phase === "dodged" || reaction.phase === "counter" ? "KONTRA" : "ATAKUJ"}
+            <span className="strike-label">
+              {reaction.phase === "dodged" || reaction.phase === "counter" ? "KONTRA" : "ATAKUJ"}
+              <small aria-hidden="true">{reaction.phase === "dodged" || reaction.phase === "counter" ? "Riposta" : techniques[nextTechnique(mode,combo)]}</small>
+            </span>
           </Button>
           <BossDodge reaction={reaction} />
-          <Button asChild size="lg" variant="outline" className="min-h-12 px-3 sm:px-8 font-display tracking-wider">
-            <Link to="/battle" aria-label="Arena"><Castle aria-hidden size={18} /><span className="hidden sm:inline">Arena</span></Link>
-          </Button>
+          <TechniquePicker mode={mode} change={setMode} progress={combo ? chain.current.length : 0} />
         </div>
         <SkillBar campaign state={state} onCast={(id) => dispatch({ type: "castSkill", id, campaign: true })} />
-        <DodgeTraining zoneId={state.zoneId} />
+        <div className="flex items-center justify-between gap-2">
+          <DodgeTraining zoneId={state.zoneId} />
+          <Link to="/battle" className="inline-flex min-h-11 items-center gap-1 px-2 text-sm"><Castle aria-hidden size={17} />Arena</Link>
+        </div>
         {zone.landmark === "lucznicza" && <StreetWalkLink from="campaign" />}
         <CombatRewardFeedback
           onCharacter={() => openMobilePanel("stats")}
@@ -758,7 +780,7 @@ function CampaignForge({ inventory, equipped, gold, dispatch, achievements, forg
   return (
     <details id="campaign-forge" className="scroll-mt-24 rounded-lg border p-3">
       <summary className="flex min-h-11 cursor-pointer items-center justify-between gap-2 font-semibold">
-        Kuźnia <span className="text-sm text-muted-foreground">{gold.toLocaleString("pl-PL")} złota</span>
+        <span className="flex items-center gap-2"><Hammer size={19} aria-hidden />Kuźnia</span> <span className="text-sm text-muted-foreground">{gold.toLocaleString("pl-PL")} złota</span>
       </summary>
       <div className="grid gap-2">
         {milestone && (
@@ -786,7 +808,7 @@ function CampaignForge({ inventory, equipped, gold, dispatch, achievements, forg
         </select>
         {item && upgrade && (
           <>
-            <p className="text-sm" aria-live="polite">
+            <p key={item.id + item.level} className="forge-power text-sm" aria-live="polite">
               {upgrade.maxed ? `Poziom +${item.level}` :
                 `Poziom +${item.level} → +${item.level + 1} · Moc ${itemStat(item)} → ${itemStat({ ...item, level: item.level + 1 })}`}
             </p>
@@ -963,7 +985,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
   const filtersActive = tierFilter !== "all" || slotFilter !== "all" || query.trim() !== "";
 
   return (
-    <Card className="p-2 sm:p-3 mt-2 space-y-3">
+    <Card className="campaign-pack p-2 sm:p-3 mt-2 space-y-3">
       <CampaignForge portReward={state.portReward} streetReward={state.streetReward} rusalkaReward={state.rusalkaReward} inventory={state.inventory} equipped={state.equipped} gold={state.gold} dispatch={dispatch} achievements={state.achievements}
         forgeItem={state.forgeItem} onForgeItem={state.onForgeItem} />
       {setRewardKeys.map(key => {
@@ -1069,7 +1091,7 @@ const InventoryPanel = memo(function InventoryPanel({ dispatch, returnToCombat, 
 
       <div>
         <div className="flex items-center justify-between mb-2 gap-2 flex-wrap">
-          <h3 className="font-display text-base">Plecak ({state.inventory.length})</h3>
+          <h3 className="flex items-center gap-2 font-display text-base"><Backpack size={19} aria-hidden />Plecak ({state.inventory.length})</h3>
           <div className="desktop-sale-actions flex flex-wrap gap-1.5">
             {commonCount > 0 && (
               <Button size="sm" variant="outline" className="h-7 px-2 text-xs"

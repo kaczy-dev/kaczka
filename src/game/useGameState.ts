@@ -311,7 +311,7 @@ export function canFinishBoss(state: Pick<GameState, "mobIndex" | "mobHp" | "mob
     state.mobHp > 0 && state.mobHp <= state.mobMaxHp * .1;
 }
 
-export function rollAttack(state: GameState, combo: number, now: number, roll: number, counter: Counter = false, directionBonus = false) {
+export function rollAttack(state: GameState, combo: number, now: number, roll: number, counter: Counter = false, directionBonus = false, linked = false) {
   const mults = activeMultipliers(state.skills, now);
   let localBonus = 0;
   if (state.skills.furia.activeUntil > now) {
@@ -328,7 +328,7 @@ export function rollAttack(state: GameState, combo: number, now: number, roll: n
   const crit = roll < Math.min(0.95, critChance(state) + mults.critChanceBonus + (phase?.criticalChanceBonus ?? 0));
   const dmg = (crit ? Math.round(base * critMult(state)) : base) + comboBonus(combo) * base;
   const adjusted = applyEnemyTrait(state, dmg, combo, crit, now, phase);
-  const damage = counter ? Math.round(adjusted * counterMultiplier(counter, directionBonus)) : adjusted;
+  const damage = counter ? Math.round(adjusted * counterMultiplier(counter, directionBonus)) : linked ? Math.round(adjusted * 1.1) : adjusted;
   const finisher = canFinishBoss(state, combo) && damage < state.mobHp &&
     Math.floor(damage * 1.5) >= state.mobHp;
   return { dmg: finisher ? state.mobHp : damage, crit, ...(finisher ? { finisher: true } : {}) };
@@ -1449,9 +1449,9 @@ export function useGameState(mode: "campaign" | "standard" = "standard") {
   }, [loaded, state]);
 
   /** Wykonaj klik z rzutem krytycznym — zwraca info dla UI. */
-  function performClick(combo = 0, counter: Counter = false, directionBonus = false) {
+  function performClick(combo = 0, counter: Counter = false, directionBonus = false, linked = false) {
     const at = Date.now();
-    const hit = rollAttack(state, combo, at, Math.random(), counter, mode === "campaign" && directionBonus);
+    const hit = rollAttack(state, combo, at, Math.random(), counter, mode === "campaign" && directionBonus, mode === "campaign" && linked);
     const strike = mode === "campaign" ? { combo, counter, at, campaign: true } : {};
     dispatch({ type: "click", dmg: hit.dmg, crit: hit.crit, ...strike });
     return hit;

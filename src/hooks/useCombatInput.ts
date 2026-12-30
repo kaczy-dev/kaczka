@@ -1,3 +1,4 @@
+import type { Technique } from "@/game/homeTechniques";
 import { useLayoutEffect, useEffect, useRef, useState } from "react";
 import { shouldReduceMotion } from "@/lib/reducedMotion";
 
@@ -187,7 +188,7 @@ export function useAttackButton(attack: () => void, repeatTarget?: string) {
 }
 
 export function useDamageBurst(zone: number, kills: number) {
-  const [burst, setBurst] = useState<{ value: number; crit: boolean; counter: boolean; finisher: boolean; time: number; count: number; targetKills: number }>();
+  const [burst, setBurst] = useState<{ value: number; crit: boolean; counter: boolean; finisher: boolean; time: number; count: number; technique?: Technique; linked: boolean; targetKills: number }>();
   useEffect(() => setBurst(undefined), [zone]);
   useEffect(() => {
     const clear = () => setBurst(undefined);
@@ -200,14 +201,14 @@ export function useDamageBurst(zone: number, kills: number) {
     return () => window.clearTimeout(timer);
   }, [burst]);
 
-  function showDamage(value: number, crit: boolean, counter: boolean, finisher = false) {
+  function showDamage(value: number, crit: boolean, counter: boolean, finisher = false, technique?: Technique, linked = false) {
     const time = performance.now();
     setBurst(previous => {
       if (!previous || previous.targetKills !== kills || time - previous.time > 280) {
-        return { value, crit, counter, finisher, time, count: 1, targetKills: kills };
+        return { value, crit, counter, finisher, time, technique, linked, count: 1, targetKills: kills };
       }
       return { value: previous.value + value, crit: previous.crit || crit, counter, finisher: previous.finisher || finisher,
-        time, count: previous.count + 1, targetKills: kills };
+        time, technique, linked, count: previous.count + 1, targetKills: kills };
     });
   }
   return { burst, showDamage };

@@ -239,6 +239,7 @@ export function CombatRewardFeedback({ state, onTravel, onCharacter, ...actions 
       <div role="status">
         <strong><Trophy size={17} aria-hidden /> Runda {reward.round} wygrana</strong>
         <b>+{total.toLocaleString("pl-PL")} złota · +{reward.xp.toLocaleString("pl-PL")} XP</b>
+        {!!reward.perfectGold && <p className="perfect-bounty">★ Trzy kontry · w tym +{reward.perfectGold} złota</p>}
         {reward.passportGold > 0 && <p>Paszport ukończony · w tym {reward.passportGold} złota</p>}
         {newStamp && <p>Pieczątka · {ZONES[reward.zoneId].name}</p>}
         {message && <p>{message}</p>}

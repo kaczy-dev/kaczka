@@ -140,10 +140,10 @@ export function DropReveal({ drop: latestDrop, state, onClose, onEquip, attackBu
 
   if (mobile) {
     return (
-      <section aria-label="Lepszy łup" className="relative mb-1 flex flex-wrap items-center gap-1 rounded-lg border border-primary/40 bg-background/95 px-2 py-1 text-sm">
+      <section key={item.id} data-tier={item.tier} aria-label="Lepszy łup" className="loot-arrival relative mb-1 flex flex-wrap items-center gap-1 rounded-lg border border-primary/40 bg-background/95 px-2 py-1 text-sm">
         <div className="min-w-0 flex-1 basis-36" role="status">
           <span className="text-xs text-muted-foreground">{TIER_LABEL[item.tier]} </span>
-          <strong className={tierInfo.color}>{SLOT_INFO[item.slot].emoji} {item.name}</strong>
+          <strong className={tierInfo.color}><span className="loot-symbol" aria-hidden>{SLOT_INFO[item.slot].emoji}</span> {item.name}</strong>
           <div id={impactId} className="text-xs tabular-nums">
             {label} {before} → {after} <strong className="stat-cmp-better">+{delta}</strong>
           </div>

@@ -105,3 +105,99 @@
 @media (orientation: landscape) and (max-height: 480px) {
   .mobile-game-shell #game-combat .home-combat .skill-bar { align-self: start; }
 }
+
+/* Home combat technique controls */
+.technique-picker {
+  display: grid;
+  grid-template-columns: minmax(46px, 1fr) 44px;
+  min-width: 90px;
+  align-self: stretch;
+  border: 1px solid #5b6173;
+  border-radius: 12px;
+  background: #152031;
+  color: #e6effc;
+}
+.technique-picker > button {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 2px;
+  min-height: 44px;
+  padding-inline: 3px;
+  font-size: 10px;
+  line-height: 1.15;
+}
+.technique-picker .technique-cycle {
+  color: #ffe2a6;
+  touch-action: pan-y;
+  user-select: none;
+  -webkit-touch-callout: none;
+}
+.technique-grid-trigger { border-left: 1px solid #5b6173; }
+.technique-picker > button:active,
+.technique-grid-trigger[aria-expanded="true"] { background: #33425a; }
+.technique-sheet[role="dialog"] {
+  width: min(336px, calc(100vw - 16px));
+  max-height: var(--radix-popover-content-available-height);
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  padding: 12px;
+  border: 1px solid #697a92;
+  border-radius: 16px;
+  background: linear-gradient(155deg, #222e43, #111a28);
+  color: #f1f5ff;
+  box-shadow: 0 12px 32px #0009;
+}
+.technique-sheet p { color: #c4cfdf; font-size: 12px; line-height: 1.35; margin-block: 7px; }
+.technique-sheet p:last-child { margin-bottom: 0; }
+.technique-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px; }
+.technique-grid button {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 4px;
+  min-height: 52px;
+  position: relative;
+  padding: 4px;
+  border-radius: 9px;
+  border: 1px solid #55657e;
+  background: #29374c;
+  font-size: 11px;
+  font-weight: 650;
+}
+.technique-grid button[aria-pressed="true"] { border-color: #efc070; background: #493921; color: #ffe2a6; }
+.technique-grid button:active { background: #3a4a61; }
+.technique-picker button:focus-visible,
+.technique-grid button:focus-visible { outline: 2px solid #a1eaff; outline-offset: -2px; }
+html.high-contrast .technique-grid button[aria-pressed="true"] { border-width: 2px; }
+
+.campaign-pack #campaign-forge {
+  background: linear-gradient(145deg, #272338, #191f2c 60%);
+  border-color: #756040;
+}
+.campaign-pack #campaign-forge summary { color: #ffd894; }
+.campaign-pack #campaign-forge select { min-height: 44px; min-width: 0; max-width: 100%; }
+.forge-power { color: #ffdd9e; font-weight: 650; }
+.perfect-bounty { color: #ffe096; font-weight: 600; }
+.loot-arrival { overflow: hidden; box-shadow: inset 3px 0 #eaba6b; }
+.loot-arrival[data-tier="rare"] { box-shadow: inset 3px 0 #7accff; }
+.loot-arrival[data-tier="epic"] { box-shadow: inset 3px 0 #d8a6ff; }
+.loot-symbol { display: inline-block; margin-inline: 3px; }
+@media (max-width: 767px) {
+  .campaign-pack #campaign-forge select { font-size: 16px; }
+  .campaign-pack .tier-row:has(.inventory-item-actions) {
+    padding: 8px;
+    border-radius: 10px;
+    background: linear-gradient(120deg, #ffffff08, transparent);
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  html:not(.reduce-motion, .high-contrast) :is(.loot-symbol, .forge-power) {
+    animation: home-loot-rise 420ms ease-out both;
+  }
+}
+@keyframes home-loot-rise {
+  from { opacity: .35; transform: translateY(4px); }
+  to { opacity: 1; transform: translateY(0); }
+}
